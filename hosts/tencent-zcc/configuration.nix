@@ -5,6 +5,7 @@
 {
   imports = [
     ../../nixos/server.nix
+    ../../nixos/optional-apps/frp.nix
 
     ./hardware-configuration.nix
   ];
@@ -27,6 +28,11 @@
   };
 
   boot.kernelParams = [ "console=ttyS0,115200" ];
+
+  lantian.frp.server = {
+    enable = true;
+    tokenFile = "common/frp-tencent-zcc.yaml";
+  };
 
   lantian.firewall.chains.NAT_PREROUTING.rules = [
     {

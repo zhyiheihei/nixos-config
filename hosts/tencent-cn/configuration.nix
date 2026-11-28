@@ -35,6 +35,11 @@
 
   boot.kernelParams = [ "console=ttyS0,115200" ];
 
+  lantian.frp.server = {
+    enable = true;
+    dashboardVhost = "frpc.zhyi.xin";
+  };
+
   lantian.nginxVhosts."tencent-cn.zhyi.xin".sslCertificate = "lets-encrypt-zhyi.xin";
 
   lantian.nginxVhosts."bitwarden.zhyi.xin".accessibleBy = lib.mkForce "public";

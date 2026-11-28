@@ -1243,11 +1243,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795883021,
-        "narHash": "sha256-2pwgvQjKtuSvwF+AGLKaI/QQ1v0E0Gfgwj2SEo9gEzM=",
+        "lastModified": 1795885279,
+        "narHash": "sha256-EtfD7o7stSZVgCWlCE7jykZAvSEUUcVPLK3vA8X39lI=",
         "owner": "zhyiheihei",
         "repo": "nixos-secrets",
-        "rev": "4b08664aba382ed877d5d9607412f3cc6c746505",
+        "rev": "47cfec7dda250426e5707f953bb74f244db01ee3",
         "type": "github"
       },
       "original": {
