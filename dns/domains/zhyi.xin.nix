@@ -352,6 +352,12 @@ let
     }
     {
       recordType = "CNAME";
+      name = "openpgpkey";
+      target = config.common.records.GeoDNSTarget;
+      ttl = "1h";
+    }
+    {
+      recordType = "CNAME";
       name = "openlist";
       # OpenList 网盘网关（opi5p，公网 8443 TLS 前沿）。
       target = homeDdnsTarget;
