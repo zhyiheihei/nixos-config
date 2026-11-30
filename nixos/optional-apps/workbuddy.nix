@@ -62,11 +62,25 @@ in
         PGID = "10001";
       };
       environmentFiles = [ config.sops.templates.workbuddy-env.path ];
-      volumes = [ "${dataDir}:/opt/workbuddy" ];
+      # 以容器用户启动：入口脚本以 root 起时会用 su-exec 降权，而 su-exec 会把
+      # 补充组重建成只有 10001，socket 的 podman 组就丢了。绕开降权后 keep-groups
+      # 带进来的组才能留到面板进程上。
+      user = "10001:10001";
+      # 上游面板按 Docker 部署设计：账号回填走 `docker logs`，其余上游运维动作也
+      # 走 docker CLI（镜像内自带）。挂 podman 的 Docker 兼容 socket 才能补上这条
+      # 控制通道，否则界面一直报「读不到 docker」。
+      volumes = [
+        "${dataDir}:/opt/workbuddy"
+        "/run/podman/podman.sock:/var/run/docker.sock"
+      ];
       networks = [ "workbuddy_nw" ];
       extraOptions = [
         "--ip=172.19.0.2"
         "--add-host=workbuddy2api:172.19.0.3"
+        # socket 属 root:podman 0660，而面板以镜像内 uid 10001 运行。keep-groups
+        # 把 podman 进程的补充组（由 unit 的 SupplementaryGroups 提供）带进容器，
+        # 免得在求值期写死 podman 组的数字 gid（各主机由 gid-map 自行分配）。
+        "--group-add=keep-groups"
         # 与镜像内 HEALTHCHECK 同参数；--sdnotify=healthy 要求 run 命令行
         # 显式设置 healthcheck（podman 不回读镜像定义）。
         "--health-cmd=curl -fsS http://127.0.0.1:7864/api/healthz"
@@ -120,6 +134,9 @@ in
       '';
     };
 
+    # 让 keep-groups 有 podman 组可带：组名在运行时解析，不依赖固定 gid。
+    "podman-workbuddy-manager".serviceConfig.SupplementaryGroups = [ "podman" ];
+
     # 上游依赖管理端首启生成的 config.json 与 auths/、data/ 目录。
     "podman-workbuddy2api" = {
       after = [ "podman-workbuddy-manager.service" ];
@@ -140,7 +157,7 @@ in
     noIndex.enable = true;
   };
 
-  # OpenAI 兼容上游，供跨主机 CLIProxyAPI（tencent-cn）等 LTNET 内调用方使用。
+  # OpenAI 兼容上游，供跨主机 CLIProxyAPI（hostdare）等 LTNET 内调用方使用。
   lantian.nginxVhosts."workbuddy2api.${config.networking.hostName}.zhyi.xin" = {
     locations."/" = {
       proxyPass = "http://127.0.0.1:${LT.portStr.WorkBuddy2API}";
