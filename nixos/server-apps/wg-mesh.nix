@@ -27,11 +27,23 @@ let
   mkEndpoint =
     addr: port:
     if lib.hasInfix ":" addr then "[${addr}]:${toString port}" else "${addr}:${toString port}";
-  wgPortOverrides = {
-    opi5p = 10151;
-    chromebox = 49131;
-  };
-  wgPortFor = n: wgPortOverrides.${n} or (LT.port.WGMesh.Start + LT.hosts.${n}.index);
+  meshHostNames = lib.sort (a: b: LT.hosts.${a}.index < LT.hosts.${b}.index) (
+    lib.attrNames (LT.hostsWithTag "server")
+  );
+  meshHostCount = builtins.length meshHostNames;
+  meshOrdinals = lib.listToAttrs (
+    lib.imap0 (i: n: {
+      name = n;
+      value = i;
+    }) meshHostNames
+  );
+  wgPortForPair =
+    a: b:
+    let
+      oa = meshOrdinals.${a};
+      ob = meshOrdinals.${b};
+    in
+    LT.port.WGMesh.Start + (if oa < ob then oa * meshHostCount + ob else ob * meshHostCount + oa);
 in
 {
   boot.availableKernelModules = [ "wireguard" ];
@@ -54,7 +66,7 @@ in
       };
       wireguardConfig = {
         PrivateKeyFile = config.sops.secrets.wg-priv.path;
-        ListenPort = wgPortFor n;
+        ListenPort = wgPortForPair config.networking.hostName n;
       };
       wireguardPeers = [
         (
@@ -67,7 +79,7 @@ in
             PersistentKeepalive = 15;
           }
           // lib.optionalAttrs (wgEndpoint != null) {
-            Endpoint = mkEndpoint wgEndpoint (wgPortFor config.networking.hostName);
+            Endpoint = mkEndpoint wgEndpoint (wgPortForPair config.networking.hostName n);
           }
         )
       ];
@@ -132,8 +144,8 @@ in
     ];
   };
 
-  # WireGuard mesh tunnels terminate on this host's public IP at
-  # ListenPort = WGMesh.Start + per-tunnel index.
+  # WireGuard mesh tunnels terminate on this host's public IP at a
+  # per-pair port derived from the two host indices.
   lantian.firewall.zones = {
     LTNET.tcpPorts."${LT.portStr.Prometheus.WireGuardExporter}".type = "local";
     WAN.udpPorts."${LT.portStr.WGMesh.Start}-${LT.portStr.WGMesh.End}".type = "local";
