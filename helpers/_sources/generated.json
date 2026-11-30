@@ -101,7 +101,7 @@
     },
     "dnscontrol-xddxdd": {
         "cargoLock": null,
-        "date": "2026-10-05",
+        "date": "2026-11-29",
         "extract": null,
         "name": "dnscontrol-xddxdd",
         "passthru": null,
@@ -113,12 +113,12 @@
             "name": null,
             "owner": "xddxdd",
             "repo": "dnscontrol",
-            "rev": "eae23ad6bff7059ef832bc77a395e69f2479840c",
-            "sha256": "sha256-EJJdJZVow8YYV7O1aq6b0JyvLLjKzfi+Z200i9tejlc=",
+            "rev": "1759b12bca6fdd709918f01606e940920293c87a",
+            "sha256": "sha256-FgzSWa+Vn39XECcDbdazEgMQErxSt08gTVzO9cKWqJ0=",
             "sparseCheckout": [],
             "type": "github"
         },
-        "version": "eae23ad6bff7059ef832bc77a395e69f2479840c"
+        "version": "1759b12bca6fdd709918f01606e940920293c87a"
     },
     "grafana-falconlogscale-datasource": {
         "cargoLock": null,
@@ -297,7 +297,7 @@
     },
     "noctalia-community-plugins": {
         "cargoLock": null,
-        "date": "2026-11-26",
+        "date": "2026-11-29",
         "extract": null,
         "name": "noctalia-community-plugins",
         "passthru": null,
@@ -307,17 +307,17 @@
             "fetchSubmodules": false,
             "leaveDotGit": false,
             "name": null,
-            "rev": "b8e6bbbed56e41daa6d8440f3305858d09083bb3",
-            "sha256": "sha256-dH//QAvegTcyAhNYhDNSAwDWcHXu4T5GJoIDovrDU58=",
+            "rev": "506ee45438a4169e7c8881fa61f93d7b7dcdd89d",
+            "sha256": "sha256-AdqXFtFOD2MfSAtqzj8soaqeVyb7lvvpKJw1s/mVJSI=",
             "sparseCheckout": [],
             "type": "git",
             "url": "https://github.com/noctalia-dev/community-plugins.git"
         },
-        "version": "b8e6bbbed56e41daa6d8440f3305858d09083bb3"
+        "version": "506ee45438a4169e7c8881fa61f93d7b7dcdd89d"
     },
     "noctalia-official-plugins": {
         "cargoLock": null,
-        "date": "2026-11-25",
+        "date": "2026-11-28",
         "extract": null,
         "name": "noctalia-official-plugins",
         "passthru": null,
@@ -327,17 +327,17 @@
             "fetchSubmodules": false,
             "leaveDotGit": false,
             "name": null,
-            "rev": "96d289f50ff1ed72030872bf33c31e7d691c9d47",
-            "sha256": "sha256-4GCFK4VSD9mlUoSW3hUAzNDVvtWdsEx4KMj3x02xhR0=",
+            "rev": "03ec8f1f6d9573f82205da4093833fb4cba6510e",
+            "sha256": "sha256-fM+2bDECWEDKxoVwK5iKsnCRam3RuCllZNgUMjUYa48=",
             "sparseCheckout": [],
             "type": "git",
             "url": "https://github.com/noctalia-dev/official-plugins.git"
         },
-        "version": "96d289f50ff1ed72030872bf33c31e7d691c9d47"
+        "version": "03ec8f1f6d9573f82205da4093833fb4cba6510e"
     },
     "nvidia-patch": {
         "cargoLock": null,
-        "date": "2026-11-15",
+        "date": "2026-11-27",
         "extract": null,
         "name": "nvidia-patch",
         "passthru": null,
@@ -349,12 +349,12 @@
             "name": null,
             "owner": "keylase",
             "repo": "nvidia-patch",
-            "rev": "7f30a61d159fa4c9644a7bf9d71a679c07062f5f",
-            "sha256": "sha256-lyD4TqgaWE0YwfauX7o8PdxVxQmai4LBckqXopN+m8s=",
+            "rev": "7cff7e2aace504f46fa088cd5ee02889350494fb",
+            "sha256": "sha256-CuZF4n1kTp/UAgdD5COv/dTvcr04GlMTR2ABjPdlzEw=",
             "sparseCheckout": [],
             "type": "github"
         },
-        "version": "7f30a61d159fa4c9644a7bf9d71a679c07062f5f"
+        "version": "7cff7e2aace504f46fa088cd5ee02889350494fb"
     },
     "open5gs": {
         "cargoLock": null,
@@ -462,7 +462,7 @@
     },
     "tar1090-db": {
         "cargoLock": null,
-        "date": "2026-11-23",
+        "date": "2026-11-30",
         "extract": null,
         "name": "tar1090-db",
         "passthru": null,
@@ -474,12 +474,12 @@
             "name": null,
             "owner": "wiedehopf",
             "repo": "tar1090-db",
-            "rev": "8f870d3cf3e7802d24e70f2f6fb8f91e2a7b12f4",
-            "sha256": "sha256-HJvNbvFwmdU4kd2j5GQubUeD/GD8u1uPY6cSrFKXwPc=",
+            "rev": "f8ae9ac90d6e1a83c550bf695e4bea231f706a87",
+            "sha256": "sha256-TOS32sd9rDZANDZk//8iB2wecv+FonBlo6u5FRNGIpY=",
             "sparseCheckout": [],
             "type": "github"
         },
-        "version": "8f870d3cf3e7802d24e70f2f6fb8f91e2a7b12f4"
+        "version": "f8ae9ac90d6e1a83c550bf695e4bea231f706a87"
     },
     "um-react": {
         "cargoLock": null,

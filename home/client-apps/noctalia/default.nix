@@ -226,14 +226,6 @@ in
       };
 
       window_rule = [
-        # Umbriel 没有全局默认窗口尺寸，无 match 的规则即全局兜底；
-        # 否则 stacking 下窗口按客户端自报的 preferred size 打开（Firefox 新窗口只有 638x296）
-        {
-          default_floating_size = {
-            width = 0.8;
-            height = 0.8;
-          };
-        }
         {
           match.app_id = "^org[.]gnome[.]Loupe$";
           title_bar = "off";
@@ -241,6 +233,16 @@ in
         {
           match.app_id = "^code$|^ghostty$|^com[.]mitchellh[.]ghostty$";
           blur = true;
+        }
+        # BambuStudio 不请求服务端装饰，全局 "on" 下没有标题栏；"forced" 强制补上
+        {
+          match.app_id = "^bambu-studio$|^BambuStudio$";
+          title_bar = "forced";
+          default_maximize = true;
+        }
+        {
+          match.app_id = "^firefox$|^thunderbird$|^code$|^io[.]github[.]kukuruzka165[.]materialgram$";
+          default_maximize = true;
         }
         {
           match.app_id = "^dev.noctalia.Noctalia$";

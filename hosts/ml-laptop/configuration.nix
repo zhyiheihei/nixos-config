@@ -110,6 +110,13 @@
 
   lantian.hidpi = 1.6;
 
+  services.beesd.filesystems.root = {
+    spec = config.fileSystems."/nix".device;
+    hashTableSizeMB = 1024;
+    verbosity = "crit";
+    extraOptions = [ "--workaround-btrfs-send" ];
+  };
+
   boot.kernelParams = [
     "i915.force_probe=7d55"
     "xe.force_probe=!7d55"

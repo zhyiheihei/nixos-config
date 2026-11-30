@@ -70,15 +70,15 @@
   };
   dnscontrol-xddxdd = {
     pname = "dnscontrol-xddxdd";
-    version = "eae23ad6bff7059ef832bc77a395e69f2479840c";
+    version = "1759b12bca6fdd709918f01606e940920293c87a";
     src = fetchFromGitHub {
       owner = "xddxdd";
       repo = "dnscontrol";
-      rev = "eae23ad6bff7059ef832bc77a395e69f2479840c";
+      rev = "1759b12bca6fdd709918f01606e940920293c87a";
       fetchSubmodules = false;
-      sha256 = "sha256-EJJdJZVow8YYV7O1aq6b0JyvLLjKzfi+Z200i9tejlc=";
+      sha256 = "sha256-FgzSWa+Vn39XECcDbdazEgMQErxSt08gTVzO9cKWqJ0=";
     };
-    date = "2026-10-05";
+    date = "2026-11-29";
   };
   grafana-falconlogscale-datasource = {
     pname = "grafana-falconlogscale-datasource";
@@ -185,43 +185,43 @@
   };
   noctalia-community-plugins = {
     pname = "noctalia-community-plugins";
-    version = "b8e6bbbed56e41daa6d8440f3305858d09083bb3";
+    version = "506ee45438a4169e7c8881fa61f93d7b7dcdd89d";
     src = fetchgit {
       url = "https://github.com/noctalia-dev/community-plugins.git";
-      rev = "b8e6bbbed56e41daa6d8440f3305858d09083bb3";
+      rev = "506ee45438a4169e7c8881fa61f93d7b7dcdd89d";
       fetchSubmodules = false;
       deepClone = false;
       leaveDotGit = false;
       sparseCheckout = [ ];
-      sha256 = "sha256-dH//QAvegTcyAhNYhDNSAwDWcHXu4T5GJoIDovrDU58=";
+      sha256 = "sha256-AdqXFtFOD2MfSAtqzj8soaqeVyb7lvvpKJw1s/mVJSI=";
     };
-    date = "2026-11-26";
+    date = "2026-11-29";
   };
   noctalia-official-plugins = {
     pname = "noctalia-official-plugins";
-    version = "96d289f50ff1ed72030872bf33c31e7d691c9d47";
+    version = "03ec8f1f6d9573f82205da4093833fb4cba6510e";
     src = fetchgit {
       url = "https://github.com/noctalia-dev/official-plugins.git";
-      rev = "96d289f50ff1ed72030872bf33c31e7d691c9d47";
+      rev = "03ec8f1f6d9573f82205da4093833fb4cba6510e";
       fetchSubmodules = false;
       deepClone = false;
       leaveDotGit = false;
       sparseCheckout = [ ];
-      sha256 = "sha256-4GCFK4VSD9mlUoSW3hUAzNDVvtWdsEx4KMj3x02xhR0=";
+      sha256 = "sha256-fM+2bDECWEDKxoVwK5iKsnCRam3RuCllZNgUMjUYa48=";
     };
-    date = "2026-11-25";
+    date = "2026-11-28";
   };
   nvidia-patch = {
     pname = "nvidia-patch";
-    version = "7f30a61d159fa4c9644a7bf9d71a679c07062f5f";
+    version = "7cff7e2aace504f46fa088cd5ee02889350494fb";
     src = fetchFromGitHub {
       owner = "keylase";
       repo = "nvidia-patch";
-      rev = "7f30a61d159fa4c9644a7bf9d71a679c07062f5f";
+      rev = "7cff7e2aace504f46fa088cd5ee02889350494fb";
       fetchSubmodules = false;
-      sha256 = "sha256-lyD4TqgaWE0YwfauX7o8PdxVxQmai4LBckqXopN+m8s=";
+      sha256 = "sha256-CuZF4n1kTp/UAgdD5COv/dTvcr04GlMTR2ABjPdlzEw=";
     };
-    date = "2026-11-15";
+    date = "2026-11-27";
   };
   open5gs = {
     pname = "open5gs";
@@ -286,15 +286,15 @@
   };
   tar1090-db = {
     pname = "tar1090-db";
-    version = "8f870d3cf3e7802d24e70f2f6fb8f91e2a7b12f4";
+    version = "f8ae9ac90d6e1a83c550bf695e4bea231f706a87";
     src = fetchFromGitHub {
       owner = "wiedehopf";
       repo = "tar1090-db";
-      rev = "8f870d3cf3e7802d24e70f2f6fb8f91e2a7b12f4";
+      rev = "f8ae9ac90d6e1a83c550bf695e4bea231f706a87";
       fetchSubmodules = false;
-      sha256 = "sha256-HJvNbvFwmdU4kd2j5GQubUeD/GD8u1uPY6cSrFKXwPc=";
+      sha256 = "sha256-TOS32sd9rDZANDZk//8iB2wecv+FonBlo6u5FRNGIpY=";
     };
-    date = "2026-11-23";
+    date = "2026-11-30";
   };
   um-react = {
     pname = "um-react";

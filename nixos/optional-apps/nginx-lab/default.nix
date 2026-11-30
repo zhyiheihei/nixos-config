@@ -33,7 +33,6 @@ in
       # 307 to tools.zhyi.xin
       "/dngzwxdq".return = "307 https://tools.zhyi.xin$request_uri";
       "/dnyjzsxj".return = "307 https://tools.zhyi.xin$request_uri";
-      "/glibc-for-debian-10-on-openvz".return = "307 https://tools.zhyi.xin$request_uri";
       "/mota-24".return = "307 https://tools.zhyi.xin$request_uri";
       "/mota-51".return = "307 https://tools.zhyi.xin$request_uri";
       "/mota-xinxin".return = "307 https://tools.zhyi.xin$request_uri";
