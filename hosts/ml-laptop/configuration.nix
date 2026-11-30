@@ -51,6 +51,14 @@
     mode = "0400";
   };
 
+  sops.secrets.pi-workbuddy-api-key = {
+    sopsFile = LT.secret "llm-providers/workbuddy-api-key.yaml";
+    key = "workbuddy-api-key";
+    owner = "zhyi";
+    group = "users";
+    mode = "0400";
+  };
+
   # attic 上传 token（与 greencloud-jp 的 atticd 共用 secrets 仓 common/attic.yaml）。
   # 落盘方式照上游 hydra 模块：LoadCredential 传 token + attic login 写用户配置，
   # 于是轮换只需更新 secrets 仓并重新部署，不再手改 ~/.config/attic/config.toml。

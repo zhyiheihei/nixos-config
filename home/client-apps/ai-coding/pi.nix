@@ -4,6 +4,7 @@
   LT,
   lib,
   config,
+  inputs,
   ...
 }:
 let
@@ -14,6 +15,8 @@ let
   llamaSwapModels = lib.filterAttrs (
     _: m: m.mode == "chat" && m._cmd != null
   ) LT.nixosConfigurations."ml-laptop".config.lantian.llama-swap.models;
+
+  workbuddyModels = lib.importJSON (inputs.secrets + "/llm-providers/apis/workbuddy.json");
 in
 {
   programs.pi-coding-agent = {
@@ -127,6 +130,22 @@ in
           ];
         }
       ) llamaSwapModels;
+    };
+    providers.workbuddy = {
+      name = "workbuddy (chromebox)";
+      baseUrl = "https://workbuddy2api.chromebox.zhyi.xin/v1";
+      api = "openai-completions";
+      apiKey = "!cat ${osConfig.sops.secrets.pi-workbuddy-api-key.path}";
+      models = map (
+        m:
+        {
+          id = m.name;
+          inherit (m) name;
+          contextWindow = m.contextLength;
+        }
+        // lib.optionalAttrs ((m.thinkingLevels or [ ]) != [ ]) { reasoning = true; }
+        // lib.optionalAttrs ((m.inputModalities or [ ]) != [ ]) { input = m.inputModalities; }
+      ) workbuddyModels;
     };
   };
 }
