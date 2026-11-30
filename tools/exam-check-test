@@ -88,6 +88,10 @@ class Fixture:
         M.HOSTKEYS_ALLOWLIST_FILE = self.root / "tools/exam-check-hostkeys-allowlist"
         M.HOSTKEYS_ALLOWLIST_FILE.write_text("")
 
+    def freeze(self, *paths):
+        """按当前工作树写入 diff 指纹（等价 tools/exam-check freeze）。"""
+        return run(M.do_freeze, list(paths))
+
     def scenario(self, base, exam, work, allow=(), shared=("home",)):
         self.sha = self.commit(base, "baseline")
         self.git("checkout", "-q", "-b", "exam/master")
@@ -335,6 +339,7 @@ class BaselineMode(Base):
             {"home/old.nix": None, "home/new.nix": b"x\nZ\n"},
             allow=[("home/new.nix", "登记差异")],
         )
+        self.fx.freeze()
         out, _, code = run_main()
         self.assertIsNone(code)
         self.assertIn("!known", out)
@@ -539,11 +544,53 @@ class PendingEntries(Base):
 
     def test_pending_fails_by_default_allowed_with_flag(self):
         self._scenario(allow=[("home/a.nix", "登记差异")])
+        self.fx.freeze()
         _, err, code = run_main()
         self.assertEqual(code, 1)
         self.assertIn("上游条目未同步 1 个", err)
         _, _, ok = run_main(["--pending-ok"])
         self.assertIsNone(ok)
+
+
+class FingerprintGate(Base):
+    """已登记文件的 diff 指纹：文件里长出登记之外的内容必须重新登记才放行。"""
+
+    def given(self, allow=()):
+        self.fx.scenario(
+            {"home/a.nix": b"a\n"},
+            {"home/a.nix": b"a\n"},
+            {"home/a.nix": b"b\n"},
+            allow=allow,
+        )
+
+    def test_missing_fingerprint_is_fatal(self):
+        self.given((("home/a.nix", "登记差异"),))
+        out, err, code = run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("没有 diff 指纹", out)
+        self.assertIn("diff 指纹缺失 1 个", err)
+
+    def test_stale_fingerprint_is_fatal(self):
+        self.given((("home/a.nix", "登记差异 [diff:0000000000000000]"),))
+        out, _, code = run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("指纹不符", out)
+
+    def test_freeze_then_passes(self):
+        self.given((("home/a.nix", "登记差异"),))
+        self.assertIn("写入 home/a.nix", self.fx.freeze()[0])
+        self.assertIn("[diff:", M.ALLOWLIST_FILE.read_text())
+        self.assertEqual(M.load_allowlist()["home/a.nix"], "登记差异")
+        _, _, code = run_main()
+        self.assertIsNone(code)
+
+    def test_new_content_in_frozen_file_is_fatal(self):
+        self.given((("home/a.nix", "登记差异"),))
+        self.fx.freeze()
+        (self.fx.root / "home/a.nix").write_bytes(b"b\nc\n")
+        out, _, code = run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("指纹不符", out)
 
 
 class NormalizeCmd(Base):

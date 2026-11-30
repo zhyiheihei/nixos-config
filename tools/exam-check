@@ -7,10 +7,12 @@
 #   tools/exam-check host-keys           上游 host.nix 用过的选项键，fork 是否逐台跟上
 #   tools/exam-check diff <path>         某文件上游自基线的完整改动
 #   tools/exam-check normalize <path>... checkout 上游文件后套用认可替换表
+#   tools/exam-check freeze [path]...    核对 diff 后重算 allowlist 的 diff 指纹
 #   tools/exam-check --help   完整用法与工作流
 # 基线见 tools/exam-check-baseline。
 import argparse
 import difflib
+import hashlib
 import os
 import re
 import subprocess
@@ -197,23 +199,69 @@ def load_baseline():
     die(f"{BASELINE_FILE.relative_to(REPO)} 中没有 'baseline: <sha>' 行")
 
 
+# allowlist 行的尾巴可以带登记时的 diff 指纹：`<path> # <理由> [diff:<16hex>]`。
+ALLOW_FP_RE = re.compile(r"\s*\[diff:([0-9a-f]{16})\]\s*$")
+
+
+def allowlist_entry(raw):
+    """解析一行 allowlist，返回 (path, 不含指纹标记的理由, 登记指纹或 None)。"""
+    # 分隔符用 " # " 而非首个 "#"，于是路径里可以带 "#"（DNS 视图条目
+    # dns/domains/<文件>#<记录>）；无空格的旧写法则退回首个 "#"。
+    if " # " in raw:
+        path, reason = raw.split(" # ", 1)
+    elif "#" in raw:
+        path, reason = raw.split("#", 1)
+    else:
+        return None
+    path = path.strip()
+    if not path:
+        return None
+    reason = reason.strip()
+    matched = ALLOW_FP_RE.search(reason)
+    if not matched:
+        return path, reason, None
+    return path, ALLOW_FP_RE.sub("", reason).strip(), matched.group(1)
+
+
 def load_allowlist():
     entries = {}
     if not ALLOWLIST_FILE.is_file():
         return entries
     for raw in ALLOWLIST_FILE.read_text().splitlines():
-        # 分隔符用 " # " 而非首个 "#"，于是路径里可以带 "#"（DNS 视图条目
-        # dns/domains/<文件>#<记录>）；无空格的旧写法则退回首个 "#"。
-        if " # " in raw:
-            path, reason = raw.split(" # ", 1)
-        elif "#" in raw:
-            path, reason = raw.split("#", 1)
-        else:
-            continue
-        path = path.strip()
-        if path:
-            entries[path] = reason.strip()
+        parsed = allowlist_entry(raw)
+        if parsed:
+            entries[parsed[0]] = parsed[1]
     return entries
+
+
+def load_allowlist_fingerprints():
+    if not ALLOWLIST_FILE.is_file():
+        return {}
+    out = {}
+    for raw in ALLOWLIST_FILE.read_text().splitlines():
+        parsed = allowlist_entry(raw)
+        if parsed and parsed[2]:
+            out[parsed[0]] = parsed[2]
+    return out
+
+
+def diff_fingerprint(base: bytes, work: bytes, path):
+    """已登记文件的归一化 diff 指纹。
+
+    allowlist 是整文件豁免：文件两侧任一变动都只打印不判定，「文件里又长出
+    未登记内容」于是静默通过（2026-11-28 prismlauncher wrapper 即如此）。记下
+    登记时的 diff 指纹，才能把这类增写变成显式失败。
+    """
+    diff = list(
+        difflib.unified_diff(
+            normalize(base).splitlines(),
+            normalize(work).splitlines(),
+            fromfile=f"baseline:{path}",
+            tofile=f"worktree:{path}",
+            lineterm="",
+        )
+    )
+    return hashlib.sha256("\n".join(diff).encode()).hexdigest()[:16]
 
 
 def load_hostkeys_allowlist():
@@ -996,6 +1044,73 @@ def lock_report():
     return drift
 
 
+def allowlisted_fingerprints(baseline, allow, scoped=""):
+    """当前工作树下，每个已登记且与基线有差异的文件的 diff 指纹。"""
+    work_set = worktree_files(scoped)
+    rmap = {}
+    for code, old, new in tree_ops(f"{baseline}..exam/master", scoped):
+        if code == "R":
+            rmap[old] = new
+        elif code == "D":
+            rmap[old] = None
+    out = {}
+    for path in sorted(baseline_files(baseline, scoped)):
+        mapped = rmap.get(path, path)
+        if mapped is None:
+            continue
+        ep = norm_path(mapped)
+        if ep not in work_set or ep not in allow:
+            continue
+        base = baseline_content(baseline, path)
+        work = (REPO / ep).read_bytes()
+        if base == work or normalize(base) == normalize(work):
+            continue
+        out[ep] = diff_fingerprint(base, work, path)
+    return out
+
+
+def do_freeze(argv):
+    ap = argparse.ArgumentParser(
+        prog="tools/exam-check freeze",
+        description="重算 allowlist 的 diff 指纹（先 -v 核对 diff；bump baseline 后需整体重算）",
+    )
+    ap.add_argument("paths", nargs="*", help="只处理这些条目；省略则全部")
+    ap.add_argument("--dry-run", action="store_true", help="只打印将写入的指纹")
+    a = ap.parse_args(argv)
+    baseline = load_baseline()
+    allow = load_allowlist()
+    scope = {norm_path(p) for p in a.paths}
+    fp = allowlisted_fingerprints(baseline, allow)
+    lines = ALLOWLIST_FILE.read_text().splitlines(keepends=True)
+    out, touched = [], 0
+    for raw in lines:
+        parsed = allowlist_entry(raw)
+        if not parsed:
+            out.append(raw)
+            continue
+        path, reason, old_fp = parsed
+        key = norm_path(path)
+        if scope and key not in scope:
+            out.append(raw)
+            continue
+        new_fp = fp.get(key)
+        if new_fp == old_fp:
+            out.append(raw)
+            continue
+        touched += 1
+        if new_fp is None:
+            print(f"移除指纹 {path}（已与基线一致）")
+            out.append(f"{path} # {reason}\n" if reason else f"{path}\n")
+            continue
+        print(f"{'将写入' if a.dry_run else '写入'} {path} [diff:{new_fp}]")
+        out.append(f"{path} # {reason} [diff:{new_fp}]\n")
+    if touched and not a.dry_run:
+        tmp = ALLOWLIST_FILE.with_name(ALLOWLIST_FILE.name + ".tmp")
+        tmp.write_text("".join(out))
+        os.replace(tmp, ALLOWLIST_FILE)
+    print(f"\n{touched} 条更新（{'dry-run' if a.dry_run else '已写入'}）")
+
+
 def main():
     argv = sys.argv[1:]
     if argv and argv[0] == "host-map":
@@ -1019,6 +1134,9 @@ def main():
     if argv and argv[0] == "normalize":
         do_normalize(argv[1:])
         return
+    if argv and argv[0] == "freeze":
+        do_freeze(argv[1:])
+        return
     if argv and argv[0] == "check":
         argv = argv[1:]
     ap = argparse.ArgumentParser(
@@ -1031,8 +1149,9 @@ def main():
                "  tools/exam-check structure    # 上游新增/删除/改名是否已跟进（A/D/R）\n"
                "  tools/exam-check              # 我们漂了多少（含结构审计、上游条目级变更、DNS 视图、allowlist 理由引用与 CI 产物求值；exit 0=绿，1=有未登记漂移，2=配置错误）\n"
                "  tools/exam-check normalize <path>...  # 验收替换表套用到工作树文件（checkout 上游后收尾）\n"
+               "  tools/exam-check freeze <path>...     # 核对 diff 后重算 allowlist 的 diff 指纹\n"
                "  tools/exam-check -v           # 漂移文件的归一化 diff\n"
-               "同步完成后 bump tools/exam-check-baseline 的 baseline。",
+               "同步完成后 bump tools/exam-check-baseline 的 baseline，再 tools/exam-check freeze 重算指纹。",
     )
     ap.add_argument("-v", "--verbose", action="store_true", help="打印漂移文件的归一化 diff")
     ap.add_argument("--strict", action="store_true", help="忽略 allowlist，未清偿项按未登记漂移对待")
@@ -1072,7 +1191,7 @@ def main():
             rmap[old] = None
 
     same, subst, fork_only, upstream_only = [], [], [], []
-    drift, known = [], []
+    drift, known, known_fp = [], [], {}
     expected = set()
 
     for path in sorted(base_set):
@@ -1094,8 +1213,11 @@ def main():
             same.append(ep)
         elif normalize(base) == normalize(work):
             subst.append(ep)
+        elif not args.strict and ep in allow:
+            known.append(ep)
+            known_fp[ep] = diff_fingerprint(base, work, path)
         else:
-            (known if (not args.strict and ep in allow) else drift).append(ep)
+            drift.append(ep)
 
     for code, old, new in ops:
         if code == "A":
@@ -1129,6 +1251,12 @@ def main():
         and (p in expected or p in base_set)
     ]
 
+    # 指纹基于 baseline 侧内容：bump baseline 后需整体 freeze，上游改动本身另由
+    #「上游条目未同步」审计出示。
+    fps = {norm_path(k): v for k, v in load_allowlist_fingerprints().items()}
+    fp_missing = [p for p in known if p not in fps]
+    fp_stale = [(p, fps[p], known_fp[p]) for p in known if p in fps and fps[p] != known_fp[p]]
+
     print(f"baseline {baseline[:12]} (tools/exam-check-baseline) | exam/master {exam_tip}")
     content_changed = sorted(
         norm_path(old) for code, old, _ in ops if code == "M" and not old.startswith(EXCLUDES)
@@ -1147,6 +1275,14 @@ def main():
         print("\n!known 已登记漂移（清债清单）:")
         for p in known:
             print(f"  {p}  # {allow.get(p, '')}")
+    if fp_missing:
+        print("\n! 已登记文件没有 diff 指纹（首轮启用或新登记：核对 -v 的 diff 后 tools/exam-check freeze <path>）:")
+        for p in fp_missing:
+            print(f"  {p}")
+    if fp_stale:
+        print("\n! 已登记文件的 diff 指纹不符（文件里长出了登记之外的内容：核对 -v 后 freeze 更新，或撤回改动）:")
+        for p, want, have in fp_stale:
+            print(f"  {p}  # 登记 {want} 现值 {have}")
     if upstream_only:
         print("\n− 上游独有（逐个决定：跟进来 / 确认不需要，登记 allowlist 写 'skip: 原因'）:")
         for p in upstream_only:
@@ -1206,6 +1342,8 @@ def main():
     pending = [] if args.pending_ok else content_changed
     if (
         drift
+        or fp_missing
+        or fp_stale
         or struct_unapplied
         or lock_drift
         or residual
@@ -1228,6 +1366,7 @@ def main():
             f"未跟随删除 {len(retained)} 个、allowlist 失效条目 {len(stale_allow)} 个、"
             f"allowlist 理由引用失效 {len(stale_refs)} 处、"
             f"上游独有未处理 {len(upstream_only)} 个、"
+            f"diff 指纹缺失 {len(fp_missing)} 个/不符 {len(fp_stale)} 个、"
             f"产物求值失败 {len(eval_failure)} 行，exit 1",
             file=sys.stderr,
         )
