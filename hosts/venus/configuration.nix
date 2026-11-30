@@ -40,8 +40,6 @@ in
     };
   };
 
-  disabledModules = [ ../../nixos/server-apps/wg-mesh.nix ];
-
   lantian.pterodactyl.enable = true;
 
   lantian.pterodactyl.containerHosts."ml-builder.ltnet.zhyi.xin" =
