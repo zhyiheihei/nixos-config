@@ -1,6 +1,7 @@
 {
   lib,
   LT,
+  pkgs,
   ...
 }:
 {
@@ -36,6 +37,20 @@
     "video"
     "render"
   ];
+
+  services.immich.machine-learning.environment = {
+    HF_ENDPOINT = "https://hf-mirror.com";
+    HF_HUB_DISABLE_XET = "1";
+  };
+
+  # confinement 的 chroot 只绑定 store 路径，libva 在 chroot 内找不到 /run/opengl-driver
+  # 下的 iHD 驱动，VAAPI 初始化失败后 Immich 会静默回落软件转码。
+  systemd.services.immich-server.serviceConfig.BindReadOnlyPaths = [ "/run/opengl-driver" ];
+
+  systemd.services.immich-server.confinement.packages = [ pkgs.intel-media-driver ];
+
+  # OpenVINO CPU 插件靠 JIT 写可执行内存，MemoryDenyWriteExecute 下编译模型报 "can't protect"。
+  systemd.services.immich-machine-learning.serviceConfig.MemoryDenyWriteExecute = lib.mkForce false;
 
   systemd.services.immich-server.serviceConfig.BindPaths = [ "/mnt/storage/immich-import" ];
 
