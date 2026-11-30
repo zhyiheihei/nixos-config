@@ -120,6 +120,14 @@ in
     path = "/root/.config/containers/auth.json";
   };
 
+  sops.secrets.pi-workbuddy-api-key = {
+    sopsFile = LT.secret "llm-providers/workbuddy-api-key.yaml";
+    key = "workbuddy-api-key";
+    owner = "zhyi";
+    group = "users";
+    mode = "0400";
+  };
+
   systemd.services.podman.environment = proxyEnvironment;
 
   lantian.firewall.zones = {
