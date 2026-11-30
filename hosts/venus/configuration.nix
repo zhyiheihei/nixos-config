@@ -19,7 +19,26 @@ in
     inputs.venus-mainline.nixosModules.venus
 
     ../../nixos/optional-apps/pterodactyl.nix
+    ../../nixos/optional-apps/frp-client.nix
   ];
+
+  # 正式线实例在本机 25565；两个 frps 同时注册同一 remotePort，玩家从哪边进都是这台。
+  lantian.frp.client = {
+    enable = true;
+
+    servers = {
+      tencent-cn.serverAddr = LT.hosts."tencent-cn".public.IPv4;
+      tencent-zcc = {
+        serverAddr = LT.hosts."tencent-zcc".public.IPv4;
+        tokenFile = "common/frp-tencent-zcc.yaml";
+      };
+    };
+
+    proxies.minecraft = {
+      localPort = LT.port.Minecraft;
+      remotePort = LT.port.Minecraft;
+    };
+  };
 
   disabledModules = [ ../../nixos/server-apps/wg-mesh.nix ];
 

@@ -38,6 +38,11 @@
   lantian.frp.server = {
     enable = true;
     dashboardVhost = "frpc.zhyi.xin";
+    proxyPorts = [
+      LT.port.Minecraft
+      LT.port.MinecraftSecondary
+      LT.port.MinecraftTertiary
+    ];
   };
 
   lantian.nginxVhosts."tencent-cn.zhyi.xin".sslCertificate = "lets-encrypt-zhyi.xin";

@@ -32,6 +32,11 @@
   lantian.frp.server = {
     enable = true;
     tokenFile = "common/frp-tencent-zcc.yaml";
+    proxyPorts = [
+      LT.port.Minecraft
+      LT.port.MinecraftSecondary
+      LT.port.MinecraftTertiary
+    ];
   };
 
   lantian.firewall.chains.NAT_PREROUTING.rules = [

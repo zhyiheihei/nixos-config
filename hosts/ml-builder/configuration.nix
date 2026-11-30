@@ -79,7 +79,32 @@ in
     ../../nixos/optional-apps/ncps-client.nix
     ../../nixos/optional-apps/pterodactyl-wings.nix
     ../../nixos/optional-apps/syncthing/run-as-lantian.nix
+    ../../nixos/optional-apps/frp-client.nix
   ];
+
+  # 两台测试线在本机（25566 / 25568）；远程端口跟本地一致，两个 frps 都给同一组。
+  lantian.frp.client = {
+    enable = true;
+
+    servers = {
+      tencent-cn.serverAddr = LT.hosts."tencent-cn".public.IPv4;
+      tencent-zcc = {
+        serverAddr = LT.hosts."tencent-zcc".public.IPv4;
+        tokenFile = "common/frp-tencent-zcc.yaml";
+      };
+    };
+
+    proxies = {
+      paper-test = {
+        localPort = LT.port.MinecraftSecondary;
+        remotePort = LT.port.MinecraftSecondary;
+      };
+      paper-test-2 = {
+        localPort = LT.port.MinecraftTertiary;
+        remotePort = LT.port.MinecraftTertiary;
+      };
+    };
+  };
 
   lantian.pterodactylWings = {
     enable = true;

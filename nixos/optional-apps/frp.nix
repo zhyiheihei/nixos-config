@@ -22,6 +22,16 @@ in
       default = null;
       description = "Public nginx vhost of the frp dashboard, null to keep it loopback-only";
     };
+
+    proxyPorts = lib.mkOption {
+      type = lib.types.listOf lib.types.port;
+      default = [ ];
+      description = ''
+        TCP ports frps opens for the `remotePort` of proxies registered by clients.
+        frps cannot derive them from its own configuration, so they are listed here
+        to be opened in the WAN zone.
+      '';
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -40,13 +50,14 @@ in
 
     lantian.harden.frp-frps.enable = true;
 
-    lantian.firewall.zones = {
-      WAN.tcpPorts."${LT.portStr.Frp.Server}".type = "local";
-    }
-    // lib.optionalAttrs (cfg.dashboardVhost != null) {
-      LAN.tcpPorts."${LT.portStr.Frp.Dashboard}".type = "local";
-      LTNET.tcpPorts."${LT.portStr.Frp.Dashboard}".type = "local";
-    };
+    lantian.firewall.zones = lib.mkMerge (
+      [ { WAN.tcpPorts."${LT.portStr.Frp.Server}".type = "local"; } ]
+      ++ map (port: { WAN.tcpPorts."${toString port}".type = "local"; }) cfg.proxyPorts
+      ++ lib.optional (cfg.dashboardVhost != null) {
+        LAN.tcpPorts."${LT.portStr.Frp.Dashboard}".type = "local";
+        LTNET.tcpPorts."${LT.portStr.Frp.Dashboard}".type = "local";
+      }
+    );
 
     lantian.nginxVhosts = lib.optionalAttrs (cfg.dashboardVhost != null) {
       ${cfg.dashboardVhost} = {
