@@ -162,20 +162,31 @@ rec {
       zlib
     ]
   );
-  prismlauncher = prev.prismlauncher.override {
-    jdks =
-      (with final; [
-        openjdk8
-        openjdk11
-        openjdk17
-        openjdk25
-      ])
-      ++ (with final.nur-xddxdd.openj9-ibm-semeru; [
-        jdk-bin-11
-        jdk-bin-17
-        jdk-bin-8
-      ]);
-  };
+  prismlauncher =
+    let
+      base = prev.prismlauncher.override {
+        jdks =
+          (with final; [
+            openjdk8
+            openjdk11
+            openjdk17
+            openjdk25
+          ])
+          ++ (with final.nur-xddxdd.openj9-ibm-semeru; [
+            jdk-bin-11
+            jdk-bin-17
+            jdk-bin-8
+          ]);
+      };
+    in
+    final.symlinkJoin {
+      name = "prismlauncher-${base.version}-no-oqs";
+      paths = [ base ];
+      nativeBuildInputs = [ final.makeWrapper ];
+      postBuild = ''
+        wrapProgram $out/bin/prismlauncher --unset OPENSSL_CONF
+      '';
+    };
   # No python either: the search engine is the last exec path the patches leave in.
   qbittorrent = (prev.qbittorrent.override { trackerSearch = false; }).overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [
