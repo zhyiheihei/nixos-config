@@ -1525,11 +1525,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795326819,
-        "narHash": "sha256-Isc1dF/UjNqArgjFz97e+Tf3UngIMbQUfTqkkN1JxHg=",
+        "lastModified": 1796123814,
+        "narHash": "sha256-cYj2+9DGWHhJ53lBB+M3AZZePG0ijjPcUlD4yZLFeTs=",
         "ref": "main",
-        "rev": "0c458f5a0c6ae9a01d3b4d64b944f46fc771729a",
-        "revCount": 145,
+        "rev": "96243a3a58cf7b83bea6641fc04281a5eb6526d1",
+        "revCount": 146,
         "type": "git",
         "url": "https://github.com/zhyiheihei/venus-mainline"
       },
@@ -1572,11 +1572,11 @@
         "treefmt-nix": "treefmt-nix_3"
       },
       "locked": {
-        "lastModified": 1795915098,
-        "narHash": "sha256-acLqeiU/dyFUkHf4ecL96hwdwEoWjZWc8ej2x0X/O30=",
+        "lastModified": 1796138800,
+        "narHash": "sha256-xBf873YeVgMjyHXQ9LNw3lJxXmljXYEKfJ2Q/BGVJw8=",
         "owner": "zhyiheihei",
         "repo": "zhyi-packages",
-        "rev": "2e6c7f231bd5c5e9cd8428b234ccfb76c08efdf4",
+        "rev": "08a7f3a21d8a9ef0738946b55a2bae229cee6eaf",
         "type": "github"
       },
       "original": {
