@@ -1002,7 +1002,9 @@ def do_log(argv):
           "接管文件（allowlist/hosts/）手动搬 patch；完成后 tools/exam-check，绿后 bump baseline。")
 
 
-FORK_ONLY_LOCK_INPUTS = {"secrets"}  # 同名但内容必然不同：上游为作者私仓
+# 同名但内容必然不同的输入：secrets 上游为作者私仓；noctalia 本仓钉在含
+# wp_viewport 修复的 893de526（exam 的 42d39b4 在 fractional scale 1.6 下会打死 shell）。
+FORK_ONLY_LOCK_INPUTS = {"secrets", "noctalia"}
 
 
 def lock_report():
