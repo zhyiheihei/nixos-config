@@ -5,9 +5,6 @@
   ...
 }:
 let
-  # Pterodactyl 实例跑的是本仓 fork 的服务端镜像（zccfwq）。CI 每次发版都推
-  # <版本>-paper 与 latest-paper，两者共享同一批层，所以这里只要盯着 latest-paper 预拉：
-  # digest 没变时 podman 只做一次清单查询，不下载。
   serverImage = "ghcr.io/zhyiheihei/zccfwq-server:latest-paper";
 in
 {
