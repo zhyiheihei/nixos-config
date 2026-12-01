@@ -156,7 +156,7 @@ in
       # --max-memory-size. Enforced budget is workers * max-memory-size per
       # jobset eval, in MiB.
       evaluator_workers = 1
-      evaluator_max_memory_size = 4096
+      evaluator_max_memory_size = 8192
     '';
   };
 
