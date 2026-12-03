@@ -62,7 +62,22 @@ in
         minimize_glyph_hover = stylixAccent;
       };
 
-      output."eDP-1".scale = osConfig.lantian.hidpi or 1;
+      output = {
+        "eDP-1" = {
+          scale = osConfig.lantian.hidpi or 1;
+          position = [
+            0
+            0
+          ];
+        };
+        "Microstep MAG 275QF X30 CE8M285501126" = {
+          mode = "highest_resolution";
+          position = [
+            (-380)
+            (-1440)
+          ];
+        };
+      };
 
       input = {
         keyboard.numlock_toggle = true;
