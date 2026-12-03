@@ -37,7 +37,7 @@
     # ../../nixos/optional-apps/sunshine.nix
     ../../nixos/optional-apps/ncps-client.nix
     ../../nixos/client-apps/zcode.nix
-    # ../../nixos/optional-apps/leigod-accelerator.nix
+    ../../nixos/optional-apps/leigod-accelerator.nix
 
     ./comfyui.nix
     ./minecraft.nix
