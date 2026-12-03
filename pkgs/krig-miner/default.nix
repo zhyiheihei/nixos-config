@@ -9,11 +9,11 @@
 }:
 stdenv.mkDerivation (finalAttrs: {
   pname = "krig-miner";
-  version = "1.6.0";
+  version = "1.8.2";
 
   src = fetchurl {
     url = "https://github.com/kryptex/krig-miner/releases/download/v${finalAttrs.version}/krig-miner-${finalAttrs.version}-linux-x64.tar.gz";
-    hash = "sha256-kTc4jVxL+4Q73ou5bjdpVEaSTfwATrPedqcf0ZVuSgQ=";
+    hash = "sha256-ehBMPbo6Qbl4f8Q0E/DO2q542rQoSrhWYzghFhY0wB0=";
   };
 
   sourceRoot = ".";
