@@ -1,8 +1,7 @@
 # 雷神加速器（SteamDeck 插件渠道守护）的 NixOS 模块。
-# 上游 Husky0c/leigod-plugin-linux 用 shell watchdog 每 5 秒拉活两个进程，
-# NixOS 下 systemd Restart 本身就是监督器，故直接拆成两个常驻 unit：
+# 上游 Husky0c/leigod-plugin-linux 用 shell watchdog 每 5 秒拉活主加速进程，
+# NixOS 下 systemd Restart 本身就是监督器，故直接起成常驻 unit：
 #   leigod-daemon           主加速程序（tun 分流、iptables/ipset 规则）
-#   leigod-upgrade-monitor  官方升级监控（同一二进制不同角色参数）
 #
 # 关键适配点（均有官方安装脚本/二进制 strings 佐证）：
 # - 二进制内硬编码状态根路径 /home/leigod：符号链接到 /var/lib/leigod；
@@ -82,6 +81,8 @@ let
         pkgs.curl
         pkgs.bash
         pkgs.procps
+        pkgs.coreutils
+        pkgs.gnugrep
       ];
 
       serviceConfig = {
@@ -116,10 +117,5 @@ in
       ${mkDummyWlan0}
       ${setupState}
     '';
-  };
-
-  systemd.services.leigod-upgrade-monitor = mkLeigodUnit {
-    description = "Leigod accelerator upgrade monitor";
-    exec = "${leigod}/share/leigod/acc_upgrade_monitor -r upgrade";
   };
 }
