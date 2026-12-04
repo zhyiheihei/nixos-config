@@ -36,6 +36,7 @@
   "asf.zhyi.xin"
   "at.zhyi.xin"
   "bitwarden.zhyi.xin"
+  "books.moliy.site"
   "books.zhyi.xin"
   "cache.zhyi.xin"
   "cal.zhyi.xin"

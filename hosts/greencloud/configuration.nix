@@ -129,7 +129,7 @@ in
   };
   lantian.nginxVhosts."asf.moliy.site" = {
     locations."/" = {
-      proxyPass = "https://asf.zhyi.xin";
+      proxyPass = "https://[${LT.hosts.chromebox.ltnet.IPv6}]";
       proxyOverrideHost = "asf.zhyi.xin";
       proxyWebsockets = true;
       proxyNoTimeout = true;
@@ -141,9 +141,23 @@ in
     sslCertificate = "lets-encrypt-moliy.site";
     noIndex.enable = true;
   };
+  lantian.nginxVhosts."books.moliy.site" = {
+    locations."/" = {
+      proxyPass = "https://[${LT.hosts.chromebox.ltnet.IPv6}]";
+      proxyOverrideHost = "books.zhyi.xin";
+      proxyWebsockets = true;
+      proxyNoTimeout = true;
+      extraConfig = ''
+        proxy_ssl_server_name on;
+        proxy_ssl_name books.zhyi.xin;
+      '';
+    };
+    sslCertificate = "lets-encrypt-moliy.site";
+    noIndex.enable = true;
+  };
   lantian.nginxVhosts."dav.moliy.site" = {
     locations."/" = {
-      proxyPass = "https://dav.zhyi.xin";
+      proxyPass = "https://[${LT.hosts.chromebox.ltnet.IPv6}]";
       proxyOverrideHost = "dav.zhyi.xin";
       proxyWebsockets = true;
       proxyNoTimeout = true;
@@ -157,7 +171,7 @@ in
   };
   lantian.nginxVhosts."immich.moliy.site" = {
     locations."/" = {
-      proxyPass = "https://immich.zhyi.xin";
+      proxyPass = "https://[${LT.hosts.chromebox.ltnet.IPv6}]";
       proxyOverrideHost = "immich.zhyi.xin";
       proxyWebsockets = true;
       proxyNoTimeout = true;
@@ -171,7 +185,7 @@ in
   };
   lantian.nginxVhosts."jellyfin.moliy.site" = {
     locations."/" = {
-      proxyPass = "https://jellyfin.zhyi.xin";
+      proxyPass = "https://[${LT.hosts.chromebox.ltnet.IPv6}]";
       proxyOverrideHost = "jellyfin.zhyi.xin";
       proxyWebsockets = true;
       proxyNoTimeout = true;
@@ -185,7 +199,7 @@ in
   };
   lantian.nginxVhosts."memos.moliy.site" = {
     locations."/" = {
-      proxyPass = "https://memos.zhyi.xin";
+      proxyPass = "https://[${LT.hosts.chromebox.ltnet.IPv6}]";
       proxyOverrideHost = "memos.zhyi.xin";
       proxyWebsockets = true;
       proxyNoTimeout = true;
@@ -199,7 +213,7 @@ in
   };
   lantian.nginxVhosts."openlist.moliy.site" = {
     locations."/" = {
-      proxyPass = "https://openlist.zhyi.xin";
+      proxyPass = "https://[${LT.hosts.chromebox.ltnet.IPv6}]";
       proxyOverrideHost = "openlist.zhyi.xin";
       proxyWebsockets = true;
       proxyNoTimeout = true;
@@ -213,7 +227,7 @@ in
   };
   lantian.nginxVhosts."qnap.moliy.site" = {
     locations."/" = {
-      proxyPass = "https://qnap.zhyi.xin";
+      proxyPass = "https://[${LT.hosts.chromebox.ltnet.IPv6}]";
       proxyOverrideHost = "qnap.zhyi.xin";
       proxyWebsockets = true;
       proxyNoTimeout = true;
@@ -227,7 +241,7 @@ in
   };
   lantian.nginxVhosts."vaults3.moliy.site" = {
     locations."/" = {
-      proxyPass = "https://vaults3.zhyi.xin";
+      proxyPass = "https://[${LT.hosts.chromebox.ltnet.IPv6}]";
       proxyOverrideHost = "vaults3.zhyi.xin";
       proxyWebsockets = true;
       proxyNoTimeout = true;
@@ -241,7 +255,7 @@ in
   };
   lantian.nginxVhosts."wallos.moliy.site" = {
     locations."/" = {
-      proxyPass = "https://wallos.zhyi.xin";
+      proxyPass = "https://[${LT.hosts.chromebox.ltnet.IPv6}]";
       proxyOverrideHost = "wallos.zhyi.xin";
       proxyWebsockets = true;
       proxyNoTimeout = true;
