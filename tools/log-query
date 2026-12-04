@@ -12,7 +12,7 @@
 set -euo pipefail
 
 Q=${1:?用法: log-query '<APL>'}
-SECRET=~/Documents/nixos/nixos-secrets/common/axiom-query.yaml
+SECRET=~/worktrees/nixos/nixos-secrets/common/axiom-query.yaml
 [ -f "$SECRET" ] || {
   echo "缺少 $SECRET：在 Axiom 控制台建 query token，sops 加密写入（键名 axiom-query-token）后重试" >&2
   exit 1

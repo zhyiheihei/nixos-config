@@ -19,9 +19,9 @@ disable-model-invocation: false
    ```bash
    nix eval --impure --json --expr '
    let
-     f = builtins.getFlake "path:/home/zhyi/Documents/nixos/nixos-config";
+     f = builtins.getFlake "path:/home/zhyi/worktrees/nixos/nixos-config";
      inherit (f.inputs.nixpkgs) lib;
-     LT = import /home/zhyi/Documents/nixos/nixos-config/helpers {
+     LT = import /home/zhyi/worktrees/nixos/nixos-config/helpers {
        pkgs = f.inputs.nixpkgs; inherit (f) inputs; inherit (f.inputs.nixpkgs) lib; self = f;
      };
    in lib.mapAttrsToList (n: h: "${n} ${h.hostname} ${toString h.sshPort}") LT.hosts' \
