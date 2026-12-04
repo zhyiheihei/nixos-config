@@ -121,13 +121,6 @@ let
     }
     {
       recordType = "CNAME";
-      name = "cloud";
-      # Nextcloud（greencloud-jp）。
-      target = "greencloud-jp.ltnet.zhyi.xin.";
-      ttl = "1h";
-    }
-    {
-      recordType = "CNAME";
       name = "comments";
       target = "greencloud";
       ttl = "1h";
