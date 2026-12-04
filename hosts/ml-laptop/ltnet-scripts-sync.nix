@@ -10,7 +10,7 @@
     serviceConfig = {
       Type = "oneshot";
       User = "zhyi";
-      ExecStart = "${pkgs.bash}/bin/bash /home/zhyi/Documents/nixos/ltnet-scripts/scripts/sync.sh";
+      ExecStart = "${pkgs.bash}/bin/bash /home/zhyi/worktrees/nixos/ltnet-scripts/scripts/sync.sh";
     };
     path = [
       pkgs.git
