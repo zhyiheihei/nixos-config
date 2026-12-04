@@ -8,19 +8,22 @@ let
   # 家宽入口沿用现有 DDNS 记录，避免改动设备侧更新脚本
   homeDdnsTarget = "home-ddns.zhyi.xin.";
 
-  homeServices = [
+  httpServices = [
     "asf"
     "books"
     "dav"
     "immich"
     "jellyfin"
-    "mc"
     "memos"
     "openlist"
-    "palworld"
     "qnap"
     "vaults3"
     "wallos"
+  ];
+
+  directServices = [
+    "mc"
+    "palworld"
   ];
 in
 {
@@ -54,9 +57,15 @@ in
         (map (name: {
           recordType = "CNAME";
           inherit name;
+          target = "@";
+          ttl = "2m";
+        }) httpServices)
+        (map (name: {
+          recordType = "CNAME";
+          inherit name;
           target = homeDdnsTarget;
           ttl = "2m";
-        }) homeServices)
+        }) directServices)
       ];
     }
   ];
