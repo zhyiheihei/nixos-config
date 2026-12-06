@@ -5,80 +5,19 @@
   LT,
   ...
 }:
-let
-
-  fetchDirectHosts = lib.concatStringsSep "," [
-    "addons.mozilla.org"
-    "api.k8slens.dev"
-    "archive.hadrons.org"
-    "cdn.kernel.org"
-    "codeberg.org"
-    "code.maralorn.de"
-    "code.videolan.org"
-    "cpan.metacpan.org"
-    "data.iana.org"
-    "deb.debian.org"
-    "download.cdn.mozilla.net"
-    "download.gimp.org"
-    "download.netsurf-browser.org"
-    "download.qt.io"
-    "download.samba.org"
-    "download.savannah.gnu.org"
-    "download.savannah.nongnu.org"
-    "downloads.cursor.com"
-    "downloads.sourceforge.net"
-    "downloads.xiph.org"
-    "download.videolan.org"
-    "files.pythonhosted.org"
-    "ftpmirror.gnu.org"
-    "ftp.nluug.nl"
-    "ftp.osuosl.org"
-    "git.alpinelinux.org"
-    "gitlab.alpinelinux.org"
-    "gitlab.archlinux.org"
-    "gitlab.com"
-    "gitlab.freedesktop.org"
-    "gitlab.gnome.org"
-    "gitlab.haskell.org"
-    "git.openldap.org"
-    "gitweb.gentoo.org"
-    "hackage.haskell.org"
-    "invent.kde.org"
-    "inbox.sourceware.org"
-    "kristaps.bsd.lv"
-    "libbsd.freedesktop.org"
-    "luarocks.org"
-    "mirror.easyname.at"
-    "nodejs.org"
-    "registry.npmjs.org"
-    "salsa.debian.org"
-    "sources.archlinux.org"
-    "sources.debian.org"
-    "src.fedoraproject.org"
-    "static.crates.io"
-    "www.bytereef.org"
-    "www.ffado.org"
-    "www.freedesktop.org"
-    "www.kernel.org"
-    "www.oberhumer.com"
-  ];
-
-  proxyEnvironment = LT.proxyEnvironment // {
-    GOPROXY = "https://goproxy.cn,direct";
-    NO_PROXY = "${LT.proxyEnvironment.NO_PROXY},${fetchDirectHosts}";
-    no_proxy = "${LT.proxyEnvironment.NO_PROXY},${fetchDirectHosts}";
-  };
-in
 {
   imports = [
     ../../nixos/client.nix
 
     ./hardware-configuration.nix
 
+    ../../nixos/optional-apps/clash-verge.nix
     ../../nixos/optional-apps/krig-miner.nix
     ../../nixos/optional-apps/ncps-client.nix
+    ../../nixos/optional-apps/obs-studio.nix
     ../../nixos/optional-apps/pterodactyl-wings.nix
     ../../nixos/optional-apps/syncthing/run-as-lantian.nix
+    ../../nixos/optional-apps/virtualbox.nix
     ../../nixos/optional-apps/frp-client.nix
   ];
 
@@ -127,8 +66,6 @@ in
     group = "users";
     mode = "0400";
   };
-
-  systemd.services.podman.environment = proxyEnvironment;
 
   lantian.firewall.zones = {
     WAN = {
@@ -302,6 +239,14 @@ in
     powerOnBoot = false;
   };
 
+  virtualisation.waydroid.enable = true;
+
+  systemd.tmpfiles.rules = [
+    "L+ /etc/waydroid-extra/images - - - - /nix/persistent/waydroid/images"
+  ];
+
+  lantian.zcode.enable = true;
+
   nix.settings.build-dir = lib.mkForce "/nix/build-dir";
   systemd.services.nix-daemon.unitConfig.RequiresMountsFor = [ "/nix/build-dir" ];
   systemd.tmpfiles.settings.ml-builder-build-dir."/nix/build-dir"."d" = {
@@ -319,9 +264,6 @@ in
     max-jobs = 6;
     cores = 16;
   };
-
-  environment.variables = proxyEnvironment;
-  systemd.services.nix-daemon.environment = proxyEnvironment;
 
   boot.kernel.sysctl."vm.swappiness" = lib.mkForce 100;
   boot.kernel.sysctl."vm.watermark_scale_factor" = lib.mkForce 500;
@@ -368,7 +310,7 @@ in
   systemd.services."container@".serviceConfig.RestartSec = "5s";
 
   lantian.krig-miner = {
-    enable = true;
+    enable = false;
     pool = "stratum+ssl://prl-hk.kryptex.network:8048";
     wallet = "krxYNEN98Q";
     extraArgs = [

@@ -8,19 +8,18 @@
 let
   netns = config.lantian.netns.powerdns-recursor;
 
+  localAuthoritative = [
+    "198.19.0.254"
+    "fdd8:1938:4e88:3712::54"
+  ];
+
   forwardZones =
     let
-      authoritative =
-        builtins.map
-          (k: {
-            zone = k;
-            forwarders = [
-              "198.19.0.254"
-              "fdd8:1938:4e88:3712::54"
-            ];
-          })
-          # NeoNetwork is covered by fwd-dn42-interconnect
-          (with LT.constants.zones; (DN42 ++ OpenNIC ++ CRXN ++ Meshname ++ Ltnet));
+      # NeoNetwork is covered by fwd-dn42-interconnect
+      others = builtins.map (k: {
+        zone = k;
+        forwarders = localAuthoritative;
+      }) (with LT.constants.zones; (OpenNIC ++ CRXN ++ Meshname ++ Ltnet));
 
       emercoin = builtins.map (k: {
         zone = k;
@@ -39,7 +38,7 @@ let
         }
       ];
     in
-    authoritative ++ emercoin ++ hack;
+    others ++ emercoin ++ hack;
 
   forwardZonesRecurse =
     let
@@ -58,8 +57,18 @@ let
           ];
         }
       ];
+
+      # dn42 goes here because the dn42 anycast resolvers, used as a fallback
+      # when knot has no dn42 zone, refuse non-recursive queries.
+      dn42 = builtins.map (k: {
+        zone = k;
+        forwarders = localAuthoritative ++ [
+          "172.20.0.53"
+          "172.23.0.53"
+        ];
+      }) LT.constants.zones.DN42;
     in
-    azurePrivateDNS ++ all;
+    azurePrivateDNS ++ all ++ dn42;
 in
 lib.mkIf (!(LT.this.hasTag LT.tags.low-ram)) {
   networking.nameservers = lib.mkBefore [ "198.19.0.253" ];

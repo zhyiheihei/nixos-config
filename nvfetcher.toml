@@ -82,22 +82,13 @@ src.git = "https://github.com/noctalia-dev/official-plugins.git"
 fetch.github = "keylase/nvidia-patch"
 src.git = "https://github.com/keylase/nvidia-patch.git"
 
-[open5gs]
-fetch.github = "open5gs/open5gs"
-src.github = "open5gs/open5gs"
-
-[open5gs-freediameter]
-fetch.github = "open5gs/freeDiameter"
-src.git = "https://github.com/open5gs/freeDiameter.git"
-src.branch = "r1.5.0"
-
 [openspeedtest]
 fetch.github = "openspeedtest/Speed-Test"
 src.git = "https://github.com/openspeedtest/Speed-Test.git"
 
 [scam-dn42-miner]
-fetch.git = "https://git.lantian.pub/lantian/scam-dn42-miner.git"
-src.git = "https://git.lantian.pub/lantian/scam-dn42-miner.git"
+fetch.git = "https://git.zhyi.xin/lantian/scam-dn42-miner.git"
+src.git = "https://git.zhyi.xin/lantian/scam-dn42-miner.git"
 src.branch = "fpga"
 
 [skyland-auto-checkin]

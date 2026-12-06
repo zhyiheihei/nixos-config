@@ -74,6 +74,10 @@
       type = lib.types.nullOr lib.types.str;
       default = null;
     };
+    ssh.mldsa44 = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+    };
 
     # LTNET Networking
     zerotier = lib.mkOption {

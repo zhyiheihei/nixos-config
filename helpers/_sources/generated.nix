@@ -8,17 +8,17 @@
 {
   anthropic-skills = {
     pname = "anthropic-skills";
-    version = "e4bb5d960d87126ff3b3a8af1a104b7db67560ba";
+    version = "c82f95bc9d46711013adb11f692bcd915f559ce0";
     src = fetchgit {
       url = "https://github.com/anthropics/skills.git";
-      rev = "e4bb5d960d87126ff3b3a8af1a104b7db67560ba";
+      rev = "c82f95bc9d46711013adb11f692bcd915f559ce0";
       fetchSubmodules = false;
       deepClone = false;
       leaveDotGit = false;
       sparseCheckout = [ ];
-      sha256 = "sha256-Gr9LatjawHHK9uKpoclWoiDHZ0NTpP3/4Pmeatl8p/Q=";
+      sha256 = "sha256-nRGOpLtU+chTbXIm5j9nKTLWFhGz4I16NF3f0GAZibU=";
     };
-    date = "2026-11-16";
+    date = "2026-12-04";
   };
   anti-fooling-hot-line = {
     pname = "anti-fooling-hot-line";
@@ -44,10 +44,10 @@
   };
   delegacy-rpz = {
     pname = "delegacy-rpz";
-    version = "2026111400";
+    version = "2026120201";
     src = fetchurl {
-      url = "https://codeberg.org/IPv6-Monostack/delegacy-rpz/releases/download/v2026111400/rpz.delegacy.monostack.org.zone";
-      sha256 = "sha256-mNb3fIAf2Jq7vXXn9RyOvYR53yc3sdE0oiRoPc3mEX4=";
+      url = "https://codeberg.org/IPv6-Monostack/delegacy-rpz/releases/download/v2026120201/rpz.delegacy.monostack.org.zone";
+      sha256 = "sha256-j/gxMl7kPt5sNUMNhxcbUx6WpHte/DTQ5RuvL3d1xAk=";
     };
   };
   dn42-certificate-authority-client = {
@@ -70,22 +70,22 @@
   };
   dnscontrol-xddxdd = {
     pname = "dnscontrol-xddxdd";
-    version = "1759b12bca6fdd709918f01606e940920293c87a";
+    version = "f0fb3676603d0bdd70a394ee249637e41d185bb2";
     src = fetchFromGitHub {
       owner = "xddxdd";
       repo = "dnscontrol";
-      rev = "1759b12bca6fdd709918f01606e940920293c87a";
+      rev = "f0fb3676603d0bdd70a394ee249637e41d185bb2";
       fetchSubmodules = false;
-      sha256 = "sha256-FgzSWa+Vn39XECcDbdazEgMQErxSt08gTVzO9cKWqJ0=";
+      sha256 = "sha256-NSRJxBO6UEacJ93ALS8jbY3oxV7mKXokA1HLedl5SD8=";
     };
-    date = "2026-11-29";
+    date = "2026-12-05";
   };
   grafana-falconlogscale-datasource = {
     pname = "grafana-falconlogscale-datasource";
-    version = "1.10.7";
+    version = "1.10.8";
     src = fetchurl {
-      url = "https://github.com/grafana/falconlogscale-datasource/releases/download/v1.10.7/grafana-falconlogscale-datasource-1.10.7.zip";
-      sha256 = "sha256-a6IG0tG5RH+aAalm9ABSxM9aNw25AkO6jgaMLSBngUQ=";
+      url = "https://github.com/grafana/falconlogscale-datasource/releases/download/v1.10.8/grafana-falconlogscale-datasource-1.10.8.zip";
+      sha256 = "sha256-JQg/yEp81rj9XdBkhx8fXL8T9UjlFMBNi1y4wZ4Yivg=";
     };
   };
   grafana-yesoreyeram-infinity-datasource = {
@@ -124,17 +124,17 @@
   };
   lobe-icons = {
     pname = "lobe-icons";
-    version = "05260484d9f4de68f90cc87a634ae68fa4043efd";
+    version = "5034719d101444e1e5931831bdc1a858c9111f8a";
     src = fetchgit {
       url = "https://github.com/lobehub/lobe-icons.git";
-      rev = "05260484d9f4de68f90cc87a634ae68fa4043efd";
+      rev = "5034719d101444e1e5931831bdc1a858c9111f8a";
       fetchSubmodules = false;
       deepClone = false;
       leaveDotGit = false;
       sparseCheckout = [ ];
-      sha256 = "sha256-sN5CjGkMFdaka/kTau0qhLA66/stx9UpWVUFMmaCxtM=";
+      sha256 = "sha256-qZGh0rb3NrpK5XDuxizbeTJg9QI91XKsaJNyhN8AWqs=";
     };
-    date = "2026-11-23";
+    date = "2026-11-30";
   };
   mattpocock-skills = {
     pname = "mattpocock-skills";
@@ -149,15 +149,15 @@
   };
   mihoyo-bbs-tools = {
     pname = "mihoyo-bbs-tools";
-    version = "c401f21bf7f2816ad3b799b3cb1ce9eda8fc7c48";
+    version = "33a012d8f654b6392d55450d274fff44a0e4b4ee";
     src = fetchFromGitHub {
       owner = "Womsxd";
       repo = "MihoyoBBSTools";
-      rev = "c401f21bf7f2816ad3b799b3cb1ce9eda8fc7c48";
+      rev = "33a012d8f654b6392d55450d274fff44a0e4b4ee";
       fetchSubmodules = false;
-      sha256 = "sha256-ROfz67VmmZaDeLEndx2jQkbI9Uw6mEXRG8vACSKEe4Q=";
+      sha256 = "sha256-Fgho6hwQcMDHnV60nlFPmeMYbrg4s+67zCLCVGBb4Vw=";
     };
-    date = "2026-11-25";
+    date = "2026-12-04";
   };
   mpv-sockets = {
     pname = "mpv-sockets";
@@ -185,31 +185,31 @@
   };
   noctalia-community-plugins = {
     pname = "noctalia-community-plugins";
-    version = "506ee45438a4169e7c8881fa61f93d7b7dcdd89d";
+    version = "5c7badee5b01756dc05205b12187e3e990e9fc48";
     src = fetchgit {
       url = "https://github.com/noctalia-dev/community-plugins.git";
-      rev = "506ee45438a4169e7c8881fa61f93d7b7dcdd89d";
+      rev = "5c7badee5b01756dc05205b12187e3e990e9fc48";
       fetchSubmodules = false;
       deepClone = false;
       leaveDotGit = false;
       sparseCheckout = [ ];
-      sha256 = "sha256-AdqXFtFOD2MfSAtqzj8soaqeVyb7lvvpKJw1s/mVJSI=";
+      sha256 = "sha256-BWTjuFyV0GgxaswkKsAxTrnkerdas3CwYzfgKM7MupM=";
     };
-    date = "2026-11-29";
+    date = "2026-12-05";
   };
   noctalia-official-plugins = {
     pname = "noctalia-official-plugins";
-    version = "03ec8f1f6d9573f82205da4093833fb4cba6510e";
+    version = "b5d3e2d73b66e70e13474284592aa88bbc2a51d7";
     src = fetchgit {
       url = "https://github.com/noctalia-dev/official-plugins.git";
-      rev = "03ec8f1f6d9573f82205da4093833fb4cba6510e";
+      rev = "b5d3e2d73b66e70e13474284592aa88bbc2a51d7";
       fetchSubmodules = false;
       deepClone = false;
       leaveDotGit = false;
       sparseCheckout = [ ];
-      sha256 = "sha256-fM+2bDECWEDKxoVwK5iKsnCRam3RuCllZNgUMjUYa48=";
+      sha256 = "sha256-W8zVMxjtiAtZa7gPaQN6G02Fa13WGvVIZAEV3OTlXCE=";
     };
-    date = "2026-11-28";
+    date = "2026-12-04";
   };
   nvidia-patch = {
     pname = "nvidia-patch";
@@ -222,29 +222,6 @@
       sha256 = "sha256-CuZF4n1kTp/UAgdD5COv/dTvcr04GlMTR2ABjPdlzEw=";
     };
     date = "2026-11-27";
-  };
-  open5gs = {
-    pname = "open5gs";
-    version = "v2.8.0";
-    src = fetchFromGitHub {
-      owner = "open5gs";
-      repo = "open5gs";
-      rev = "v2.8.0";
-      fetchSubmodules = false;
-      sha256 = "sha256-e8iCcgJRJFEdVN3TeNwFFbBkShZebxKqvsCpBv/WLVk=";
-    };
-  };
-  open5gs-freediameter = {
-    pname = "open5gs-freediameter";
-    version = "539ca5f2ded19413b756544ef8538755e9792877";
-    src = fetchFromGitHub {
-      owner = "open5gs";
-      repo = "freeDiameter";
-      rev = "539ca5f2ded19413b756544ef8538755e9792877";
-      fetchSubmodules = false;
-      sha256 = "sha256-mc6xbExljJh1QJytbomm2pqXUS5Hv++I/beTAsX7Hk0=";
-    };
-    date = "2026-11-02";
   };
   openspeedtest = {
     pname = "openspeedtest";
@@ -306,13 +283,13 @@
   };
   vscode-vibrancy-continued = {
     pname = "vscode-vibrancy-continued";
-    version = "v1.6.3";
+    version = "v1.6.6";
     src = fetchFromGitHub {
       owner = "illixion";
       repo = "vscode-vibrancy-continued";
-      rev = "v1.6.3";
+      rev = "v1.6.6";
       fetchSubmodules = false;
-      sha256 = "sha256-qZBrIkkyiD8u+cvgHeOVCsSimJm0l8xPzbMhd9hDxBs=";
+      sha256 = "sha256-mj58Vdr9O8u7FfWQxK9rdyZCSfiLGhvdvE9p0hSWrKM=";
     };
   };
   wordpress-theme-twentyeleven = {

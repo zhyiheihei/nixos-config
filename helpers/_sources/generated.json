@@ -1,7 +1,7 @@
 {
     "anthropic-skills": {
         "cargoLock": null,
-        "date": "2026-11-16",
+        "date": "2026-12-04",
         "extract": null,
         "name": "anthropic-skills",
         "passthru": null,
@@ -11,13 +11,13 @@
             "fetchSubmodules": false,
             "leaveDotGit": false,
             "name": null,
-            "rev": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
-            "sha256": "sha256-Gr9LatjawHHK9uKpoclWoiDHZ0NTpP3/4Pmeatl8p/Q=",
+            "rev": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+            "sha256": "sha256-nRGOpLtU+chTbXIm5j9nKTLWFhGz4I16NF3f0GAZibU=",
             "sparseCheckout": [],
             "type": "git",
             "url": "https://github.com/anthropics/skills.git"
         },
-        "version": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba"
+        "version": "c82f95bc9d46711013adb11f692bcd915f559ce0"
     },
     "anti-fooling-hot-line": {
         "cargoLock": null,
@@ -63,11 +63,11 @@
         "pinned": false,
         "src": {
             "name": null,
-            "sha256": "sha256-mNb3fIAf2Jq7vXXn9RyOvYR53yc3sdE0oiRoPc3mEX4=",
+            "sha256": "sha256-j/gxMl7kPt5sNUMNhxcbUx6WpHte/DTQ5RuvL3d1xAk=",
             "type": "url",
-            "url": "https://codeberg.org/IPv6-Monostack/delegacy-rpz/releases/download/v2026111400/rpz.delegacy.monostack.org.zone"
+            "url": "https://codeberg.org/IPv6-Monostack/delegacy-rpz/releases/download/v2026120201/rpz.delegacy.monostack.org.zone"
         },
-        "version": "2026111400"
+        "version": "2026120201"
     },
     "dn42-certificate-authority-client": {
         "cargoLock": null,
@@ -101,7 +101,7 @@
     },
     "dnscontrol-xddxdd": {
         "cargoLock": null,
-        "date": "2026-11-29",
+        "date": "2026-12-05",
         "extract": null,
         "name": "dnscontrol-xddxdd",
         "passthru": null,
@@ -113,12 +113,12 @@
             "name": null,
             "owner": "xddxdd",
             "repo": "dnscontrol",
-            "rev": "1759b12bca6fdd709918f01606e940920293c87a",
-            "sha256": "sha256-FgzSWa+Vn39XECcDbdazEgMQErxSt08gTVzO9cKWqJ0=",
+            "rev": "f0fb3676603d0bdd70a394ee249637e41d185bb2",
+            "sha256": "sha256-NSRJxBO6UEacJ93ALS8jbY3oxV7mKXokA1HLedl5SD8=",
             "sparseCheckout": [],
             "type": "github"
         },
-        "version": "1759b12bca6fdd709918f01606e940920293c87a"
+        "version": "f0fb3676603d0bdd70a394ee249637e41d185bb2"
     },
     "grafana-falconlogscale-datasource": {
         "cargoLock": null,
@@ -129,11 +129,11 @@
         "pinned": false,
         "src": {
             "name": null,
-            "sha256": "sha256-a6IG0tG5RH+aAalm9ABSxM9aNw25AkO6jgaMLSBngUQ=",
+            "sha256": "sha256-JQg/yEp81rj9XdBkhx8fXL8T9UjlFMBNi1y4wZ4Yivg=",
             "type": "url",
-            "url": "https://github.com/grafana/falconlogscale-datasource/releases/download/v1.10.7/grafana-falconlogscale-datasource-1.10.7.zip"
+            "url": "https://github.com/grafana/falconlogscale-datasource/releases/download/v1.10.8/grafana-falconlogscale-datasource-1.10.8.zip"
         },
-        "version": "1.10.7"
+        "version": "1.10.8"
     },
     "grafana-yesoreyeram-infinity-datasource": {
         "cargoLock": null,
@@ -193,7 +193,7 @@
     },
     "lobe-icons": {
         "cargoLock": null,
-        "date": "2026-11-23",
+        "date": "2026-11-30",
         "extract": null,
         "name": "lobe-icons",
         "passthru": null,
@@ -203,13 +203,13 @@
             "fetchSubmodules": false,
             "leaveDotGit": false,
             "name": null,
-            "rev": "05260484d9f4de68f90cc87a634ae68fa4043efd",
-            "sha256": "sha256-sN5CjGkMFdaka/kTau0qhLA66/stx9UpWVUFMmaCxtM=",
+            "rev": "5034719d101444e1e5931831bdc1a858c9111f8a",
+            "sha256": "sha256-qZGh0rb3NrpK5XDuxizbeTJg9QI91XKsaJNyhN8AWqs=",
             "sparseCheckout": [],
             "type": "git",
             "url": "https://github.com/lobehub/lobe-icons.git"
         },
-        "version": "05260484d9f4de68f90cc87a634ae68fa4043efd"
+        "version": "5034719d101444e1e5931831bdc1a858c9111f8a"
     },
     "mattpocock-skills": {
         "cargoLock": null,
@@ -234,7 +234,7 @@
     },
     "mihoyo-bbs-tools": {
         "cargoLock": null,
-        "date": "2026-11-25",
+        "date": "2026-12-04",
         "extract": null,
         "name": "mihoyo-bbs-tools",
         "passthru": null,
@@ -246,12 +246,12 @@
             "name": null,
             "owner": "Womsxd",
             "repo": "MihoyoBBSTools",
-            "rev": "c401f21bf7f2816ad3b799b3cb1ce9eda8fc7c48",
-            "sha256": "sha256-ROfz67VmmZaDeLEndx2jQkbI9Uw6mEXRG8vACSKEe4Q=",
+            "rev": "33a012d8f654b6392d55450d274fff44a0e4b4ee",
+            "sha256": "sha256-Fgho6hwQcMDHnV60nlFPmeMYbrg4s+67zCLCVGBb4Vw=",
             "sparseCheckout": [],
             "type": "github"
         },
-        "version": "c401f21bf7f2816ad3b799b3cb1ce9eda8fc7c48"
+        "version": "33a012d8f654b6392d55450d274fff44a0e4b4ee"
     },
     "mpv-sockets": {
         "cargoLock": null,
@@ -297,7 +297,7 @@
     },
     "noctalia-community-plugins": {
         "cargoLock": null,
-        "date": "2026-11-29",
+        "date": "2026-12-05",
         "extract": null,
         "name": "noctalia-community-plugins",
         "passthru": null,
@@ -307,17 +307,17 @@
             "fetchSubmodules": false,
             "leaveDotGit": false,
             "name": null,
-            "rev": "506ee45438a4169e7c8881fa61f93d7b7dcdd89d",
-            "sha256": "sha256-AdqXFtFOD2MfSAtqzj8soaqeVyb7lvvpKJw1s/mVJSI=",
+            "rev": "5c7badee5b01756dc05205b12187e3e990e9fc48",
+            "sha256": "sha256-BWTjuFyV0GgxaswkKsAxTrnkerdas3CwYzfgKM7MupM=",
             "sparseCheckout": [],
             "type": "git",
             "url": "https://github.com/noctalia-dev/community-plugins.git"
         },
-        "version": "506ee45438a4169e7c8881fa61f93d7b7dcdd89d"
+        "version": "5c7badee5b01756dc05205b12187e3e990e9fc48"
     },
     "noctalia-official-plugins": {
         "cargoLock": null,
-        "date": "2026-11-28",
+        "date": "2026-12-04",
         "extract": null,
         "name": "noctalia-official-plugins",
         "passthru": null,
@@ -327,13 +327,13 @@
             "fetchSubmodules": false,
             "leaveDotGit": false,
             "name": null,
-            "rev": "03ec8f1f6d9573f82205da4093833fb4cba6510e",
-            "sha256": "sha256-fM+2bDECWEDKxoVwK5iKsnCRam3RuCllZNgUMjUYa48=",
+            "rev": "b5d3e2d73b66e70e13474284592aa88bbc2a51d7",
+            "sha256": "sha256-W8zVMxjtiAtZa7gPaQN6G02Fa13WGvVIZAEV3OTlXCE=",
             "sparseCheckout": [],
             "type": "git",
             "url": "https://github.com/noctalia-dev/official-plugins.git"
         },
-        "version": "03ec8f1f6d9573f82205da4093833fb4cba6510e"
+        "version": "b5d3e2d73b66e70e13474284592aa88bbc2a51d7"
     },
     "nvidia-patch": {
         "cargoLock": null,
@@ -355,48 +355,6 @@
             "type": "github"
         },
         "version": "7cff7e2aace504f46fa088cd5ee02889350494fb"
-    },
-    "open5gs": {
-        "cargoLock": null,
-        "date": null,
-        "extract": null,
-        "name": "open5gs",
-        "passthru": null,
-        "pinned": false,
-        "src": {
-            "deepClone": false,
-            "fetchSubmodules": false,
-            "leaveDotGit": false,
-            "name": null,
-            "owner": "open5gs",
-            "repo": "open5gs",
-            "rev": "v2.8.0",
-            "sha256": "sha256-e8iCcgJRJFEdVN3TeNwFFbBkShZebxKqvsCpBv/WLVk=",
-            "sparseCheckout": [],
-            "type": "github"
-        },
-        "version": "v2.8.0"
-    },
-    "open5gs-freediameter": {
-        "cargoLock": null,
-        "date": "2026-11-02",
-        "extract": null,
-        "name": "open5gs-freediameter",
-        "passthru": null,
-        "pinned": false,
-        "src": {
-            "deepClone": false,
-            "fetchSubmodules": false,
-            "leaveDotGit": false,
-            "name": null,
-            "owner": "open5gs",
-            "repo": "freeDiameter",
-            "rev": "539ca5f2ded19413b756544ef8538755e9792877",
-            "sha256": "sha256-mc6xbExljJh1QJytbomm2pqXUS5Hv++I/beTAsX7Hk0=",
-            "sparseCheckout": [],
-            "type": "github"
-        },
-        "version": "539ca5f2ded19413b756544ef8538755e9792877"
     },
     "openspeedtest": {
         "cargoLock": null,
@@ -510,12 +468,12 @@
             "name": null,
             "owner": "illixion",
             "repo": "vscode-vibrancy-continued",
-            "rev": "v1.6.3",
-            "sha256": "sha256-qZBrIkkyiD8u+cvgHeOVCsSimJm0l8xPzbMhd9hDxBs=",
+            "rev": "v1.6.6",
+            "sha256": "sha256-mj58Vdr9O8u7FfWQxK9rdyZCSfiLGhvdvE9p0hSWrKM=",
             "sparseCheckout": [],
             "type": "github"
         },
-        "version": "v1.6.3"
+        "version": "v1.6.6"
     },
     "wordpress-theme-twentyeleven": {
         "cargoLock": null,

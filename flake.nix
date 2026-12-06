@@ -61,7 +61,6 @@
       inputs.flake-parts.follows = "flake-parts";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.systems.follows = "systems";
-      inputs.treefmt-nix.follows = "treefmt-nix";
     };
     luciole = {
       url = "github:noctalia-dev/luciole/main";
@@ -118,11 +117,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
     };
-    nixfmt-rs = {
-      url = "github:Mic92/nixfmt-rs";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.treefmt-nix.follows = "treefmt-nix";
-    };
     nixos-hardware = {
       url = "github:NixOS/nixos-hardware";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -142,7 +136,6 @@
       inputs.nix-cachyos-kernel.follows = "nix-cachyos-kernel";
       inputs.nix-index-database.follows = "nix-index-database";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.nixfmt-rs.follows = "nixfmt-rs";
       inputs.treefmt-nix.follows = "treefmt-nix";
       inputs.pre-commit-hooks-nix.follows = "git-hooks";
     };
