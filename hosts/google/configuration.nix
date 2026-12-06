@@ -1,9 +1,16 @@
-{ lib, ... }:
+{
+  lib,
+  inputs,
+  ...
+}:
 {
   imports = [
     ../../nixos/server.nix
 
     ./hardware-configuration.nix
+    ./cliproxyapi.nix
+
+    (inputs.secrets + "/cliproxyapi-google.nix")
   ];
 
   systemd.network.networks.eth0 = {
