@@ -149,7 +149,6 @@ rec {
     SakuraLLM = 13810;
     Metapi = 13811;
     HomepageDashboard = 13812;
-    HandBrake = 13814;
     OidcTester = 13817;
     SublinkPro = 13818;
     Memos = 13819;

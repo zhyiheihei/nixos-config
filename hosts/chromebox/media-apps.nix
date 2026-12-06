@@ -7,7 +7,6 @@
 {
   imports = [
     ../../nixos/optional-apps/archivebox.nix
-    ../../nixos/optional-apps/handbrake-server.nix
     ../../nixos/optional-apps/immich.nix
     ../../nixos/optional-apps/kubo.nix
     ../../nixos/optional-apps/memos-nix.nix
@@ -59,11 +58,6 @@
     user = "immich";
     group = "users";
   };
-
-  # handbrake-server.nix 默认带 --gpus=all（NVENC 镜像）；本机没有 NVIDIA，去掉该参数走 CPU 编码。
-  virtualisation.oci-containers.containers.handbrake.extraOptions = lib.mkForce [
-    "--ipc=host"
-  ];
 
   virtualisation.oci-containers.containers.moviepilot.image =
     lib.mkForce "docker.io/jxxghp/moviepilot-v3:latest";
