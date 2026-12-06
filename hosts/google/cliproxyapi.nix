@@ -24,6 +24,10 @@
       User = "cliproxyapi";
       Group = "cliproxyapi";
     };
+
+    # The control panel asset is downloaded next to the config file by default;
+    # keep it in the state directory since the config lives under /run.
+    environment.MANAGEMENT_STATIC_PATH = "/var/lib/cliproxyapi/static";
   };
 
   users.users.cliproxyapi = {
