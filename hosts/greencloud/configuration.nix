@@ -47,7 +47,6 @@ in
     ../../nixos/optional-apps/sublinkpro-nix.nix
     ../../nixos/optional-apps/bluesky-pds.nix
     ../../nixos/optional-apps/waline
-    ../../nixos/optional-apps/tg-bot-cleaner-bot
     # ../../nixos/optional-apps/yggdrasil-alfis.nix
     ../../nixos/optional-apps/zerotierone-controller.nix
 
