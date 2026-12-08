@@ -105,7 +105,7 @@ flake.lock 的标准格式：顶层 `"root"` 键是一个字符串，指向 `"no
 
 | 角色 | fork 主机 |
 | ---- | ---- |
-| home server | chromebox（家庭主 server：web/媒体入口）、opi5p（家庭 ARM 边缘）、pve-5700u（PVE 宿主）、ml-builder（构建 + 挖矿）、router |
+| home server | chromebox（家庭主 server：web/媒体入口）、opi5p（家庭 ARM 边缘）、pve-5700u（PVE 宿主）、ml-builder（构建 + 挖矿）、router、taishanpi（家庭边缘板） |
 | cloud server | greencloud（dn42 网关）、greencloud-jp、tencent、tencent-cn、google、hostdare、volcengine |
 | master client | ml-laptop（主控：求值/构建调度/部署） |
 
