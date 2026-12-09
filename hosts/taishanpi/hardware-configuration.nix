@@ -1,6 +1,6 @@
-{ ... }:
+{ inputs, ... }:
 {
   imports = [
-    ../../nixos/hardware/taishanpi
+    inputs.taishanpi-nixos.nixosModules.taishanpi
   ];
 }
