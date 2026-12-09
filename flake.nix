@@ -185,6 +185,9 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.systems.follows = "systems";
     };
+    taishanpi-nixos = {
+      url = "path:/home/zhyi/worktrees/nixos/taishanpi-nixos";
+    };
     treefmt-nix = {
       url = "github:numtide/treefmt-nix";
       inputs.nixpkgs.follows = "nixpkgs";
