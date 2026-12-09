@@ -90,6 +90,7 @@ in
   systemd.tmpfiles.rules = [ "d /var/log/audit 0750 root root -" ];
 
   systemd.services.podman.environment = LT.proxyEnvironment;
+  virtualisation.oci-containers.containers.pterodactyl-wings.environment = LT.proxyEnvironment;
 
   # 私有镜像凭据：pterodactyl/wings 用 podman 拉 ghcr.io/<owner>/zccfwq-server:<tag>，
   # 凭据得是 podman 认的 auth.json（整份 JSON 字符串），直接落到 podman 的默认路径。
@@ -101,21 +102,4 @@ in
     key = "ghcr_auth";
     path = "/root/.config/containers/auth.json";
   };
-
-  environment.etc."containers/registries.conf.d/99-mirrors.conf".text = lib.mkForce ''
-    [[registry]]
-    location = "docker.io"
-
-    [[registry.mirror]]
-    location = "docker.1panel.live"
-
-    [[registry.mirror]]
-    location = "dockerproxy.net"
-
-    [[registry]]
-    location = "ghcr.io"
-
-    [[registry.mirror]]
-    location = "hub.tencent.zhyi.xin/ghcr.io"
-  '';
 }

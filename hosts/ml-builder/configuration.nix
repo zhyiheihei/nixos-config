@@ -53,6 +53,8 @@
     prefetchImage = "ghcr.io/zhyiheihei/zccfwq-server:latest-paper";
   };
 
+  virtualisation.oci-containers.containers.pterodactyl-wings.environment = LT.proxyEnvironment;
+
   sops.secrets.ghcr-auth = {
     sopsFile = LT.secret "mcsm.yaml";
     key = "ghcr_auth";
