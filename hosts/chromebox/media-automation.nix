@@ -88,17 +88,6 @@ in
     '';
   };
 
-  environment.etc."containers/registries.conf.d/99-mirrors.conf".text = ''
-    [[registry]]
-    location = "docker.io"
-
-    [[registry.mirror]]
-    location = "hub.tencent.zhyi.xin"
-
-    [[registry.mirror]]
-    location = "docker.m.daocloud.io"
-  '';
-
   systemd.services = lib.mkMerge [
     {
 

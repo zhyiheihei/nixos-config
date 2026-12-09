@@ -193,6 +193,10 @@
 
   systemd.services.nvidia-persistenced.unitConfig.ConditionPathExists = "/proc/driver/nvidia/version";
 
+  boot.loader.efi.canTouchEfiVariables = lib.mkForce true;
+
+  boot.loader.grub.efiInstallAsRemovable = lib.mkForce false;
+
   systemd.services.egpu-clock-lock = {
     description = "Lock eGPU core clock to avoid TB3 P-state transition drops";
     wantedBy = [ "multi-user.target" ];

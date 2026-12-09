@@ -12,11 +12,8 @@
     ../../nixos/hardware/smart.nix
   ];
 
-  boot.loader.efi.canTouchEfiVariables = lib.mkForce true;
-
   boot.loader.grub = {
     efiSupport = true;
-    efiInstallAsRemovable = lib.mkForce false;
     device = "nodev";
     configurationLimit = 4;
     gfxmodeBios = "2880x1800x32,auto";

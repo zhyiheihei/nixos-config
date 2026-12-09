@@ -153,31 +153,6 @@ let
     };
   };
 
-  publicHttpsPort = 8443;
-  with8443 =
-    v:
-    let
-      cfg = v._config;
-      baseListen = cfg.listen;
-      existing = baseListen.content or baseListen;
-      hasTLS = lib.any (l: lib.elem "ssl" (l.extraParameters or [ ])) existing;
-    in
-    if hasTLS then
-      cfg
-      // {
-        listen = lib.mkForce (
-          existing
-          ++ [
-            {
-              addr = "0.0.0.0";
-              port = publicHttpsPort;
-              extraParameters = [ "ssl" ];
-            }
-          ]
-        );
-      }
-    else
-      cfg;
 in
 {
   imports = [
@@ -260,17 +235,6 @@ in
     isSystemUser = true;
   };
   users.groups.v2ray = { };
-
-  systemd.network.networks."wgmesh120".routes = lib.mkForce [
-    {
-      Destination = "0.0.0.0/0";
-      Table = 10000 + LT.hosts.greencloud.index;
-    }
-    {
-      Destination = "::/0";
-      Table = 10000 + LT.hosts.greencloud.index;
-    }
-  ];
 
   environment.variables = LT.proxyEnvironment // {
     GOPROXY = "https://goproxy.cn,direct";
@@ -545,7 +509,7 @@ in
     };
   };
 
-  services.nginx.virtualHosts = lib.mkForce (lib.mapAttrs (_: with8443) config.lantian.nginxVhosts);
+  lantian.nginxPublicHttps.enable = true;
 
   lantian.nginxVhosts."linkr.opi5p.zhyi.xin" = {
     locations = {

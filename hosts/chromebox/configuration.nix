@@ -1,36 +1,8 @@
 {
-  lib,
   config,
   LT,
   ...
 }:
-let
-  publicHttpsPort = 8443;
-  with8443 =
-    v:
-    let
-      cfg = v._config;
-      baseListen = cfg.listen;
-      existing = baseListen.content or baseListen;
-      hasTLS = lib.any (l: lib.elem "ssl" (l.extraParameters or [ ])) existing;
-    in
-    if hasTLS then
-      cfg
-      // {
-        listen = lib.mkForce (
-          existing
-          ++ [
-            {
-              addr = "0.0.0.0";
-              port = publicHttpsPort;
-              extraParameters = [ "ssl" ];
-            }
-          ]
-        );
-      }
-    else
-      cfg;
-in
 {
   imports = [
     ../../nixos/server.nix
@@ -116,7 +88,7 @@ in
 
   services.calibre-cops.libraryPath = "/mnt/storage/media/Calibre Library";
 
-  services.nginx.virtualHosts = lib.mkForce (lib.mapAttrs (_: with8443) config.lantian.nginxVhosts);
+  lantian.nginxPublicHttps.enable = true;
 
   # 家庭 LAN 直连入口：本机所有入向都落在 eth0（WAN 前缀），白名单模型下
   # 必须显式登记；不带公网 IPv4（NAT 后），这些口在 IPv6 上与此前一致。
