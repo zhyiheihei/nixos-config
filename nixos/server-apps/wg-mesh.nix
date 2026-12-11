@@ -52,6 +52,7 @@ in
     sopsFile = LT.secret "per-host/wg-priv/${config.networking.hostName}.yaml";
     group = "systemd-network";
     mode = "0660";
+    reloadUnits = [ "systemd-networkd.service" ];
   };
 
   systemd.network.netdevs = lib.mapAttrs' (
