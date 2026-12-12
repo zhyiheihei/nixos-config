@@ -31,6 +31,11 @@ in
     ../../nixos/optional-apps/attic.nix
   ];
 
+  boot.kernelParams = [
+    "console=ttyS0,115200"
+    "console=tty0"
+  ];
+
   lantian.backup.schedule = null;
 
   users.users.sftp = {

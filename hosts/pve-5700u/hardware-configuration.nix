@@ -62,7 +62,12 @@
     "/nix/persistent/var/lib/vz/virtiofs"
   ];
 
-  swapDevices = [ { device = "/nix/swap/pve.swap"; } ];
+  swapDevices = [
+    {
+      device = "/dev/nvme0n1p3";
+      randomEncryption.enable = true;
+    }
+  ];
 
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
   hardware.cpu.amd.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;

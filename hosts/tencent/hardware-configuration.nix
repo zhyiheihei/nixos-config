@@ -16,7 +16,7 @@ _: {
   };
 
   fileSystems."/nix" = {
-    device = "/dev/vda3";
+    device = "/dev/vda4";
     fsType = "btrfs";
     neededForBoot = true;
     options = [
@@ -26,4 +26,11 @@ _: {
       "nodev"
     ];
   };
+
+  swapDevices = [
+    {
+      device = "/dev/vda3";
+      randomEncryption.enable = true;
+    }
+  ];
 }

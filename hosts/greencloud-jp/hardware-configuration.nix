@@ -37,5 +37,10 @@ _: {
     ];
   };
 
-  swapDevices = [ ];
+  swapDevices = [
+    {
+      device = "/dev/vda4";
+      randomEncryption.enable = true;
+    }
+  ];
 }

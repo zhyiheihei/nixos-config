@@ -68,6 +68,13 @@
     ];
   };
 
+  swapDevices = [
+    {
+      device = "/dev/nvme0n1p3";
+      randomEncryption.enable = true;
+    }
+  ];
+
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
 
   hardware.cpu.intel.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;

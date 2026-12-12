@@ -45,6 +45,11 @@
     "${inputs.secrets}/nixos-hidden-module/ca877276fe06bd79"
   ];
 
+  boot.kernelParams = [
+    "console=ttyS0,115200"
+    "console=tty0"
+  ];
+
   systemd.network.networks.eth0 = {
     matchConfig.Name = "eth0";
     address = [

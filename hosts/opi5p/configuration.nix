@@ -392,40 +392,6 @@ in
     "_netdev"
   ];
 
-  swapDevices = [
-    {
-      device = "/nix/swap/swapfile";
-      size = 4096;
-    }
-  ];
-
-  systemd.services.opi5p-swapfile-bootstrap = {
-    description = "Create /nix/swap subvolume and swapfile before swap.target when missing";
-    wantedBy = [ "swap.target" ];
-    before = [
-      "swap.target"
-      "nix-swap-swapfile.swap"
-      "mkswap-nix-swap-swapfile.service"
-    ];
-    requires = [ "nix.mount" ];
-    after = [ "nix.mount" ];
-    unitConfig = {
-      DefaultDependencies = false;
-      ConditionPathExists = "!/nix/swap/swapfile";
-    };
-    serviceConfig = {
-      Type = "oneshot";
-      ExecStart = [
-        "${pkgs.bash}/bin/sh -c 'test -d /nix/swap || ${pkgs.btrfs-progs}/bin/btrfs subvolume create /nix/swap'"
-        "${pkgs.coreutils}/bin/touch /nix/swap/swapfile"
-        "${pkgs.e2fsprogs}/bin/chattr +C /nix/swap/swapfile"
-        "${pkgs.coreutils}/bin/dd if=/dev/zero of=/nix/swap/swapfile bs=1M count=4096 status=none"
-        "${pkgs.coreutils}/bin/chmod 600 /nix/swap/swapfile"
-        "${pkgs.util-linux}/bin/mkswap /nix/swap/swapfile"
-      ];
-    };
-  };
-
   lantian.one-kvm.enable = true;
   lantian.one-kvm.initialConfig = {
     enable = true;

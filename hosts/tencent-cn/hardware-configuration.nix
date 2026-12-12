@@ -6,7 +6,7 @@ _: {
   boot.loader.grub.device = "/dev/vda";
 
   fileSystems."/boot" = {
-    device = "/dev/disk/by-uuid/ff803ebc-e7fd-4efd-9e4a-a62fec598ff6";
+    device = "/dev/vda2";
     fsType = "ext4";
     options = [
       "nosuid"
@@ -16,7 +16,7 @@ _: {
   };
 
   fileSystems."/nix" = {
-    device = "/dev/disk/by-uuid/e9529c81-1b74-4416-91ef-12e01fdb7483";
+    device = "/dev/vda4";
     fsType = "btrfs";
     neededForBoot = true;
     options = [
@@ -26,4 +26,11 @@ _: {
       "nodev"
     ];
   };
+
+  swapDevices = [
+    {
+      device = "/dev/vda3";
+      randomEncryption.enable = true;
+    }
+  ];
 }

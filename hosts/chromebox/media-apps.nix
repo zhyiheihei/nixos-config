@@ -82,16 +82,4 @@
       group = "root";
     };
   };
-
-  # 本机 30d 里有过 3.1% 时间可用内存 <1GB 的记录；earlyoom 优先杀媒体转码类进程，
-  # 避免内存耗尽时 OOM 直接打掉 jellyfin。
-  services.earlyoom = {
-    enable = true;
-    extraArgs = [
-      "--prefer"
-      "(jellyfin-ffmpeg|jellyfin|ffmpeg|immich|python3?|ghb|kubo|ipfs)"
-      "--avoid"
-      "(nix-daemon|nix-store|sshd|systemd|nginx|bird|knotd|pdns|zerotier|mihomo|podman)"
-    ];
-  };
 }

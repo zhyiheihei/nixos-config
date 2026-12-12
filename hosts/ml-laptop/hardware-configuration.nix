@@ -59,6 +59,13 @@
 
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
 
+  swapDevices = [
+    {
+      device = "/dev/nvme0n1p6";
+      randomEncryption.enable = true;
+    }
+  ];
+
   hardware.cpu.intel.updateMicrocode = true;
   hardware.enableRedistributableFirmware = true;
   powerManagement.cpuFreqGovernor = lib.mkDefault "schedutil";

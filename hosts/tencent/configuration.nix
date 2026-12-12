@@ -37,7 +37,10 @@
     accessibleBy = "private";
   };
 
-  boot.kernelParams = [ "console=ttyS0,115200" ];
+  boot.kernelParams = [
+    "console=ttyS0,115200"
+    "console=tty0"
+  ];
 
   systemd.services.auto-mihoyo-bbs = {
     requires = [ "auto-mihoyo-bbs-config.service" ];

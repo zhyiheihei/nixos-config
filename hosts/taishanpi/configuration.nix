@@ -82,10 +82,4 @@
 
   networking.networkmanager.enable = lib.mkForce false;
 
-  zramSwap = {
-    enable = true;
-    algorithm = "zstd";
-    memoryPercent = 50;
-  };
-
 }

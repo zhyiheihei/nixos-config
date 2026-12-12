@@ -46,7 +46,10 @@ in
     };
   };
 
-  boot.kernelParams = [ "console=ttyS0,115200" ];
+  boot.kernelParams = [
+    "console=ttyS0,115200"
+    "console=tty0"
+  ];
 
   lantian.frp.server = {
     enable = true;

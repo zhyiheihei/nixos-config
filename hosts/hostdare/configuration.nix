@@ -14,6 +14,11 @@
     (inputs.secrets + "/cliproxyapi.nix")
   ];
 
+  boot.kernelParams = [
+    "console=ttyS0,115200"
+    "console=tty0"
+  ];
+
   systemd.network.networks.eth0 = {
     matchConfig.Name = "eth0";
     networkConfig.DHCP = "ipv4";

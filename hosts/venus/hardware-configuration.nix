@@ -28,5 +28,10 @@
     ];
   };
 
-  swapDevices = [ ];
+  swapDevices = [
+    {
+      device = "/dev/sda29";
+      randomEncryption.enable = true;
+    }
+  ];
 }

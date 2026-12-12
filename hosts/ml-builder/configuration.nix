@@ -267,29 +267,6 @@
     cores = 16;
   };
 
-  boot.kernel.sysctl."vm.swappiness" = lib.mkForce 100;
-  boot.kernel.sysctl."vm.watermark_scale_factor" = lib.mkForce 500;
-
-  zramSwap.memoryPercent = lib.mkForce 100;
-  zramSwap.memoryMax = 32 * 1024 * 1024 * 1024;
-
-  zramSwap.enable = lib.mkForce true;
-  boot.kernel.sysctl."vm.page-cluster" = lib.mkForce 0;
-
-  services.earlyoom = {
-    enable = true;
-
-    freeMemThreshold = 8;
-    freeSwapThreshold = 5;
-    freeSwapKillThreshold = 2;
-    extraArgs = [
-      "--prefer"
-      "(cc1plus|cc1|clang|ld.lld|ld$|rustc|ninja)"
-      "--avoid"
-      "(^|/)(nix-daemon|nix-store|sshd|systemd)"
-    ];
-  };
-
   services.openssh.settings.MaxStartups = "64:30:128";
 
   services.sunshine = {

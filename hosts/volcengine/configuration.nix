@@ -9,7 +9,10 @@
     ./hardware-configuration.nix
   ];
 
-  boot.kernelParams = [ "console=ttyS0,115200" ];
+  boot.kernelParams = [
+    "console=ttyS0,115200"
+    "console=tty0"
+  ];
 
   systemd.network.networks.eth0 = {
     matchConfig.Name = "eth0";
