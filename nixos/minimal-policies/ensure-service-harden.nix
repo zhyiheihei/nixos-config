@@ -145,7 +145,6 @@ let
     "ws-scrcpy"
     "zpool-trim"
     "cliproxyapi"
-    "earlyoom"
   ];
 
   exempt =

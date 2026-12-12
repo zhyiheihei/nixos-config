@@ -173,13 +173,7 @@ in
 
         "vm.watermark_boost_factor" = 0;
         "vm.watermark_scale_factor" = 125;
-        "vm.swappiness" =
-          if LT.this.hasTag LT.tags.nix-builder then
-            0
-          else if LT.this.hasTag LT.tags.client then
-            10
-          else
-            180; # Must be >0 for swap to kick in
+        "vm.swappiness" = if LT.this.hasTag LT.tags.client then 10 else 180; # Must be >0 for swap to kick in
         "vm.page-cluster" =
           if config.swapDevices != [ ] then
             3 # Kernel default
