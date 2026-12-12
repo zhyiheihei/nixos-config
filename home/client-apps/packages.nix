@@ -43,6 +43,7 @@ in
         brotli
         bzip2
         colmena
+        crychic
         exiftool
         ffmpeg-full
         file-roller
@@ -72,7 +73,6 @@ in
         microfetch
         moonlight-qt
         ncdu
-        nheko
         nur-xddxdd.baidupcs-go
         nur-xddxdd.browseros
         nur-xddxdd.cardpointers-cli
@@ -100,6 +100,7 @@ in
         pwgen
         qrcp
         rar
+        sable-next
         siyuan
         steam-run
         synadm

@@ -149,7 +149,12 @@ in
   # per-pair port derived from the two host indices.
   lantian.firewall.zones = {
     LTNET.tcpPorts."${LT.portStr.Prometheus.WireGuardExporter}".type = "local";
-    WAN.udpPorts."${LT.portStr.WGMesh.Start}-${LT.portStr.WGMesh.End}".type = "local";
+    WAN.udpPorts =
+      lib.genAttrs
+        (map (v: builtins.toString (LT.port.WGMesh.Start + v.index)) (builtins.attrValues targetHosts))
+        (_: {
+          type = "local";
+        });
   };
 
   lantian.harden.prometheus-wireguard-exporter = {

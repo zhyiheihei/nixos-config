@@ -10,159 +10,210 @@ let
   podman = lib.getExe pkgs.podman;
   sglang-image = "docker.io/lmsysorg/sglang:v0.5.6.post2-cu130-amd64-runtime";
 
-  modelType = lib.types.submodule {
-    options = {
-      name = lib.mkOption {
-        type = lib.types.str;
-        description = "Display name.";
+  modelType = lib.types.submodule (
+    { config, ... }:
+    let
+      enabled = config.minVramGB <= LT.this.vramGB;
+      provisioning = provisioningOf config;
+    in
+    {
+      options = {
+        name = lib.mkOption {
+          type = lib.types.str;
+          description = "Display name.";
+        };
+        kind = lib.mkOption {
+          type = lib.types.enum [
+            "llama"
+            "maya"
+            "sglang"
+            "strata"
+          ];
+          default = "llama";
+          description = "Server that runs the model.";
+        };
+        mode = lib.mkOption {
+          type = lib.types.enum [
+            "chat"
+            "embeddings"
+            "rerank"
+          ];
+          default = "chat";
+          description = "Endpoint the model serves.";
+        };
+        ctxSize = lib.mkOption {
+          type = lib.types.int;
+          description = "Context size.";
+        };
+        maxTokens = lib.mkOption {
+          type = lib.types.nullOr lib.types.int;
+          default = null;
+          description = "Largest reply clients ask for, for clients that need it declared.";
+        };
+        thinking = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "The model emits reasoning content.";
+        };
+        vision = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "The model accepts images.";
+        };
+        minVramGB = lib.mkOption {
+          type = lib.types.int;
+          default = 0;
+          description = "Smallest VRAM the model runs in.";
+        };
+        _cmd = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          readOnly = true;
+          description = ''
+            Command that runs the model, rendered here from the fields above.
+            Null on hosts without the VRAM the model needs.
+          '';
+        };
+        _provision = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          readOnly = true;
+          description = ''
+            Command that downloads and prepares the model's data, run once per
+            host before the model is served. Null for servers that fetch their
+            own weights when they start (llama, sglang).
+          '';
+        };
+        _provisionGuard = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          readOnly = true;
+          description = ''
+            Path (glob) whose existence means the model is already provisioned,
+            as a systemd condition, so provisioning runs only when it is missing.
+          '';
+        };
+        hfRepo = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          description = "Hugging Face repository (llama kind).";
+        };
+        quant = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          description = "Quantization taken from the repository (llama kind).";
+        };
+        hfFile = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          description = "File to take from the repository, when it holds several (llama kind).";
+        };
+        kv = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          description = "KV cache type of both caches (llama kind).";
+        };
+        ot = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          description = "Tensor buffer overrides, as -ot takes them (llama kind).";
+        };
+        mtp = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "The model ships multi-token prediction draft heads (llama kind).";
+        };
+        batchSize = lib.mkOption {
+          type = lib.types.nullOr lib.types.int;
+          default = null;
+          description = "Logical batch size (llama kind).";
+        };
+        ubatchSize = lib.mkOption {
+          type = lib.types.nullOr lib.types.int;
+          default = null;
+          description = "Physical batch size (llama kind).";
+        };
+        strataFamily = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          description = "Family Strata runs the model with (strata kind).";
+        };
+        strataModel = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          description = "Size or build Strata takes from that family's setup (strata kind).";
+        };
+        strataGpus = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          description = ''
+            Cards to split the model across, as nvidia-smi numbers them, for
+            example "all" or "0,1". Null lets Strata pick the card it fits on;
+            "all" needs two cards Strata can use together and fails setup on a
+            single-card host.
+          '';
+        };
+        mayaModel = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          description = "Setup id of the Maya quant to provision: the --model a --setup run takes (maya kind).";
+        };
+        mayaConfig = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          description = ''
+            The Project Maya config to start, without .json, as the model's setup
+            wrote it under data/project-maya: maya- plus the quant's key (maya
+            kind).
+          '';
+        };
+        mayaGpus = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          description = ''
+            GPUs Maya splits the model's layers across, as nvidia-smi numbers them
+            ("0,2"); null uses every card its config names (maya kind).
+          '';
+        };
+        modelPath = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          description = "Model path inside the container (sglang kind).";
+        };
       };
-      kind = lib.mkOption {
-        type = lib.types.enum [
-          "llama"
-          "maya"
-          "sglang"
-          "strata"
-        ];
-        default = "llama";
-        description = "Server that runs the model.";
-      };
-      mode = lib.mkOption {
-        type = lib.types.enum [
-          "chat"
-          "embeddings"
-          "rerank"
-        ];
-        default = "chat";
-        description = "Endpoint the model serves.";
-      };
-      ctxSize = lib.mkOption {
-        type = lib.types.int;
-        description = "Context size.";
-      };
-      maxTokens = lib.mkOption {
-        type = lib.types.nullOr lib.types.int;
-        default = null;
-        description = "Largest reply clients ask for, for clients that need it declared.";
-      };
-      thinking = lib.mkOption {
-        type = lib.types.bool;
-        default = false;
-        description = "The model emits reasoning content.";
-      };
-      vision = lib.mkOption {
-        type = lib.types.bool;
-        default = false;
-        description = "The model accepts images.";
-      };
-      minVramGB = lib.mkOption {
-        type = lib.types.int;
-        default = 0;
-        description = "Smallest VRAM the model runs in.";
-      };
-      _cmd = lib.mkOption {
-        type = lib.types.nullOr lib.types.str;
-        readOnly = true;
-        description = ''
-          Command that runs the model, rendered here from the fields above.
-          Null on hosts without the VRAM the model needs.
-        '';
-      };
-      _provision = lib.mkOption {
-        type = lib.types.nullOr lib.types.str;
-        readOnly = true;
-        description = ''
-          Command that downloads and prepares the model's data, run once per
-          host before the model is served. Null for servers that fetch their
-          own weights when they start (llama, sglang).
-        '';
-      };
-      _provisionGuard = lib.mkOption {
-        type = lib.types.nullOr lib.types.str;
-        readOnly = true;
-        description = ''
-          Path (glob) whose existence means the model is already provisioned,
-          as a systemd condition, so provisioning runs only when it is missing.
-        '';
-      };
-      hfRepo = lib.mkOption {
-        type = lib.types.nullOr lib.types.str;
-        default = null;
-        description = "Hugging Face repository (llama kind).";
-      };
-      quant = lib.mkOption {
-        type = lib.types.nullOr lib.types.str;
-        default = null;
-        description = "Quantization taken from the repository (llama kind).";
-      };
-      hfFile = lib.mkOption {
-        type = lib.types.nullOr lib.types.str;
-        default = null;
-        description = "File to take from the repository, when it holds several (llama kind).";
-      };
-      kv = lib.mkOption {
-        type = lib.types.nullOr lib.types.str;
-        default = null;
-        description = "KV cache type of both caches (llama kind).";
-      };
-      ot = lib.mkOption {
-        type = lib.types.nullOr lib.types.str;
-        default = null;
-        description = "Tensor buffer overrides, as -ot takes them (llama kind).";
-      };
-      mtp = lib.mkOption {
-        type = lib.types.bool;
-        default = false;
-        description = "The model ships multi-token prediction draft heads (llama kind).";
-      };
-      batchSize = lib.mkOption {
-        type = lib.types.nullOr lib.types.int;
-        default = null;
-        description = "Logical batch size (llama kind).";
-      };
-      ubatchSize = lib.mkOption {
-        type = lib.types.nullOr lib.types.int;
-        default = null;
-        description = "Physical batch size (llama kind).";
-      };
-      modelPath = lib.mkOption {
-        type = lib.types.nullOr lib.types.str;
-        default = null;
-        description = "Model path inside the container (sglang kind).";
-      };
-    };
-  };
 
-  strataFamily = config.lantian.strata.family;
-  strataModel = config.lantian.strata.model;
+      config = {
+        _cmd = if enabled then cmdOf config else null;
+        _provision = if enabled && provisioning != null then provisioning.command else null;
+        _provisionGuard = if enabled && provisioning != null then provisioning.guard else null;
+      };
+    }
+  );
+
   strataDataDir = "/var/cache/strata/data";
-  strataGpus = config.lantian.strata.gpus;
   # only when asked for: "all" fails on a host with a single card to use
-  strataGpuFlags = lib.optionalString (strataGpus != null) "--gpus ${strataGpus} ";
+  strataGpuFlags = m: lib.optionalString (m.strataGpus != null) "--gpus ${m.strataGpus} ";
 
   # upstream ships the speed projection's control vector for qwen and coder only
-  strataSpeedProjection =
+  strataProjectionFlag =
+    family:
     {
-      qwen = "on";
-      coder = "on";
-      swift = "off";
-      unsloth = "off";
+      qwen = "--experimental-speed-projection on ";
+      coder = "--experimental-speed-projection on ";
+      swift = "--experimental-speed-projection off ";
+      unsloth = "--experimental-speed-projection off ";
     }
-    .${strataFamily};
+    .${family} or "";
 
-  # setup.py names its cache entries <family tag><size>: swift-IQ3_S, iq3_s for qwen
-  strataConfig = lib.toLower "${
-    lib.optionalString (strataFamily != "qwen") "${strataFamily}-"
-  }${strataModel}";
+  # setup.py names its cache entries <family tag><size>: swift-iq3_s, iq3_s for qwen
+  strataConfigOf =
+    m:
+    lib.toLower "${lib.optionalString (m.strataFamily != "qwen") "${m.strataFamily}-"}${m.strataModel}";
 
   # flags both the start and the setup take: setup is the same invocation
   # without a server to listen
   strataFlags = m: ''
-    --yes --family ${strataFamily} --model ${strataModel} --backend cuda \
+    --yes --family ${m.strataFamily} --model ${m.strataModel} --backend cuda \
     --source huggingface --context ${toString m.ctxSize} --kv int8 --mtp on --parallel 1 \
-    --vision ${
-      if m.vision or false then "yes" else "no"
-    } --experimental-speed-projection ${strataSpeedProjection} \
-    --no-browser ${strataGpuFlags}--data-dir ${strataDataDir}'';
+    --vision ${if m.vision then "yes" else "no"} ${strataProjectionFlag m.strataFamily}\
+    --no-browser ${strataGpuFlags m}--data-dir ${strataDataDir}'';
 
   provisioningOf =
     m:
@@ -170,15 +221,15 @@ let
       {
         # setup.py writes strata-<family tag><size>.json under its runtime
         # terminal directory once the model, its pack and its config are ready
-        guard = "!/var/cache/strata/runtime/strata/terminal/strata-${strataConfig}.json";
+        guard = "!/var/cache/strata/runtime/strata/terminal/strata-${strataConfigOf m}.json";
         command = "${lib.getExe pkgs.nur-xddxdd.strata} ${strataFlags m} --no-start";
       }
     else if (m.kind or "llama") == "maya" then
       {
-        guard = "!/var/cache/project-maya/data/project-maya/${config.lantian.maya.config}.json";
+        guard = "!/var/cache/project-maya/data/project-maya/${m.mayaConfig}.json";
         command = ''
           ${lib.getExe pkgs.nur-xddxdd.project-maya} \
-          --setup --yes --plain --download-model --model ${config.lantian.maya.model} \
+          --setup --yes --plain --download-model --model ${m.mayaModel} \
           --models-dir /var/cache/project-maya/models --no-start
         '';
       }
@@ -256,8 +307,8 @@ let
     else
       ''
         ${lib.getExe pkgs.nur-xddxdd.project-maya} \
-        --config /var/cache/project-maya/data/project-maya/${config.lantian.maya.config}.json \
-        ${lib.optionalString (config.lantian.maya.gpus != null) "--gpus ${config.lantian.maya.gpus}"} \
+        --config /var/cache/project-maya/data/project-maya/${m.mayaConfig}.json \
+        ${lib.optionalString (m.mayaGpus != null) "--gpus ${m.mayaGpus}"} \
         --host 127.0.0.1 --port ''${PORT}
       '';
 
@@ -281,8 +332,10 @@ let
       maxTokens = 8192;
       thinking = true;
       vision = true;
-      # The S24 tier is the one that fits a 24 GB card; the 48 GB S tier is a
-      # per-host lantian.maya.model choice of the same model id, not another entry
+      mayaModel = lib.mkDefault "glm-maya-s";
+      mayaConfig = lib.mkDefault "maya-maya-s-v2-iq2_xxs";
+      # The S24 tier is the one that fits a 24 GB card; a host that runs it names
+      # the tier on this entry
       minVramGB = 24;
     };
     "nomic-embed-code" = {
@@ -361,31 +414,35 @@ let
     "qwen3.8-flash-next" = {
       name = "Qwen3.8 Flash Next";
       kind = "strata";
+      # the swift family is the Flash-Next fine-tune, and the strata patch in
+      # patches/ downloads its files from huihui-ai's abliterated repack
+      strataFamily = "swift";
+      # 68 GB of weights: the 3-bit build is what a 24 GB card holds, and a
+      # laptop below it reads the 2-bit one's experts from the SSD
+      strataModel = if LT.this.vramGB <= 8 then "IQ2_XS" else "IQ3_S";
       ctxSize = 262144;
       maxTokens = 8192;
       thinking = true;
       vision = true;
-      minVramGB = 24;
+      minVramGB = 8;
     };
     "qwen4-35b-a3b" = {
       name = "Qwen4 35B A3B";
-      hfRepo = "unsloth/Qwen4-35B-A3B-GGUF";
-      quant = if LT.this.vramGB <= 24 then "UD-IQ2_S" else "UD-Q4_K_XL";
-      # the 20B n-gram table is a second 11.5 GB split file read by a single layer:
-      # keeping it in system RAM leaves the transformer on the card
-      ot = "per_layer_token_embd=CPU";
-      kv = "q8_0";
-      # the MTP head is a 2 GB model file of its own here, so only where it fits
-      mtp = LT.this.vramGB > 24;
-      # 512k of q8_0 cache alone is 6.4 GB, which leaves the 24 GB card about
-      # 15.5 GB for the 35B transformer, so that host drops to a 2-bit quant
+      kind = "strata";
+      # Strata runs Qwen4-35B-A3B on an engine compiled for its own shape (the
+      # q4_lite geometry), which the strata package ships as a component; that
+      # engine reads the Unsloth GGUF build, and the .strata builds of this
+      # family read no pictures on an NVIDIA card yet.
+      strataFamily = "qwen4-35b-a3b";
+      # 512k of int8 cache leaves the 24 GB card the 3-bit quant, the 48 GB one
+      # the 4-bit; below 24 GB the part that does not fit streams from RAM, so an
+      # 8 GB card runs the 3-bit too
+      strataModel = if LT.this.vramGB <= 24 then "UD-IQ3_XXS" else "UD-Q4_K_XL";
       ctxSize = 524288;
-      batchSize = 1024;
-      ubatchSize = 512;
       maxTokens = 8192;
       thinking = true;
       vision = true;
-      minVramGB = 24;
+      minVramGB = 8;
     };
     "sakura-14b-qwen2.5-v1.0" = {
       name = "Sakura 14B Qwen2.5 v1.0";
@@ -399,66 +456,6 @@ let
   };
 in
 {
-  options.lantian.strata.family = lib.mkOption {
-    type = lib.types.enum [
-      "qwen"
-      "coder"
-      "swift"
-      "unsloth"
-    ];
-    default = "swift";
-    description = ''
-      Model family Strata serves: qwen, coder, swift or unsloth. The setup offers
-      the quants that family has; the speed projection exists for qwen and coder
-      only.
-    '';
-  };
-
-  options.lantian.strata.gpus = lib.mkOption {
-    type = lib.types.nullOr lib.types.str;
-    default = null;
-    description = ''
-      Cards to split the model across, as nvidia-smi numbers them, for example
-      "all" or "0,1". Null lets Strata pick the card it fits on; "all" needs two
-      cards Strata can use together and fails setup on a single-card host.
-    '';
-  };
-
-  options.lantian.strata.model = lib.mkOption {
-    type = lib.types.str;
-    default = "IQ3_S";
-    description = ''
-      Quantization of the model to run.
-      The default IQ3_S is the 3.5-bit GSQ-RCO pick.
-    '';
-  };
-
-  options.lantian.maya.model = lib.mkOption {
-    type = lib.types.str;
-    default = "glm-maya-s";
-    description = ''
-      Setup id of the Maya quant to provision: the --model a --setup run takes.
-    '';
-  };
-
-  options.lantian.maya.config = lib.mkOption {
-    type = lib.types.str;
-    default = "maya-maya-s-v2-iq2_xxs";
-    description = ''
-      The Project Maya config to start, without .json, as the model's setup
-      wrote it under data/project-maya: maya- plus the quant's key.
-    '';
-  };
-
-  options.lantian.maya.gpus = lib.mkOption {
-    type = lib.types.nullOr lib.types.str;
-    default = null;
-    description = ''
-      GPUs Maya splits the model's layers across, as nvidia-smi numbers them
-      ("0,2"); null uses every card its config names.
-    '';
-  };
-
   options.lantian.llama-swap.models = lib.mkOption {
     type = lib.types.attrsOf modelType;
     default = { };
@@ -469,17 +466,7 @@ in
     '';
   };
 
-  config.lantian.llama-swap.models = lib.mapAttrs (
-    _: m:
-    let
-      enabled = (m.minVramGB or 0) <= LT.this.vramGB;
-      provisioning = provisioningOf m;
-    in
-    m
-    // {
-      _cmd = if enabled then cmdOf m else null;
-      _provision = if enabled && provisioning != null then provisioning.command else null;
-      _provisionGuard = if enabled && provisioning != null then provisioning.guard else null;
-    }
-  ) registry;
+  # The fields a host may vary are mkDefault above, so its override names only
+  # those and the entry keeps the rest.
+  config.lantian.llama-swap.models = registry;
 }

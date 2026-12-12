@@ -100,7 +100,6 @@ let
     "clash-verge"
     "coturn"
     "email-oauth2-proxy"
-    "fcgiwrap-nginx"
     "gitea-runner-default"
     "home-assistant"
     "hostapd"

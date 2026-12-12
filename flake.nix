@@ -38,6 +38,12 @@
       url = "github:ipverse/country-ip-blocks";
       flake = false;
     };
+    crychic = {
+      url = "github:crychic-dev/crychic";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-parts.follows = "flake-parts";
+      inputs.systems.follows = "systems";
+    };
     flat-flake = {
       url = "github:linyinfeng/flat-flake";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -75,6 +81,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-parts.follows = "flake-parts";
     };
+    niets = {
+      url = "github:Aleksanaa/niets";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     nix-alien = {
       url = "github:thiagokokada/nix-alien";
       inputs.flake-compat.follows = "flake-compat";
@@ -110,7 +120,6 @@
       url = "github:Mic92/nix-tree-rs";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-parts.follows = "flake-parts";
-      inputs.treefmt-nix.follows = "treefmt-nix";
     };
     nixcord = {
       url = "github:kaylorben/nixcord";
@@ -157,6 +166,10 @@
     };
     rust-overlay = {
       url = "github:oxalica/rust-overlay";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    sable-next = {
+      url = "git+https://git.sable.moe/SableClient/Sable-next";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     secrets = {
