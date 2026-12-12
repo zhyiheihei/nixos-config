@@ -1,0 +1,36 @@
+name: 'Auto update fork data files'
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '12 23 * * *'
+permissions:
+  contents: write
+jobs:
+  auto-update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install nix
+        uses: cachix/install-nix-action@v30
+        with:
+          github_access_token: ${{ secrets.GH_PRIVATE_REPO_TOKEN }}
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - name: Update fork inputs
+        run: nix flake update venus-mainline zhyi-packages
+
+      - name: Check fork packages
+        run: |
+          rev=$(python3 -c "import json; lock = json.load(open('flake.lock')); print(lock['nodes'][lock['nodes'][lock['root']]['inputs']['zhyi-packages']]['locked']['rev'])")
+          nix build -L "github:__SECRET_NEXTTODO_ADMIN_PASSWORD__heihei/zhyi-packages/$rev#vaults3" "github:__SECRET_NEXTTODO_ADMIN_PASSWORD__heihei/zhyi-packages/$rev#hubproxy" "github:__SECRET_NEXTTODO_ADMIN_PASSWORD__heihei/zhyi-packages/$rev#navdash"
+
+      - name: Commit updated inputs
+        uses: stefanzweifel/git-auto-commit-action@v7
+        with:
+          file_pattern: flake.lock
+          commit_message: 'auto: update fork inputs'
+          commit_user_name: 'xddxdd-bot'
+          commit_user_email: 'xddxdd-bot@users.noreply.github.com'
