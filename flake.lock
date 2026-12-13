@@ -1526,14 +1526,17 @@
         "tspi-kernel-src": "tspi-kernel-src"
       },
       "locked": {
-        "lastModified": 1796734610,
-        "narHash": "sha256-ClGi5cU4bfu4clpgqk45PyfLvIwdZToAAggk5WPBxqs=",
-        "path": "/home/zhyi/worktrees/nixos/taishanpi-nixos",
-        "type": "path"
+        "lastModified": 1797135690,
+        "narHash": "sha256-V5me8kHbk6CEB0kohyq3akL51E0bjDxMKmmzFGoqTRs=",
+        "owner": "zhyiheihei",
+        "repo": "taishanpi-nixos",
+        "rev": "2bfc780983edc938ea3b26799f38c39400aa916a",
+        "type": "github"
       },
       "original": {
-        "path": "/home/zhyi/worktrees/nixos/taishanpi-nixos",
-        "type": "path"
+        "owner": "zhyiheihei",
+        "repo": "taishanpi-nixos",
+        "type": "github"
       }
     },
     "tinted-kitty": {
@@ -1668,11 +1671,11 @@
         "lastModified": 1773457608,
         "narHash": "sha256-cszct7bm12J0wrQvuZu6uZYDsYoaTzF/HkTNqah4O7s=",
         "type": "tarball",
-        "url": "file:///home/zhyi/.cache/ai-agent/tspi-vendor/linux-6.1.141-tspi.tar.xz"
+        "url": "https://github.com/zhyiheihei/taishanpi-nixos/releases/download/vendor-6.1.141/linux-6.1.141-tspi.tar.xz"
       },
       "original": {
         "type": "tarball",
-        "url": "file:///home/zhyi/.cache/ai-agent/tspi-vendor/linux-6.1.141-tspi.tar.xz"
+        "url": "https://github.com/zhyiheihei/taishanpi-nixos/releases/download/vendor-6.1.141/linux-6.1.141-tspi.tar.xz"
       }
     },
     "umbriel": {

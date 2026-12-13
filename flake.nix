@@ -199,7 +199,7 @@
       inputs.systems.follows = "systems";
     };
     taishanpi-nixos = {
-      url = "path:/home/zhyi/worktrees/nixos/taishanpi-nixos";
+      url = "github:zhyiheihei/taishanpi-nixos";
     };
     treefmt-nix = {
       url = "github:numtide/treefmt-nix";
