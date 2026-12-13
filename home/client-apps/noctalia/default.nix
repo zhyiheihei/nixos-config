@@ -449,6 +449,7 @@ in
           type = "felipeartur/ai-usagebar:bar";
           auto_providers = [
             "cline"
+            "minimax"
             "ollama"
             "opencode-go"
             "zai"
