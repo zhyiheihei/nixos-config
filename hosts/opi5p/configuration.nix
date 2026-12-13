@@ -7,6 +7,12 @@
   ...
 }:
 let
+  hydraProxy = LT.proxyEnvironment // {
+    HTTP_PROXY = "http://${LT.hosts.chromebox.interconnect.IPv4}:7892";
+    HTTPS_PROXY = "http://${LT.hosts.chromebox.interconnect.IPv4}:7892";
+    http_proxy = "http://${LT.hosts.chromebox.interconnect.IPv4}:7892";
+    https_proxy = "http://${LT.hosts.chromebox.interconnect.IPv4}:7892";
+  };
 
   v2rayConf = {
     inbounds = [
@@ -243,6 +249,9 @@ in
   };
 
   systemd.services.nix-daemon.environment.GOPROXY = "https://goproxy.cn,direct";
+  systemd.services.hydra-evaluator.environment = hydraProxy;
+  systemd.services.hydra-queue-runner.environment = hydraProxy;
+  systemd.services.hydra-builder.environment = hydraProxy;
 
   nix.settings.connect-timeout = lib.mkForce 15;
 
@@ -492,6 +501,14 @@ in
     noIndex.enable = true;
   };
 
+  nix.settings.plugin-files = lib.mkForce [ ];
+  systemd.timers.hydra-check-kernel-jobsets.enable = false;
+
+  services.hydra.evaluatorSettings = {
+    allow_import_from_derivation = true;
+    evaluator_workers = 1;
+    evaluator_max_memory_size = 8192;
+  };
   services.hydra.queueRunner.grpc.address = lib.mkForce LT.this.ltnet.IPv4;
   services.hydra-builder.queueRunnerAddr = lib.mkForce "http://${LT.this.ltnet.IPv4}:${LT.portStr.Hydra.QueueRunnerGRPC}";
 

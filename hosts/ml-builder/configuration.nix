@@ -5,6 +5,14 @@
   LT,
   ...
 }:
+let
+  hydraProxy = LT.proxyEnvironment // {
+    HTTP_PROXY = "http://${LT.hosts.chromebox.interconnect.IPv4}:7892";
+    HTTPS_PROXY = "http://${LT.hosts.chromebox.interconnect.IPv4}:7892";
+    http_proxy = "http://${LT.hosts.chromebox.interconnect.IPv4}:7892";
+    https_proxy = "http://${LT.hosts.chromebox.interconnect.IPv4}:7892";
+  };
+in
 {
   imports = [
     ../../nixos/client.nix
@@ -108,6 +116,8 @@
     group = "hydra";
   };
 
+  systemd.services.hydra-builder.environment = hydraProxy;
+
   services.hydra-builder = {
     enable = true;
     authorizationFile = config.sops.secrets.hydra-queue-runner-token.path;
@@ -154,7 +164,7 @@
     after = [ "network.target" ];
     wantedBy = [ "multi-user.target" ];
 
-    environment = {
+    environment = hydraProxy // {
       NIX_REMOTE = "daemon";
       RUST_BACKTRACE = "1";
       HOME = "/run/hydra-builder-big";
