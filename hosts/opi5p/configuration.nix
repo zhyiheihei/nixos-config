@@ -248,7 +248,9 @@ in
     no_proxy = "${LT.proxyBypass},.m-team.cc,.m-team.io,api.m-team.io";
   };
 
-  systemd.services.nix-daemon.environment.GOPROXY = "https://goproxy.cn,direct";
+  systemd.services.nix-daemon.environment = hydraProxy // {
+    GOPROXY = "https://goproxy.cn,direct";
+  };
   systemd.services.hydra-evaluator.environment = hydraProxy;
   systemd.services.hydra-queue-runner.environment = hydraProxy;
   systemd.services.hydra-builder.environment = hydraProxy;
@@ -509,6 +511,13 @@ in
     evaluator_workers = 1;
     evaluator_max_memory_size = 8192;
   };
+  services.hydra.queueRunner.package =
+    (pkgs.hydra-queue-runner.override {
+      withOtel = config.services.hydra.queueRunner.otel.enable;
+    }).overrideAttrs
+      (old: {
+        patches = (old.patches or [ ]) ++ [ ../../patches/hydra-queue-runner-resolve-inputs.patch ];
+      });
   services.hydra.queueRunner.grpc.address = lib.mkForce LT.this.ltnet.IPv4;
   services.hydra-builder.queueRunnerAddr = lib.mkForce "http://${LT.this.ltnet.IPv4}:${LT.portStr.Hydra.QueueRunnerGRPC}";
 

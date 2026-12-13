@@ -260,6 +260,7 @@ in
   lantian.zcode.enable = true;
 
   nix.settings.build-dir = lib.mkForce "/nix/build-dir";
+  systemd.services.nix-daemon.environment = hydraProxy;
   systemd.services.nix-daemon.unitConfig.RequiresMountsFor = [ "/nix/build-dir" ];
   systemd.tmpfiles.settings.ml-builder-build-dir."/nix/build-dir"."d" = {
     mode = "0755";

@@ -1,0 +1,152 @@
+From f616f7442c7677264dbd5ca8943e66e5b5cff2a7 Mon Sep 17 00:00:00 2001
+From: Matej Cotman <matej@matejc.com>
+Date: Tue, 13 Oct 2026 18:42:11 +0300
+Subject: [PATCH 1/2] fix(hydra-queue-runner): fix resolving build inputs from
+ incorrect recorded output paths
+
+---
+ .../hydra-queue-runner/src/state/step_info.rs | 56 ++++++++++++-------
+ 1 file changed, 37 insertions(+), 19 deletions(-)
+
+diff --git a/subprojects/hydra-queue-runner/src/state/step_info.rs b/subprojects/hydra-queue-runner/src/state/step_info.rs
+index 30dda4219..bbf1e75ca 100644
+--- a/subprojects/hydra-queue-runner/src/state/step_info.rs
++++ b/subprojects/hydra-queue-runner/src/state/step_info.rs
+@@ -116,23 +116,44 @@ impl StepInfo {
+                         vec![None; inputs.len()]
+                     });
+ 
+-                // The build-history lookup can miss outputs that never got
+-                // a successful build step row. For chains the SQL couldn't
+-                // resolve, retry link by link, falling back to reading the
+-                // `.drv` file, which is authoritative for input-addressed
+-                // derivations. The per-link DB lookup matters too: a chain
+-                // can mix links known only to the DB with links whose drv
+-                // only exists on disk, and the recursive SQL stops at the
+-                // first miss.
++                // A successful build step can record an incorrect output path.
++                // For statically known outputs, the `.drv` file is authoritative;
++                // using the recorded path would omit the real input from the
++                // builder's sandbox. Dynamic chains need per-link resolution so
++                // a statically known intermediate output takes precedence too.
+                 results
+                     .into_iter()
+                     .zip(&chain_refs)
+                     .map(|(result, (root, outputs))| {
+-                        result.or_else(|| {
+-                            let mut current = (*root).clone();
+-                            for output_name in outputs {
+-                                current = rt
+-                                    .block_on(conn.resolve_drv_output(
++                        if outputs.len() == 1 {
++                            if let Some(path) = resolve_from_drv_file(store_dir, root, outputs[0]) {
++                                if let Some(recorded) = &result
++                                    && recorded != &path
++                                {
++                                    tracing::warn!(
++                                        %root,
++                                        output = %outputs[0],
++                                        %recorded,
++                                        authoritative = %path,
++                                        "ignoring incorrect build-step output path"
++                                    );
++                                }
++                                return Some(path);
++                            }
++                            return result.or_else(|| {
++                                rt.block_on(conn.resolve_drv_output(store_dir, root, outputs[0]))
++                                    .unwrap_or_else(|e| {
++                                        tracing::warn!("resolve_drv_output failed: {e}");
++                                        None
++                                    })
++                            });
++                        }
++
++                        let mut current = (*root).clone();
++                        for output_name in outputs {
++                            current = resolve_from_drv_file(store_dir, &current, output_name)
++                                .or_else(|| {
++                                    rt.block_on(conn.resolve_drv_output(
+                                         store_dir,
+                                         &current,
+                                         output_name,
+@@ -141,12 +162,9 @@ impl StepInfo {
+                                         tracing::warn!("resolve_drv_output failed: {e}");
+                                         None
+                                     })
+-                                    .or_else(|| {
+-                                        resolve_from_drv_file(store_dir, &current, output_name)
+-                                    })?;
+-                            }
+-                            Some(current)
+-                        })
++                                })?;
++                        }
++                        Some(current)
+                     })
+                     .collect()
+             })
+
+From 806f3b599737d6e9a14b436d581d45a632508034 Mon Sep 17 00:00:00 2001
+From: Matej Cotman <matej@matejc.com>
+Date: Tue, 13 Oct 2026 19:24:56 +0300
+Subject: [PATCH 2/2] fix(hydra-queue-runner): preserve SQL resolution for
+ dynamic derivation chains
+
+---
+ .../hydra-queue-runner/src/state/step_info.rs | 28 +++++++++++--------
+ 1 file changed, 16 insertions(+), 12 deletions(-)
+
+diff --git a/subprojects/hydra-queue-runner/src/state/step_info.rs b/subprojects/hydra-queue-runner/src/state/step_info.rs
+index bbf1e75ca..6898bfa73 100644
+--- a/subprojects/hydra-queue-runner/src/state/step_info.rs
++++ b/subprojects/hydra-queue-runner/src/state/step_info.rs
+@@ -117,10 +117,11 @@ impl StepInfo {
+                     });
+ 
+                 // A successful build step can record an incorrect output path.
+-                // For statically known outputs, the `.drv` file is authoritative;
+-                // using the recorded path would omit the real input from the
+-                // builder's sandbox. Dynamic chains need per-link resolution so
+-                // a statically known intermediate output takes precedence too.
++                // For a single, statically known output, the `.drv` file is
++                // authoritative; using the recorded path would omit the real
++                // input from the builder's sandbox. Keep the recursive SQL
++                // result for dynamic chains: it follows resolved derivation
++                // steps, which the single-output DB lookup cannot do.
+                 results
+                     .into_iter()
+                     .zip(&chain_refs)
+@@ -149,11 +150,11 @@ impl StepInfo {
+                             });
+                         }
+ 
+-                        let mut current = (*root).clone();
+-                        for output_name in outputs {
+-                            current = resolve_from_drv_file(store_dir, &current, output_name)
+-                                .or_else(|| {
+-                                    rt.block_on(conn.resolve_drv_output(
++                        result.or_else(|| {
++                            let mut current = (*root).clone();
++                            for output_name in outputs {
++                                current = rt
++                                    .block_on(conn.resolve_drv_output(
+                                         store_dir,
+                                         &current,
+                                         output_name,
+@@ -162,9 +163,12 @@ impl StepInfo {
+                                         tracing::warn!("resolve_drv_output failed: {e}");
+                                         None
+                                     })
+-                                })?;
+-                        }
+-                        Some(current)
++                                    .or_else(|| {
++                                        resolve_from_drv_file(store_dir, &current, output_name)
++                                    })?;
++                            }
++                            Some(current)
++                        })
+                     })
+                     .collect()
+             })
