@@ -510,6 +510,7 @@ in
     allow_import_from_derivation = true;
     evaluator_workers = 1;
     evaluator_max_memory_size = 8192;
+    eval_timeout = 7200;
   };
   services.hydra.queueRunner.package =
     (pkgs.hydra-queue-runner.override {
