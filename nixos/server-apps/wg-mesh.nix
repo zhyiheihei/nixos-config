@@ -146,12 +146,15 @@ in
   };
 
   # WireGuard mesh tunnels terminate on this host's public IP at a
-  # per-pair port derived from the two host indices.
+  # per-pair port derived from the two host indices, so open exactly the
+  # ports this host binds.
   lantian.firewall.zones = {
     LTNET.tcpPorts."${LT.portStr.Prometheus.WireGuardExporter}".type = "local";
     WAN.udpPorts =
       lib.genAttrs
-        (map (v: builtins.toString (LT.port.WGMesh.Start + v.index)) (builtins.attrValues targetHosts))
+        (map (n: builtins.toString (wgPortForPair config.networking.hostName n)) (
+          builtins.attrNames targetHosts
+        ))
         (_: {
           type = "local";
         });
