@@ -76,9 +76,9 @@ in
       group = "root";
     };
     "/var/lib/cups"."d" = {
-      mode = "0700";
+      mode = "0750";
       user = "root";
-      group = "root";
+      group = "lp";
     };
   };
 

@@ -28,6 +28,7 @@ home/client-apps/firefox/addons/update.py # SLUGS 列表追加 zeroomega（否�
 home/client-apps/git.nix # 签名 key 为用户本人 GPG 指纹（结构零差异） [diff:379fd9ef3d6254d0]
 home/common-apps/tunings.nix # fork git 身份（moli-pp，非 Magic Flash 显示名） [diff:5eb3889cee6ef299]
 nixos/client-apps/mcp-servers.nix # 环境事实与 fork 独有项：credentialed 门控主机 ml-laptop（上游 lt-hp-omen）、sops 文件 common/mcp.yaml 与 owner zhyi、gitea 主机 git.zhyi.xin、fork 独有 siyuan MCP；上游新增的 composio 与单日历 caldav token 已随 2026-11-21 同步采纳；上游 lantian-rag 不采纳（本仓无 RAG 服务） [diff:439185aa4e5c2e37]
+nixos/client-components/cups.nix # /var/lib/cups 0700 root:root 使 CUPS 过滤器（cups:lp）读不到 /etc/cups/ppd/*.ppd，driverless 与 hpcups 均报 ppdFilterLoadPPDFile: Permission denied（2026-12-14 HP M30w 实测；0700 由上游 68f8ee6a0 hardening 引入）；改为 0750 root:lp，PPD 本身 0640 root:lp 可读，/var/cache/cups 与 /var/spool/cups 保持 0700 [diff:144450c0576be1d8]
 nixos/common-apps/coredns.nix # 仅保留 CN 主机 AliDNS/DNSPod 分支，其余结构对齐上游 [diff:ca4b426cd81c0a53]
 nixos/common-apps/nginx/nginx.nix # gopher map 移除 neo（NeoNetwork 置空）+ user nginx nginx 指令（nginx #1388：root nginx -t 会把 temp 目录 chown 成编译默认 nobody，大 body 请求全 500） + htpasswd 用户名 lantian→zhyi（用户 2026-10-22 定为硬偏移：全站 Basic Auth 统一 zhyi 账号） + nginx 运行时 temp 目录改 /var/cache/nginx（nixpkgs 包编译默认 /tmp/nginx_client_body 等，nginx 带 PrivateTmp 时落在 tmpfs：2026-11-03 一台上传 800MB NAR 把请求体全缓冲进内存，greencloud-jp 因此连续 OOM） [diff:b414bd53d99bd7c5]
 nixos/common-apps/nginx/oauth2-proxy.nix # csrf cookie 对齐说明 + cookie 域清单差异 [diff:3bd727060a2d6a16]
