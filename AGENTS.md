@@ -455,6 +455,48 @@ nix run .#update-flake
 7. **升级后核对解包目录与服务自己计算的源码哈希**：包装器把应用文件解包到缓存目录并与新 store 路径合并，旧版本残留的文件会让应用算出的源码哈希与其自带构建元数据不一致，进而误判需要重新编译。解包代码要镜像（删除源中已不存在的文件）而非只做合并，否则每次升级都会重演。
 6. **完成后记录通用经验**：只在本文件补充可复用的开发与验证流程，不记录具体应用的配置细节、密钥、部署 revision 或临时产物路径。提交、推送和部署分别遵守用户的授权范围。
 
+### 跟随上游（exam）
+
+exam 是上游，默认跟随，紧随其更新。偏离只能是环境事实（域名、用户名、主机名、端口、网络、证书），且必须登记 `tools/exam-check-allowlist`；实现、结构、行为上的差异一律跟随，不登记。
+
+#### 判定表
+
+| 上游变更 | 默认动作 |
+| ---- | ---- |
+| 共享路径新增文件 | 跟随新增 |
+| `hosts/` 下的新增、删除、改名 | 只告知，由用户裁 |
+| 共享文件删除 | 跟随删除；仍被引用（在用）时停下告知，由用户裁 |
+| 服务在主机上的导入 / 取消导入 | 只告知，由用户逐条裁定 |
+| 纯环境值 | 跟随并登记 allowlist |
+| 实现、结构、行为 | 必须跟随，禁止登记偏离 |
+
+#### 每轮固定步骤
+
+1. **取数**：`git fetch exam`；`tools/exam-check log` 列出自基线的全部提交与文件级变更，逐条登记到本轮工作单，不按文件粒度跳读。下文 `<base>` 指 `tools/exam-check-baseline` 里的 baseline。
+2. **分类**：共享路径（`tools/exam-check --print-paths`）的 A/M/D/R 进入对齐清单；`hosts/` 用 `git diff --name-status <base>..exam/master -- hosts/` 单独列出，新增、删除、改名只告知；`.github/`、`dns/` 等非共享路径人工比对。
+3. **结构先行**：`tools/exam-check structure` 核对 A/D/R。删除项先做引用检索（`git grep -n '<文件或模块名>'`），被引用或对应服务在用就停下告知，不自行删。
+4. **内容对齐**：按文件 checkout 上游内容，再 `tools/exam-check normalize <path>` 套用认可替换；每完成一个文件用 `tools/exam-check -v` 核对 allowlist 里该文件登记的偏移是否仍在，偏移被覆盖就重新套用 fork 值，不删条目。
+5. **输入与生成物**：flake.lock 以 exam 的锁为底，只保留 fork 私有输入；nvfetcher 生成物随各仓节奏，不进对齐审计。
+6. **服务导入变化告知**：按主机提取导入与开关变化，列成「上游新增导入」「上游取消导入」两栏，附上游提交，交用户逐条裁定：
+
+   ```bash
+   git diff -U3 <base>..exam/master -- hosts/ \
+     | grep -E '^[+-][^+-]' \
+     | grep -vE '^[+-][[:space:]]*#|^[+-][[:space:]]*$' \
+     | grep -E '(^|[^A-Za-z])imports[[:space:]]*=|\.nix[[:space:]]*$|\.enable[[:space:]]*=[[:space:]]*(true|false)'
+   ```
+
+   `tools/exam-check structure` 报出的 `nixos/*-apps/`、`nixos/*-components/` 新增或删除目录同样按服务导入变化告知。
+7. **验证**：`tools/exam-check` 必须 exit 0（`--pending-ok` 仅同步中临时放行，收尾必须清零）；受影响主机跑 `NIX_CONFIG='max-jobs = 0' nix eval --raw .#nixosConfigurations.<host>.config.system.build.toplevel.drvPath`，不在本机构建。
+8. **收尾**：`tools/exam-check freeze` 重算指纹；`tools/exam-check-baseline` 的 baseline 与历史表加一行（日期、上游 rev、内容摘要、fork 处置、验证结果）；按目的分提交，提交前重跑 `tools/exam-check`。
+
+#### 防机械改回
+
+- allowlist 的 diff 指纹是偏移的锁：checkout、merge、`tools/post-merge-env <merge 前 commit>` 之后都要重跑 `tools/exam-check`；指纹不符即视为偏移被还原，重新套用 fork 值。
+- 用户裁定「不跟随」的项登记为 `skip:`（或对应 allowlist 条目），后续对齐不得改回上游值；只有上游独立修好同一问题时才删条目，删除需在变更说明里写明依据。
+- `tools/setup-merge-driver` 每个 clone 接线一次；merge 驱动只解决「上游值 vs 环境值」的冲突，不替代对齐审计。
+- 结构对齐（A/D/R）与服务导入变化未决时，不 bump baseline、不进入下一轮；未决项必须留在工作单里。
+
 ### 添加新主机
 
 1. 在 `hosts/` 目录下创建新目录
