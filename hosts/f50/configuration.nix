@@ -38,6 +38,13 @@
     )
   );
 
+  # colmena deploys by pushing the closure over ssh-ng://, which is the store
+  # daemon on the target; the board's own configuration turns it off because a
+  # device never builds anything by itself. Without it every deploy ends in
+  # "cannot connect to socket at /nix/var/nix/daemon-socket/socket".
+  systemd.services.nix-daemon.enable = lib.mkForce true;
+  systemd.sockets.nix-daemon.enable = lib.mkForce true;
+
   # colmena builds on the target whenever the deploying machine's system differs,
   # and this is a phone SoC: an aarch64 closure compiled on it takes ten minutes
   # where the fleet's aarch64 builder needs one. Build here (the configured remote
