@@ -267,6 +267,25 @@
         "type": "github"
       }
     },
+    "f50-mu300": {
+      "inputs": {
+        "mu300-kernel": "mu300-kernel",
+        "mu300-linux": "mu300-linux",
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797331783,
+        "narHash": "sha256-N5uadXBiA5HvPAKNqpmDWqmgGLuE1V6EZfoyH7hQgf8=",
+        "path": "/home/zhyi/worktrees/mu300-nixos",
+        "type": "path"
+      },
+      "original": {
+        "path": "/home/zhyi/worktrees/mu300-nixos",
+        "type": "path"
+      }
+    },
     "firefox-gnome-theme": {
       "flake": false,
       "locked": {
@@ -630,6 +649,36 @@
       "original": {
         "owner": "xddxdd",
         "repo": "mcp-libvirt-vm-use",
+        "type": "github"
+      }
+    },
+    "mu300-kernel": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796803518,
+        "narHash": "sha256-K2u1ll2ky7zBVM702Q2lQq8fi9v7/elM9yorJMG23pQ=",
+        "type": "tarball",
+        "url": "https://github.com/dikeckaan/mu300-linux/releases/download/v2026.12.09.1/mu300-kernel-7.3.tar.gz"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://github.com/dikeckaan/mu300-linux/releases/download/v2026.12.09.1/mu300-kernel-7.3.tar.gz"
+      }
+    },
+    "mu300-linux": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796803129,
+        "narHash": "sha256-ZuAI8BMENIgr+z0tEVI8fPN+UZox8SJupcwjJ0Qjy7s=",
+        "owner": "dikeckaan",
+        "repo": "mu300-linux",
+        "rev": "8fb6350518c6b49b983f6bff511704a2bc166488",
+        "type": "github"
+      },
+      "original": {
+        "owner": "dikeckaan",
+        "ref": "v2026.12.09.1",
+        "repo": "mu300-linux",
         "type": "github"
       }
     },
@@ -1284,6 +1333,7 @@
         "colmena": "colmena",
         "country-ip-blocks": "country-ip-blocks",
         "crychic": "crychic",
+        "f50-mu300": "f50-mu300",
         "flake-compat": "flake-compat",
         "flake-parts": "flake-parts",
         "flake-utils": "flake-utils",
@@ -1711,11 +1761,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796125026,
-        "narHash": "sha256-80pl1i2CtHARa7ujIjLp/Ey1llGszqnrN8nIg3iOVJk=",
+        "lastModified": 1797333977,
+        "narHash": "sha256-Br2yfEYUgAjYdKn8YZikzxpFt3oYQZi2flDRU+em79k=",
         "ref": "main",
-        "rev": "2a8b8c72ff5dcc291973b6b19b5033f7e003e96a",
-        "revCount": 147,
+        "rev": "e70a7c86cd16e6349a951c91fc71dab83cf2745b",
+        "revCount": 148,
         "type": "git",
         "url": "https://github.com/zhyiheihei/venus-mainline"
       },

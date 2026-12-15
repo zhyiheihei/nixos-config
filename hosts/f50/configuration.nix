@@ -1,0 +1,74 @@
+# ZTE F50 / MU300 (Unisoc UMS9620), a 5G pocket router.
+#
+# The board support lives in its own repository (the `f50-mu300` input): the
+# kernel, /opt/mu300, the units and the rootfs builder. It also has a fleet
+# adapter (nixosModules.fleet) that keeps the board's ext4 switch-root layout
+# instead of the fleet's tmpfs root, and satisfies the fleet's service
+# hardening assertions per service.
+{
+  inputs,
+  lib,
+  ...
+}:
+
+{
+  # In the WG mesh like every other server. The peer's own endpoint stays null
+  # (carrier NAT, no public address), so this node dials out to the others; the
+  # private key comes from sops (per-host/wg-priv/f50.yaml), the public key is in
+  # the secrets repository's wg-pubkey.nix.
+  lantian.wg-mesh.enable = true;
+  # The radio is on: this is the box the phone connects to. The AP bring-up has
+  # to survive the SC2355's power-up, which the board module handles by settling
+  # the country before hostapd touches the radio (mu300-hotspot's ExecStartPre);
+  # if the chip drops the regdomain write the unit fails instead of re-initing
+  # the firmware, and the AP retries later.
+  lantian.mu300.router.wifi = lib.mkForce true;
+  lantian.disable-watchdog.enable = false;
+  systemd.settings.Manager.RuntimeWatchdogSec = lib.mkForce "45s";
+  # no interactive logins to keep, so manage the account files statically
+  services.nginx.enable = lib.mkForce false;
+  environment.etc."nginx/nginx.conf".enable = lib.mkForce false;
+  lantian.netns.coredns-authoritative.enable = lib.mkForce false;
+  lantian.netns.powerdns-recursor.enable = lib.mkForce false;
+
+  # podman, for the containers this server runs. Only images built natively can
+  # have it: crun links criu, whose cross build does not work.
+  lantian.mu300.containers = true;
+
+  # The authoritative DNS (knot) binds /nix/sync-servers/ltnet-zones, which only
+  # exists in the fleet's tmpfs root with a persistent /nix; on the board's ext4
+  # root the unit dies in mount namespacing (status 226/NAMESPACE). This host
+  # serves no zones - the coredns instance that would consume them is off above.
+  # The knot exporter goes with it: its unit is defined by the coredns module and
+  # the fleet policy wants a Restart on it, which only the module's own enable
+  # gives it.
+  services.knot.enable = lib.mkForce false;
+
+  # The fleet WAN patterns omit the modem and its LAN policy rejects DHCP and
+  # forwarding to sipa_eth0. DNS redirection to fleet DNS is not for this router.
+  lantian.firewall.zones = {
+    MU300_LAN = {
+      priority = 10;
+      interfaces = [ "br-lan" ];
+      interfaceWildcard = false;
+      inputPolicy = "accept";
+      forwardTo = [ "MU300_CELLULAR" ];
+    };
+    MU300_CELLULAR = {
+      interfaces = [ "sipa_eth" ];
+    };
+  };
+  lantian.firewall.presets.dns-redirect.enable = lib.mkForce false;
+
+  # sops works: sops.age.sshKeyPaths points at /nix/persistent/etc/ssh, which is
+  # the host key mu300-identity keeps across deploys, and its age recipient
+  # (age1k0z8zyt…) is in the secrets repository's .sops.yaml.
+
+  imports = [
+    ../../nixos/server.nix
+
+    inputs.f50-mu300.nixosModules.default
+    inputs.f50-mu300.nixosModules.fleet
+    "${inputs.f50-mu300}/hosts/f50/configuration.nix"
+  ];
+}

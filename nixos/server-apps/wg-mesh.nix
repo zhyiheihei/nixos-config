@@ -46,122 +46,134 @@ let
     LT.port.WGMesh.Start + (if oa < ob then oa * meshHostCount + ob else ob * meshHostCount + oa);
 in
 {
-  boot.availableKernelModules = [ "wireguard" ];
-
-  sops.secrets.wg-priv = {
-    sopsFile = LT.secret "per-host/wg-priv/${config.networking.hostName}.yaml";
-    group = "systemd-network";
-    mode = "0660";
-    reloadUnits = [ "systemd-networkd.service" ];
+  options.lantian.wg-mesh.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = true;
+    description = ''
+      Join the WireGuard server mesh. A host that has no stable public
+      endpoint and no per-host key in the secrets repository (a pocket router
+      on a cellular link) turns this off.
+    '';
   };
 
-  systemd.network.netdevs = lib.mapAttrs' (
-    n: v:
-    let
-      wgEndpoint = wgEndpointFor n v;
-    in
-    lib.nameValuePair "wgmesh${builtins.toString v.index}" {
-      netdevConfig = {
-        Name = "wgmesh${builtins.toString v.index}";
-        Kind = "wireguard";
-      };
-      wireguardConfig = {
-        PrivateKeyFile = config.sops.secrets.wg-priv.path;
-        ListenPort = wgPortForPair config.networking.hostName n;
-      };
-      wireguardPeers = [
-        (
+  config = lib.mkIf config.lantian.wg-mesh.enable {
+    boot.availableKernelModules = [ "wireguard" ];
+
+    sops.secrets.wg-priv = {
+      sopsFile = LT.secret "per-host/wg-priv/${config.networking.hostName}.yaml";
+      group = "systemd-network";
+      mode = "0660";
+      reloadUnits = [ "systemd-networkd.service" ];
+    };
+
+    systemd.network.netdevs = lib.mapAttrs' (
+      n: v:
+      let
+        wgEndpoint = wgEndpointFor n v;
+      in
+      lib.nameValuePair "wgmesh${builtins.toString v.index}" {
+        netdevConfig = {
+          Name = "wgmesh${builtins.toString v.index}";
+          Kind = "wireguard";
+        };
+        wireguardConfig = {
+          PrivateKeyFile = config.sops.secrets.wg-priv.path;
+          ListenPort = wgPortForPair config.networking.hostName n;
+        };
+        wireguardPeers = [
+          (
+            {
+              AllowedIPs = [
+                "0.0.0.0/0"
+                "::/0"
+              ];
+              PublicKey = wg-pubkey."${n}";
+              PersistentKeepalive = 15;
+            }
+            // lib.optionalAttrs (wgEndpoint != null) {
+              Endpoint = mkEndpoint wgEndpoint (wgPortForPair config.networking.hostName n);
+            }
+          )
+        ];
+      }
+    ) targetHosts;
+
+    systemd.network.networks = lib.mapAttrs' (
+      n: v:
+      lib.nameValuePair "wgmesh${builtins.toString v.index}" {
+        matchConfig = {
+          Name = "wgmesh${builtins.toString v.index}";
+          Kind = "wireguard";
+        };
+
+        address = [
+          "fe80::${builtins.toString LT.this.index}/64"
+        ]
+        ++ lib.optionals (LT.this.ltnet.IPv4 != null) [ (LT.this.ltnet.IPv4 + "/32") ]
+        ++ lib.optionals (LT.this.ltnet.IPv6 != null) [ (LT.this.ltnet.IPv6 + "/128") ];
+
+        linkConfig.MTUBytes = 1400;
+        networkConfig = {
+          LinkLocalAddressing = "no";
+        };
+        routes = [
           {
-            AllowedIPs = [
-              "0.0.0.0/0"
-              "::/0"
-            ];
-            PublicKey = wg-pubkey."${n}";
-            PersistentKeepalive = 15;
+            Destination = "0.0.0.0/0";
+            Table = 10000 + v.index;
           }
-          // lib.optionalAttrs (wgEndpoint != null) {
-            Endpoint = mkEndpoint wgEndpoint (wgPortForPair config.networking.hostName n);
+          {
+            Destination = "::/0";
+            Table = 10000 + v.index;
           }
-        )
+        ]
+        ++ builtins.map (r: { Destination = r; }) v._routes
+        ++ lib.optionals (n == LT.defaultGatewayHostName && !config.services.bird.enable) (
+          # If BIRD is enabled then BGP handle these routes
+          builtins.map (r: { Destination = r; }) (
+            LT.defaultGatewayHostIPv4Routes ++ LT.defaultGatewayHostIPv6Routes
+          )
+        );
+      }
+    ) targetHosts;
+
+    services.prometheus.exporters.wireguard = {
+      enable = true;
+      listenAddress = LT.this.ltnet.IPv4;
+      port = LT.port.Prometheus.WireGuardExporter;
+      latestHandshakeDelay = true;
+    };
+
+    systemd.services."prometheus-wireguard-exporter".serviceConfig = {
+      RestartSec = "5s";
+      # wg show runs over a netlink socket and needs NET_ADMIN to read dumps
+      AmbientCapabilities = [ "CAP_NET_ADMIN" ];
+      CapabilityBoundingSet = [ "CAP_NET_ADMIN" ];
+      RestrictAddressFamilies = [
+        "AF_UNIX"
+        "AF_INET"
+        "AF_INET6"
+        "AF_NETLINK"
       ];
-    }
-  ) targetHosts;
+    };
 
-  systemd.network.networks = lib.mapAttrs' (
-    n: v:
-    lib.nameValuePair "wgmesh${builtins.toString v.index}" {
-      matchConfig = {
-        Name = "wgmesh${builtins.toString v.index}";
-        Kind = "wireguard";
-      };
+    # WireGuard mesh tunnels terminate on this host's public IP at a
+    # per-pair port derived from the two host indices, so open exactly the
+    # ports this host binds.
+    lantian.firewall.zones = {
+      LTNET.tcpPorts."${LT.portStr.Prometheus.WireGuardExporter}".type = "local";
+      WAN.udpPorts =
+        lib.genAttrs
+          (map (n: builtins.toString (wgPortForPair config.networking.hostName n)) (
+            builtins.attrNames targetHosts
+          ))
+          (_: {
+            type = "local";
+          });
+    };
 
-      address = [
-        "fe80::${builtins.toString LT.this.index}/64"
-      ]
-      ++ lib.optionals (LT.this.ltnet.IPv4 != null) [ (LT.this.ltnet.IPv4 + "/32") ]
-      ++ lib.optionals (LT.this.ltnet.IPv6 != null) [ (LT.this.ltnet.IPv6 + "/128") ];
-
-      linkConfig.MTUBytes = 1400;
-      networkConfig = {
-        LinkLocalAddressing = "no";
-      };
-      routes = [
-        {
-          Destination = "0.0.0.0/0";
-          Table = 10000 + v.index;
-        }
-        {
-          Destination = "::/0";
-          Table = 10000 + v.index;
-        }
-      ]
-      ++ builtins.map (r: { Destination = r; }) v._routes
-      ++ lib.optionals (n == LT.defaultGatewayHostName && !config.services.bird.enable) (
-        # If BIRD is enabled then BGP handle these routes
-        builtins.map (r: { Destination = r; }) (
-          LT.defaultGatewayHostIPv4Routes ++ LT.defaultGatewayHostIPv6Routes
-        )
-      );
-    }
-  ) targetHosts;
-
-  services.prometheus.exporters.wireguard = {
-    enable = true;
-    listenAddress = LT.this.ltnet.IPv4;
-    port = LT.port.Prometheus.WireGuardExporter;
-    latestHandshakeDelay = true;
-  };
-
-  systemd.services."prometheus-wireguard-exporter".serviceConfig = {
-    RestartSec = "5s";
-    # wg show runs over a netlink socket and needs NET_ADMIN to read dumps
-    AmbientCapabilities = [ "CAP_NET_ADMIN" ];
-    CapabilityBoundingSet = [ "CAP_NET_ADMIN" ];
-    RestrictAddressFamilies = [
-      "AF_UNIX"
-      "AF_INET"
-      "AF_INET6"
-      "AF_NETLINK"
-    ];
-  };
-
-  # WireGuard mesh tunnels terminate on this host's public IP at a
-  # per-pair port derived from the two host indices, so open exactly the
-  # ports this host binds.
-  lantian.firewall.zones = {
-    LTNET.tcpPorts."${LT.portStr.Prometheus.WireGuardExporter}".type = "local";
-    WAN.udpPorts =
-      lib.genAttrs
-        (map (n: builtins.toString (wgPortForPair config.networking.hostName n)) (
-          builtins.attrNames targetHosts
-        ))
-        (_: {
-          type = "local";
-        });
-  };
-
-  lantian.harden.prometheus-wireguard-exporter = {
-    enable = true;
-    enableTripwire = true;
+    lantian.harden.prometheus-wireguard-exporter = {
+      enable = true;
+      enableTripwire = true;
+    };
   };
 }
