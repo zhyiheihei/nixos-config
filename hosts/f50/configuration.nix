@@ -8,6 +8,8 @@
 {
   inputs,
   lib,
+  pkgs,
+  LT,
   ...
 }:
 
@@ -23,6 +25,25 @@
   # if the chip drops the regdomain write the unit fails instead of re-initing
   # the firmware, and the AP retries later.
   lantian.mu300.router.wifi = lib.mkForce true;
+  # ZeroTier picks its transport interfaces from the fleet's known WAN/LAN name
+  # prefixes; this board's uplink is the modem's sipa_eth*, which matches none of
+  # them, so the daemon bound only to br-lan and stayed OFFLINE forever. The
+  # router host adds "ppp" for its PPPoE uplink the same way.
+  services.zerotierone.localConf.settings.interfacePrefixBlacklist = lib.mkForce (
+    pkgs.callPackage ../../nixos/minimal-components/zerotier/whitelist_to_blacklist.nix { } (
+      (builtins.filter (v: v != "ns") (
+        LT.constants.interfacePrefixes.WAN ++ LT.constants.interfacePrefixes.LAN
+      ))
+      ++ [ "sipa_eth" ]
+    )
+  );
+
+  # colmena builds on the target whenever the deploying machine's system differs,
+  # and this is a phone SoC: an aarch64 closure compiled on it takes ten minutes
+  # where the fleet's aarch64 builder needs one. Build here (the configured remote
+  # builders cover aarch64) and copy the result over the USB link.
+  deployment.buildOnTarget = false;
+
   lantian.disable-watchdog.enable = false;
   systemd.settings.Manager.RuntimeWatchdogSec = lib.mkForce "45s";
   # no interactive logins to keep, so manage the account files statically
@@ -53,6 +74,21 @@
       interfaceWildcard = false;
       inputPolicy = "accept";
       forwardTo = [ "MU300_CELLULAR" ];
+      # What the router itself serves on that LAN; port-audit compares every
+      # wildcard listener against the zones' local ports, and the cellular zone
+      # keeps them off the uplink. dnsmasq answers DNS and DHCP, the resolver
+      # also takes mDNS and LLMNR, cockpit listens on 9090.
+      udpPorts = {
+        "53".type = "local";
+        "67".type = "local";
+        "5353".type = "local";
+        "5355".type = "local";
+      };
+      tcpPorts = {
+        "53".type = "local";
+        "5355".type = "local";
+        "9090".type = "local";
+      };
     };
     MU300_CELLULAR = {
       interfaces = [ "sipa_eth" ];
