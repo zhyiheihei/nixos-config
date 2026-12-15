@@ -1,10 +1,10 @@
 # ZTE F50 / MU300 (Unisoc UMS9620), a 5G pocket router.
 #
 # The board support lives in its own repository (the `f50-mu300` input): the
-# kernel, /opt/mu300, the units and the rootfs builder. It also has a fleet
-# adapter (nixosModules.fleet) that keeps the board's ext4 switch-root layout
-# instead of the fleet's tmpfs root, and satisfies the fleet's service
-# hardening assertions per service.
+# kernel, /opt/mu300, the units and the rootfs builder. Its fleet adapter
+# (nixosModules.fleet) turns that into the fleet's layout - tmpfs root, btrfs /nix
+# mounted by the board's initramfs - and satisfies the hardening assertions the
+# fleet policy makes per service.
 {
   inputs,
   lib,
@@ -53,24 +53,28 @@
 
   lantian.disable-watchdog.enable = false;
   systemd.settings.Manager.RuntimeWatchdogSec = lib.mkForce "45s";
-  # no interactive logins to keep, so manage the account files statically
+  # No vhosts on a pocket router, and no netns instances either: the DNS roles the
+  # fleet gives its servers (authoritative knot, recursor in its own namespace)
+  # belong to hosts with a stable address and a zone to serve. Their units are
+  # still defined by the server profile, so switch them off explicitly - an
+  # installed unit that cannot start fails every activation.
   services.nginx.enable = lib.mkForce false;
   environment.etc."nginx/nginx.conf".enable = lib.mkForce false;
   lantian.netns.coredns-authoritative.enable = lib.mkForce false;
   lantian.netns.powerdns-recursor.enable = lib.mkForce false;
+  services.pdns-recursor.enable = lib.mkForce false;
 
   # podman, for the containers this server runs. Only images built natively can
   # have it: crun links criu, whose cross build does not work.
   lantian.mu300.containers = true;
 
-  # The authoritative DNS (knot) binds /nix/sync-servers/ltnet-zones, which only
-  # exists in the fleet's tmpfs root with a persistent /nix; on the board's ext4
-  # root the unit dies in mount namespacing (status 226/NAMESPACE). This host
-  # serves no zones - the coredns instance that would consume them is off above.
-  # The knot exporter goes with it: its unit is defined by the coredns module and
-  # the fleet policy wants a Restart on it, which only the module's own enable
-  # gives it.
+  # knot and its exporter go with the coredns instance: this host serves no
+  # zones, and both units are defined by the server profile regardless.
   services.knot.enable = lib.mkForce false;
+  services.prometheus.exporters.knot.enable = lib.mkForce false;
+  # The exporter's unit is defined by the coredns module whether or not the
+  # exporter is on; the fleet's restart policy only looks at enabled units.
+  systemd.services."prometheus-knot-exporter".enable = lib.mkForce false;
 
   # The fleet WAN patterns omit the modem and its LAN policy rejects DHCP and
   # forwarding to sipa_eth0. DNS redirection to fleet DNS is not for this router.
