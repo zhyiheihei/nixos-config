@@ -7,9 +7,11 @@ rec {
     DNS = 53; # CoreDNS public serving port
     DNSLocal = 54; # CoreDNS local-only service port
     DHCP.Client = 68;
+    TFTP = 69;
     Gopher = 70;
     Rpcbind = 111;
     HTTP = 80;
+    NTP = 123;
     Smb.NameService = 137; # NetBIOS Name Service (UDP)
     Smb.Datagram = 138; # NetBIOS Datagram Service (UDP)
     Smb.Session = 139; # NetBIOS Session Service (TCP)
@@ -120,6 +122,7 @@ rec {
     FlapAlerted.BGP = 13179;
     FlareSolverr = 13191;
     OpenVPN.GameAccel = 13194;
+    MQVPN = 13195;
     StayRTR.RPKI = 13230;
     StayRTR.FlapAlerted = 13231;
     StayRTR.Flap42 = 13232;
@@ -184,6 +187,7 @@ rec {
     Actual = 13882;
     DLX = 13888;
     GiteaActions.Cache = 13890;
+    GiteaActions.Metrics = 13891;
     ElasticSearch = 13892;
     PiWeb = 13893;
     DN42Peerfinder = 13900;

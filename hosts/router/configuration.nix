@@ -277,6 +277,8 @@ in
     ./firewall.nix
     ./hardware-configuration.nix
     ./networking.nix
+    ./ntp.nix
+    ./tftp.nix
 
     ../../nixos/common-apps/coredns.nix
     ../../nixos/common-apps/nginx/nginx.nix

@@ -81,6 +81,7 @@ NORMALIZE = [
     ("lantian = {", "zhyi = {"),
     ("@lantian:", "@zhyi:"),
     ("users.users.lantian", "users.users.zhyi"),
+    ("home-manager.users.lantian", "home-manager.users.zhyi"),
     ("profiles.lantian", "profiles.zhyi"),
     ("force-user=lantian", "force-user=zhyi"),
     ("force-group=lantian", "force-group=zhyi"),

@@ -175,10 +175,7 @@ in
     default = { };
   };
 
-  # A host with no dn42 tunnels (a pocket router behind carrier NAT) has no
-  # per-host wg-priv in the secrets repository and no public endpoint to
-  # terminate them on; without this the module still demanded that secret.
-  config = lib.mkIf (config.services.dn42 != { }) {
+  config = {
     # DN42/NeoNetwork tunnels terminate on this host's public IP; every
     # WireGuard/OpenVPN tunnel binds its own UDP localPort (services.dn42
     # tunnel.localPort), so open exactly those ports instead of the whole

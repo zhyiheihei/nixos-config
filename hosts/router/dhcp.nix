@@ -38,11 +38,53 @@ in
       renew-timer = 3600 * 3;
       valid-lifetime = 3600 * 12;
 
+      # netboot.xyz ships one image per firmware architecture, selected by the
+      # client architecture in option 93. Each class sets both the BOOTP file
+      # field and option 67 because firmware differs in which one it reads; the
+      # TFTP server address is per subnet through next-server. Architectures
+      # without a netboot.xyz image (32-bit x86 UEFI, ARM32) get no boot file.
+      client-classes = [
+        {
+          name = "pxe-bios";
+          test = "option[93].hex == 0x0000";
+          boot-file-name = "netboot.xyz.kpxe";
+          option-data = [
+            {
+              name = "boot-file-name";
+              data = "netboot.xyz.kpxe";
+            }
+          ];
+        }
+        {
+          name = "pxe-uefi-x86";
+          test = "option[93].hex == 0x0006 or option[93].hex == 0x0007 or option[93].hex == 0x0009";
+          boot-file-name = "netboot.xyz.efi";
+          option-data = [
+            {
+              name = "boot-file-name";
+              data = "netboot.xyz.efi";
+            }
+          ];
+        }
+        {
+          name = "pxe-uefi-arm64";
+          test = "option[93].hex == 0x000b";
+          boot-file-name = "netboot.xyz-arm64.efi";
+          option-data = [
+            {
+              name = "boot-file-name";
+              data = "netboot.xyz-arm64.efi";
+            }
+          ];
+        }
+      ];
+
       subnet4 = [
         {
           id = 1;
           subnet = "192.168.0.0/24";
           interface = "br-lan";
+          next-server = "192.168.0.1";
           pools = [ { pool = "192.168.0.100 - 192.168.0.249"; } ];
           reservations = reservations.home;
           option-data = [
@@ -52,6 +94,10 @@ in
             }
             {
               name = "domain-name-servers";
+              data = "192.168.0.1";
+            }
+            {
+              name = "ntp-servers";
               data = "192.168.0.1";
             }
           ];
@@ -100,6 +146,16 @@ in
       renew-timer = 3600 * 3;
       valid-lifetime = 3600 * 12;
 
+      # UEFI firmware reports its architecture in option 61 (RFC 5970). Subnet
+      # option data outranks class option data, so the per-subnet bootfile-url
+      # entries are class-tagged below instead of declaring the value here.
+      client-classes = [
+        {
+          name = "pxe-uefi-arm64";
+          test = "option[61].hex == 0x000b";
+        }
+      ];
+
       subnet6 = [
         {
           id = 1;
@@ -110,6 +166,21 @@ in
             {
               name = "dns-servers";
               data = "fc00:192:168::1";
+            }
+            {
+              name = "sntp-servers";
+              data = "fc00:192:168::1";
+            }
+            {
+              name = "bootfile-url";
+              data = "tftp://[fc00:192:168::1]/netboot.xyz-arm64.efi";
+              always-send = true;
+              client-classes = [ "pxe-uefi-arm64" ];
+            }
+            {
+              name = "bootfile-url";
+              data = "tftp://[fc00:192:168::1]/netboot.xyz.efi";
+              always-send = true;
             }
           ];
         }

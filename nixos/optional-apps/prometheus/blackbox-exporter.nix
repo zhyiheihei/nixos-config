@@ -41,6 +41,19 @@ let
     # "https://tachidesk.zhyi.xin"
   ];
 
+  axisnowHttpTargets = [
+    "https://3amcloud.axisnow.zhyi.xin"
+    "https://anti-ddos.axisnow.zhyi.xin"
+    "https://axisnow.axisnow.zhyi.xin"
+    "https://cloudbays.axisnow.zhyi.xin"
+    "https://cloudleadinno.axisnow.zhyi.xin"
+    "https://deepedge.axisnow.zhyi.xin"
+    "https://dreamcloud.axisnow.zhyi.xin"
+    "https://moack.axisnow.zhyi.xin"
+    "https://starvm.axisnow.zhyi.xin"
+    "https://xnet.axisnow.zhyi.xin"
+  ];
+
   monitoredHosts = lib.filterAttrs (
     n: v: v.hasTag LT.tags.server && v.hasTag LT.tags.public-facing
   ) LT.hosts;
@@ -163,6 +176,14 @@ in
       metrics_path = "/probe";
       params.module = [ "https_2xx" ];
       static_configs = [ { targets = httpMonitorTargets ++ httpPublicFacingHosts; } ];
+      relabel_configs = relabelConfigs;
+    }
+    {
+      job_name = "axisnow_https_2xx";
+      scrape_interval = "1h";
+      metrics_path = "/probe";
+      params.module = [ "https_2xx" ];
+      static_configs = [ { targets = axisnowHttpTargets; } ];
       relabel_configs = relabelConfigs;
     }
     {
