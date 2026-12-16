@@ -78,11 +78,12 @@
       forwardTo = [ "MU300_CELLULAR" ];
       # What the router itself serves on that LAN; port-audit compares every
       # wildcard listener against the zones' local ports, and the cellular zone
-      # keeps them off the uplink. dnsmasq answers DNS and DHCP, the resolver
-      # also takes mDNS and LLMNR, cockpit listens on 9090.
+      # keeps them off the uplink. dnsmasq answers DNS and DHCP/DHCPv6, the
+      # resolver also takes mDNS and LLMNR, cockpit listens on 9090.
       udpPorts = {
         "${LT.portStr.DNS}".type = "local";
         "67".type = "local";
+        "547".type = "local";
         "${LT.portStr.mDNS}".type = "local";
         "5355".type = "local";
       };
