@@ -52,29 +52,20 @@
   deployment.buildOnTarget = false;
 
   lantian.disable-watchdog.enable = false;
-  systemd.settings.Manager.RuntimeWatchdogSec = lib.mkForce "45s";
-  # No vhosts on a pocket router, and no netns instances either: the DNS roles the
-  # fleet gives its servers (authoritative knot, recursor in its own namespace)
-  # belong to hosts with a stable address and a zone to serve. Their units are
-  # still defined by the server profile, so switch them off explicitly - an
-  # installed unit that cannot start fails every activation.
+  # No vhosts on a pocket router. The DNS roles (authoritative coredns, recursor
+  # in its own namespace, knot and its exporter) are skipped by the low-ram tag
+  # in host.nix, the same way taishanpi does it.
   services.nginx.enable = lib.mkForce false;
   environment.etc."nginx/nginx.conf".enable = lib.mkForce false;
-  lantian.netns.coredns-authoritative.enable = lib.mkForce false;
-  lantian.netns.powerdns-recursor.enable = lib.mkForce false;
-  services.pdns-recursor.enable = lib.mkForce false;
 
-  # podman, for the containers this server runs. Only images built natively can
-  # have it: crun links criu, whose cross build does not work.
+  # The fleet's podman setup (nftables firewall driver, autoPrune, registry
+  # mirrors, docker socket) rather than turning the board option on alone.
+  lantian.enablePodman = true;
   lantian.mu300.containers = true;
 
-  # knot and its exporter go with the coredns instance: this host serves no
-  # zones, and both units are defined by the server profile regardless.
-  services.knot.enable = lib.mkForce false;
-  services.prometheus.exporters.knot.enable = lib.mkForce false;
-  # The exporter's unit is defined by the coredns module whether or not the
-  # exporter is on; the fleet's restart policy only looks at enabled units.
-  systemd.services."prometheus-knot-exporter".enable = lib.mkForce false;
+  # A 2 GiB eMMC router on a cellular link does not back itself up over sftp to
+  # opi5p every night; the server tag would turn it on by default.
+  lantian.backup.enable = false;
 
   # The fleet WAN patterns omit the modem and its LAN policy rejects DHCP and
   # forwarding to sipa_eth0. DNS redirection to fleet DNS is not for this router.
@@ -90,13 +81,13 @@
       # keeps them off the uplink. dnsmasq answers DNS and DHCP, the resolver
       # also takes mDNS and LLMNR, cockpit listens on 9090.
       udpPorts = {
-        "53".type = "local";
+        "${LT.portStr.DNS}".type = "local";
         "67".type = "local";
-        "5353".type = "local";
+        "${LT.portStr.mDNS}".type = "local";
         "5355".type = "local";
       };
       tcpPorts = {
-        "53".type = "local";
+        "${LT.portStr.DNS}".type = "local";
         "5355".type = "local";
         "9090".type = "local";
       };
@@ -114,7 +105,6 @@
   imports = [
     ../../nixos/server.nix
 
-    inputs.f50-mu300.nixosModules.default
     inputs.f50-mu300.nixosModules.fleet
     "${inputs.f50-mu300}/hosts/f50/configuration.nix"
   ];

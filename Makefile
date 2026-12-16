@@ -60,8 +60,9 @@ _deploy-tag: FORCE
 	for d in hosts/*/; do \
 		h=$$(basename $$d); \
 		if [ "$$tag" = all ] \
-			|| { [ "$$tag" = default ] && ! grep -q 'manualDeploy = true' $$d/host.nix; } \
-			|| sed -n '/^  tags = /,/];/p' $$d/host.nix | grep -qw "$$tag"; then \
+			|| { ! grep -q 'manualDeploy = true' $$d/host.nix \
+				&& { [ "$$tag" = default ] \
+					|| sed -n '/^  tags = /,/];/p' $$d/host.nix | grep -qw "$$tag"; }; }; then \
 			nodes="$$nodes $$h"; \
 		fi; \
 	done; \

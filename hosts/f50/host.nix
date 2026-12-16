@@ -14,6 +14,7 @@
 
   tags = with tags; [
     server
+    low-ram
   ];
   cpuThreads = 8;
   city = geo.cities."CN Ningbo";
@@ -26,6 +27,5 @@
   ssh.ed25519 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIF8oZCtPHl94v6SdA8r7L6E6BenvtVUXUi7ZAq6uqvHj root@f50";
 
   dn42.region = constants.dn42.region.Asia-E;
-  firewalled = true;
   manualDeploy = true;
 }

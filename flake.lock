@@ -261,8 +261,8 @@
         ]
       },
       "locked": {
-        "lastModified": 1797348949,
-        "narHash": "sha256-cWnDZI+NCUDkh1eMtzI6rjxvphOfL9yFDsGT6lBl6No=",
+        "lastModified": 1797390269,
+        "narHash": "sha256-8nxQoIXK7VJfi+ityY3wmxsVEbyrhHuGaRBJiBGMggw=",
         "path": "/home/zhyi/worktrees/mu300-nixos",
         "type": "path"
       },
@@ -543,11 +543,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797345113,
-        "narHash": "sha256-jfjj44BiTn6I96IbK/Mw3IyPp8gEV7Qh5RdQlMv3EHo=",
+        "lastModified": 1797237067,
+        "narHash": "sha256-dmCAOMO3WN0O1I0+2/avADdnbEGOLUbAqL8GPfSUIRY=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "3cc0e32f1d3cd6cfc770c7a340f28064d23dd3ad",
+        "rev": "92ed3c3ffc6ce4331415c5167b7f84068b9a4d46",
         "type": "github"
       },
       "original": {
@@ -1735,11 +1735,11 @@
         "treefmt-nix": "treefmt-nix_3"
       },
       "locked": {
-        "lastModified": 1797346959,
-        "narHash": "sha256-NuEkUKKlacDf8rwzwwRqCNX2ktgO2ifBLxdyU0R7kkI=",
+        "lastModified": 1797182804,
+        "narHash": "sha256-HJ8BeYkOMgR60hkH23QIlOvF1+OgYrBcz0POmqReJkw=",
         "owner": "zhyiheihei",
         "repo": "zhyi-packages",
-        "rev": "7a08c507dd7f4b194a2bf45fb455f4861a4203be",
+        "rev": "229d27dfca66953dd61e3d323f228cd47f31310d",
         "type": "github"
       },
       "original": {
