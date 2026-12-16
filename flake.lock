@@ -261,11 +261,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797393036,
-        "narHash": "sha256-DS+OTCydom0Ba+z/RvxV8gfkIpOut8T/UGVAQUlML4I=",
+        "lastModified": 1797433016,
+        "narHash": "sha256-h0ouopNmxK1IU7l/Ng2mY2Qx7L1sV5XgMuP4hGZmXmc=",
         "owner": "zhyiheihei",
         "repo": "mu300-nixos",
-        "rev": "51b18702bbd5e7e1b3a3c4fe610f08fb06dfd89a",
+        "rev": "54059aaf26db520b3299c0b6ba541d5473269573",
         "type": "github"
       },
       "original": {
