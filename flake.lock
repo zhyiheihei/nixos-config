@@ -261,8 +261,8 @@
         ]
       },
       "locked": {
-        "lastModified": 1797390269,
-        "narHash": "sha256-8nxQoIXK7VJfi+ityY3wmxsVEbyrhHuGaRBJiBGMggw=",
+        "lastModified": 1797390749,
+        "narHash": "sha256-IGiFLX6GB7W/6EmkQC4ZQHWfZ8OSm7vHfctixY5wKEs=",
         "path": "/home/zhyi/worktrees/mu300-nixos",
         "type": "path"
       },
