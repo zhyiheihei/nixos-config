@@ -261,14 +261,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1797391581,
-        "narHash": "sha256-RlEq13taQXhsN3d5bWPJCTpjJFz2Q1uwYBePpvamDys=",
-        "path": "/home/zhyi/worktrees/mu300-nixos",
-        "type": "path"
+        "lastModified": 1797393036,
+        "narHash": "sha256-DS+OTCydom0Ba+z/RvxV8gfkIpOut8T/UGVAQUlML4I=",
+        "owner": "zhyiheihei",
+        "repo": "mu300-nixos",
+        "rev": "51b18702bbd5e7e1b3a3c4fe610f08fb06dfd89a",
+        "type": "github"
       },
       "original": {
-        "path": "/home/zhyi/worktrees/mu300-nixos",
-        "type": "path"
+        "owner": "zhyiheihei",
+        "repo": "mu300-nixos",
+        "type": "github"
       }
     },
     "firefox-gnome-theme": {

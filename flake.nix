@@ -45,10 +45,9 @@
       inputs.systems.follows = "systems";
     };
     # The F50 / MU300 board support (kernels, /opt/mu300, the units and the
-    # rootfs builder). A path input while the board repo has no remote: switch
-    # it to its git URL once it is published.
+    # rootfs builder).
     f50-mu300 = {
-      url = "path:/home/zhyi/worktrees/mu300-nixos";
+      url = "github:zhyiheihei/mu300-nixos";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     flat-flake = {
