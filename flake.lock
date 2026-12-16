@@ -1691,11 +1691,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797393222,
-        "narHash": "sha256-jOs3fNfd12/jrx6lUhKelacczQn4v4tQZX/r3ogvHqc=",
+        "lastModified": 1797394914,
+        "narHash": "sha256-A/A32uYgK91+vwe+vx7wkuZUe8s6tqr/zUnRJNqHi+w=",
         "ref": "main",
-        "rev": "29706ecc178b5b54fccd10146c3791388aeef59d",
-        "revCount": 154,
+        "rev": "910de8ac4853d1c0caf8ab547d730f3ee79c54ee",
+        "revCount": 155,
         "type": "git",
         "url": "https://github.com/zhyiheihei/venus-mainline"
       },
