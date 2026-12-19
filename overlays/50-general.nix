@@ -63,7 +63,6 @@ rec {
     doCheck = false;
     patches = (old.patches or [ ]) ++ [
       ../patches/hydra-protect-private-project.patch
-      ../patches/hydra-oidc-optional-nbf.patch
       ../patches/hydra-oidc-allow-unverified-email.patch
       ../patches/hydra-topbar-queue-links.patch
       ../patches/hydra-evaluation-command-timeout.patch

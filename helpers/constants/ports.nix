@@ -77,6 +77,7 @@ rec {
     WorkBuddy2API = 7863;
     WorkBuddy = 7864;
     Radarr = 7878;
+    BirdLgproxy = 8000;
     ArchiveTeam = 8001;
     Proxmox = 8006;
     NextTodo = 8080;
@@ -98,6 +99,7 @@ rec {
     Prometheus.NUTExporter = 9199;
     Prometheus.CoreDNS = 9253;
     Prometheus.BirdExporter = 9324;
+    VictoriaLogsBackend = 9428;
     Prometheus.KnotExporter = 9433;
     Prometheus.StorageBoxExporter = 9509;
     Prometheus.WireGuardExporter = 9586;
@@ -138,6 +140,7 @@ rec {
     Dex = 13403;
     UniAPI = 13437;
     CLIProxyAPI = 13438;
+    CrowdSec.LAPI = 13439;
     LanCacheDNS = 13453;
     Immich = 13466;
     Radicale = 13532;
@@ -190,6 +193,7 @@ rec {
     GiteaActions.Metrics = 13891;
     ElasticSearch = 13892;
     PiWeb = 13893;
+    MCPProxy = 13894;
     DN42Peerfinder = 13900;
     ADSB.RawInput = 13901;
     ADSB.RawOutput = 13902;

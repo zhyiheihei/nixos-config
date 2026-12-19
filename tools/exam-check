@@ -1005,7 +1005,7 @@ def do_log(argv):
 
 # 同名但内容必然不同的输入：secrets 上游为作者私仓；noctalia 本仓钉在含
 # wp_viewport 修复的 893de526（exam 的 42d39b4 在 fractional scale 1.6 下会打死 shell）。
-FORK_ONLY_LOCK_INPUTS = {"secrets", "noctalia"}
+FORK_ONLY_LOCK_INPUTS = {"secrets"}
 
 
 def lock_report():
