@@ -28,7 +28,7 @@ let
         {
           inherit (v) system;
           hostName = "${n}.zhyi.xin";
-          maxJobs = v.cpuThreads;
+          maxJobs = v.nixBuilder.maxJobs;
           protocol = "ssh-ng";
           speedFactor = v.cpuThreads;
           sshKey = config.sops.secrets.nix-ssh-privkey.path;

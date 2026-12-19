@@ -125,7 +125,7 @@ in
   };
 
   services.hydra-builder.settings = {
-    maxJobs = 3;
+    maxJobs = 2;
     memPsiThreshold = 65.0;
     ioPsiThreshold = 60.0;
     supportedFeatures = [
@@ -274,8 +274,8 @@ in
 
     connect-timeout = lib.mkForce 15;
 
-    max-jobs = 6;
-    cores = 16;
+    max-jobs = 2;
+    cores = 8;
   };
 
   services.openssh.settings.MaxStartups = "64:30:128";

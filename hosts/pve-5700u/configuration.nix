@@ -41,6 +41,12 @@
 
   lantian.backup.enable = true;
 
+  nix.settings = {
+    max-jobs = lib.mkForce 1;
+    cores = lib.mkForce 4;
+    extra-system-features = [ "aarch64-cross" ];
+  };
+
   lantian.backup.paths = lib.mkForce {
     nvme-nixos-home-vm = {
       snapshotFrom = "/nix/persistent/var/lib/vz/virtiofs";

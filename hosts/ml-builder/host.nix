@@ -13,6 +13,7 @@
   ];
 
   cpuThreads = 28;
+  nixBuilder.maxJobs = 2;
 
   hostname = "ml-builder.zhyi.xin";
 

@@ -45,6 +45,14 @@
       default = 0;
     };
 
+    nixBuilder = {
+      maxJobs = lib.mkOption {
+        type = lib.types.ints.positive;
+        default = lib.max 1 config.cpuThreads;
+        description = "Maximum concurrent Nix builds accepted by this host.";
+      };
+    };
+
     vramGB = lib.mkOption {
       type = lib.types.int;
       default = 0;
