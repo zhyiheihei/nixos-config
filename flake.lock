@@ -207,6 +207,49 @@
         "type": "github"
       }
     },
+    "devshell_2": {
+      "inputs": {
+        "nixpkgs": [
+          "zhyi-packages",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1791918082,
+        "narHash": "sha256-oN9JrhRfHa7MUTdUq+11dHn7u0Z4WfEA4mhzBq0/zoQ=",
+        "owner": "numtide",
+        "repo": "devshell",
+        "rev": "9e29c63dde99a2d80c94b3d024c9768c01544558",
+        "type": "github"
+      },
+      "original": {
+        "owner": "numtide",
+        "repo": "devshell",
+        "type": "github"
+      }
+    },
+    "f50-mu300": {
+      "inputs": {
+        "mu300-kernel": "mu300-kernel",
+        "mu300-linux": "mu300-linux",
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797592014,
+        "narHash": "sha256-4L2KgyGyShpKd0HlMW64brOFWTOMsNZpFWBGH0rCkS0=",
+        "owner": "zhyiheihei",
+        "repo": "mu300-nixos",
+        "rev": "6ae247367ec95bd0e2e24f5cf679315eb82feeee",
+        "type": "github"
+      },
+      "original": {
+        "owner": "zhyiheihei",
+        "repo": "mu300-nixos",
+        "type": "github"
+      }
+    },
     "firefox-gnome-theme": {
       "flake": false,
       "locked": {
@@ -239,9 +282,61 @@
         "type": "github"
       }
     },
+    "flake-compat_2": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1767039857,
+        "narHash": "sha256-vNpUSpF5Nuw8xvDLj2KCwwksIbjua2LZCqhV1LNRDns=",
+        "owner": "NixOS",
+        "repo": "flake-compat",
+        "rev": "5edf11c44bc78a0d334f6334cdaf7d60d732daab",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "flake-compat",
+        "type": "github"
+      }
+    },
     "flake-parts": {
       "inputs": {
         "nixpkgs-lib": "nixpkgs-lib"
+      },
+      "locked": {
+        "lastModified": 1796169493,
+        "narHash": "sha256-Ljl9I/IJyDOIfWQtXod8f81JnDgc4HoveQrobekrtX4=",
+        "owner": "hercules-ci",
+        "repo": "flake-parts",
+        "rev": "63bf28d1422cb81de4e64a29cb4c7b92ca5d97fc",
+        "type": "github"
+      },
+      "original": {
+        "owner": "hercules-ci",
+        "repo": "flake-parts",
+        "type": "github"
+      }
+    },
+    "flake-parts_2": {
+      "inputs": {
+        "nixpkgs-lib": "nixpkgs-lib_2"
+      },
+      "locked": {
+        "lastModified": 1796169493,
+        "narHash": "sha256-Ljl9I/IJyDOIfWQtXod8f81JnDgc4HoveQrobekrtX4=",
+        "owner": "hercules-ci",
+        "repo": "flake-parts",
+        "rev": "63bf28d1422cb81de4e64a29cb4c7b92ca5d97fc",
+        "type": "github"
+      },
+      "original": {
+        "owner": "hercules-ci",
+        "repo": "flake-parts",
+        "type": "github"
+      }
+    },
+    "flake-parts_3": {
+      "inputs": {
+        "nixpkgs-lib": "nixpkgs-lib_3"
       },
       "locked": {
         "lastModified": 1796169493,
@@ -483,6 +578,36 @@
         "type": "github"
       }
     },
+    "mu300-kernel": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796803518,
+        "narHash": "sha256-K2u1ll2ky7zBVM702Q2lQq8fi9v7/elM9yorJMG23pQ=",
+        "type": "tarball",
+        "url": "https://github.com/dikeckaan/mu300-linux/releases/download/v2026.12.09.1/mu300-kernel-7.3.tar.gz"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://github.com/dikeckaan/mu300-linux/releases/download/v2026.12.09.1/mu300-kernel-7.3.tar.gz"
+      }
+    },
+    "mu300-linux": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796803129,
+        "narHash": "sha256-ZuAI8BMENIgr+z0tEVI8fPN+UZox8SJupcwjJ0Qjy7s=",
+        "owner": "dikeckaan",
+        "repo": "mu300-linux",
+        "rev": "8fb6350518c6b49b983f6bff511704a2bc166488",
+        "type": "github"
+      },
+      "original": {
+        "owner": "dikeckaan",
+        "ref": "v2026.12.09.1",
+        "repo": "mu300-linux",
+        "type": "github"
+      }
+    },
     "nix-alien": {
       "inputs": {
         "flake-compat": [
@@ -721,6 +846,31 @@
         "type": "github"
       }
     },
+    "nixfmt-rs_2": {
+      "inputs": {
+        "nixpkgs": [
+          "zhyi-packages",
+          "nixpkgs"
+        ],
+        "treefmt-nix": [
+          "zhyi-packages",
+          "treefmt-nix"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797528152,
+        "narHash": "sha256-HWkh8T1KYEvj9qGUzZt7XreVhFKn0hBRNdR8lFqsvb8=",
+        "owner": "Mic92",
+        "repo": "nixfmt-rs",
+        "rev": "88ab5b8852c5fc5d6077d14624e2aead55427cc9",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Mic92",
+        "repo": "nixfmt-rs",
+        "type": "github"
+      }
+    },
     "nixos-hardware": {
       "inputs": {
         "nixpkgs": [
@@ -785,6 +935,36 @@
         "type": "github"
       }
     },
+    "nixpkgs-lib_2": {
+      "locked": {
+        "lastModified": 1795928076,
+        "narHash": "sha256-2/n+aJ69nHqhMh3//zNOzohEu5bI29vtIhtXQ6Cns3M=",
+        "owner": "nix-community",
+        "repo": "nixpkgs.lib",
+        "rev": "052e13f3a0d2defdd6ac5024c21fc127d1da09ee",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "nixpkgs.lib",
+        "type": "github"
+      }
+    },
+    "nixpkgs-lib_3": {
+      "locked": {
+        "lastModified": 1795928076,
+        "narHash": "sha256-2/n+aJ69nHqhMh3//zNOzohEu5bI29vtIhtXQ6Cns3M=",
+        "owner": "nix-community",
+        "repo": "nixpkgs.lib",
+        "rev": "052e13f3a0d2defdd6ac5024c21fc127d1da09ee",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "nixpkgs.lib",
+        "type": "github"
+      }
+    },
     "nixpkgs-multiverse": {
       "locked": {
         "lastModified": 1797530279,
@@ -824,6 +1004,38 @@
       "original": {
         "type": "tarball",
         "url": "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst"
+      }
+    },
+    "nixpkgs_3": {
+      "locked": {
+        "lastModified": 1796087880,
+        "narHash": "sha256-P2MPChVGraSc3Lt8RCUpTwu07reSinLxqmVV/rzq2io=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "c555305170f8bdcc9d420912c04cdf3d6d61d08c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_4": {
+      "locked": {
+        "lastModified": 1789426278,
+        "narHash": "sha256-GnotcvKtbTMnoVx6G4E7ZdUX6487Dky74dqq3pU7iRk=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "efe6f071ede9d21c37462d2d6682d5e670099684",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
       }
     },
     "noctalia": {
@@ -930,6 +1142,28 @@
         "type": "github"
       }
     },
+    "pre-commit-hooks-nix": {
+      "inputs": {
+        "flake-compat": "flake-compat_2",
+        "nixpkgs": [
+          "zhyi-packages",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796777749,
+        "narHash": "sha256-qcyNjaO/v0malsq7dh6Q8xyRVg1Q5GuRKPokD8iQVCM=",
+        "owner": "cachix",
+        "repo": "pre-commit-hooks.nix",
+        "rev": "98ad280009bf252197b1ea9f47830b1792c48659",
+        "type": "github"
+      },
+      "original": {
+        "owner": "cachix",
+        "repo": "pre-commit-hooks.nix",
+        "type": "github"
+      }
+    },
     "preservation": {
       "locked": {
         "lastModified": 1792951530,
@@ -981,6 +1215,7 @@
         "chinese-fonts-overlay": "chinese-fonts-overlay",
         "country-ip-blocks": "country-ip-blocks",
         "crychic": "crychic",
+        "f50-mu300": "f50-mu300",
         "flake-compat": "flake-compat",
         "flake-parts": "flake-parts",
         "flake-utils": "flake-utils",
@@ -1015,12 +1250,11 @@
         "srvos": "srvos",
         "stylix": "stylix",
         "systems": "systems",
+        "taishanpi-nixos": "taishanpi-nixos",
         "treefmt-nix": "treefmt-nix_2",
         "umbriel": "umbriel",
-        "f50-mu300": "fork_f50-mu300",
-        "taishanpi-nixos": "fork_taishanpi-nixos",
-        "venus-mainline": "fork_venus-mainline",
-        "zhyi-packages": "fork_zhyi-packages"
+        "venus-mainline": "venus-mainline",
+        "zhyi-packages": "zhyi-packages"
       }
     },
     "rust-overlay": {
@@ -1184,6 +1418,42 @@
         "type": "github"
       }
     },
+    "systems_2": {
+      "locked": {
+        "lastModified": 1791244623,
+        "narHash": "sha256-uuanbkFk8a313Zfrxdcz8Us/yQtaxNnKJtX8v0ZPpd8=",
+        "owner": "nix-systems",
+        "repo": "default",
+        "rev": "d36eeed142f88b5a636f2e3856a53c61654cf29b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-systems",
+        "repo": "default",
+        "type": "github"
+      }
+    },
+    "taishanpi-nixos": {
+      "inputs": {
+        "flake-parts": "flake-parts_2",
+        "nixpkgs": "nixpkgs_3",
+        "systems": "systems_2",
+        "tspi-kernel-src": "tspi-kernel-src"
+      },
+      "locked": {
+        "lastModified": 1797135690,
+        "narHash": "sha256-V5me8kHbk6CEB0kohyq3akL51E0bjDxMKmmzFGoqTRs=",
+        "owner": "zhyiheihei",
+        "repo": "taishanpi-nixos",
+        "rev": "2bfc780983edc938ea3b26799f38c39400aa916a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "zhyiheihei",
+        "repo": "taishanpi-nixos",
+        "type": "github"
+      }
+    },
     "tinted-kitty": {
       "flake": false,
       "locked": {
@@ -1289,6 +1559,40 @@
         "type": "github"
       }
     },
+    "treefmt-nix_3": {
+      "inputs": {
+        "nixpkgs": [
+          "zhyi-packages",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796678579,
+        "narHash": "sha256-2Q/NnIZQfZPvRPTXRUA0+3CCPJ8MvgqtYmSM3Q+wz0s=",
+        "owner": "numtide",
+        "repo": "treefmt-nix",
+        "rev": "a6b1779a5e91ce6f4533c1dba3317c5f2d71510a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "numtide",
+        "repo": "treefmt-nix",
+        "type": "github"
+      }
+    },
+    "tspi-kernel-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1773457608,
+        "narHash": "sha256-cszct7bm12J0wrQvuZu6uZYDsYoaTzF/HkTNqah4O7s=",
+        "type": "tarball",
+        "url": "https://github.com/zhyiheihei/taishanpi-nixos/releases/download/vendor-6.1.141/linux-6.1.141-tspi.tar.xz"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://github.com/zhyiheihei/taishanpi-nixos/releases/download/vendor-6.1.141/linux-6.1.141-tspi.tar.xz"
+      }
+    },
     "umbriel": {
       "inputs": {
         "nixpkgs": [
@@ -1309,6 +1613,31 @@
         "ref": "main",
         "repo": "umbriel",
         "type": "github"
+      }
+    },
+    "venus-mainline": {
+      "inputs": {
+        "flake-parts": [
+          "flake-parts"
+        ],
+        "nixpkgs": "nixpkgs_4",
+        "systems": [
+          "systems"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797394914,
+        "narHash": "sha256-A/A32uYgK91+vwe+vx7wkuZUe8s6tqr/zUnRJNqHi+w=",
+        "ref": "main",
+        "rev": "910de8ac4853d1c0caf8ab547d730f3ee79c54ee",
+        "revCount": 155,
+        "type": "git",
+        "url": "https://github.com/zhyiheihei/venus-mainline"
+      },
+      "original": {
+        "ref": "main",
+        "type": "git",
+        "url": "https://github.com/zhyiheihei/venus-mainline"
       }
     },
     "xdg-desktop-portal-umbriel": {
@@ -1332,352 +1661,23 @@
         "type": "github"
       }
     },
-    "fork_mu300-kernel": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796803518,
-        "narHash": "sha256-K2u1ll2ky7zBVM702Q2lQq8fi9v7/elM9yorJMG23pQ=",
-        "type": "tarball",
-        "url": "https://github.com/dikeckaan/mu300-linux/releases/download/v2026.12.09.1/mu300-kernel-7.3.tar.gz"
-      },
-      "original": {
-        "type": "tarball",
-        "url": "https://github.com/dikeckaan/mu300-linux/releases/download/v2026.12.09.1/mu300-kernel-7.3.tar.gz"
-      }
-    },
-    "fork_mu300-linux": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796803129,
-        "narHash": "sha256-ZuAI8BMENIgr+z0tEVI8fPN+UZox8SJupcwjJ0Qjy7s=",
-        "owner": "dikeckaan",
-        "repo": "mu300-linux",
-        "rev": "8fb6350518c6b49b983f6bff511704a2bc166488",
-        "type": "github"
-      },
-      "original": {
-        "owner": "dikeckaan",
-        "ref": "v2026.12.09.1",
-        "repo": "mu300-linux",
-        "type": "github"
-      }
-    },
-    "fork_f50-mu300": {
+    "zhyi-packages": {
       "inputs": {
-        "mu300-kernel": "fork_mu300-kernel",
-        "mu300-linux": "fork_mu300-linux",
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1797592014,
-        "narHash": "sha256-4L2KgyGyShpKd0HlMW64brOFWTOMsNZpFWBGH0rCkS0=",
-        "owner": "zhyiheihei",
-        "repo": "mu300-nixos",
-        "rev": "6ae247367ec95bd0e2e24f5cf679315eb82feeee",
-        "type": "github"
-      },
-      "original": {
-        "owner": "zhyiheihei",
-        "repo": "mu300-nixos",
-        "type": "github"
-      }
-    },
-    "fork_nixpkgs-lib_2": {
-      "locked": {
-        "lastModified": 1795928076,
-        "narHash": "sha256-2/n+aJ69nHqhMh3//zNOzohEu5bI29vtIhtXQ6Cns3M=",
-        "owner": "nix-community",
-        "repo": "nixpkgs.lib",
-        "rev": "052e13f3a0d2defdd6ac5024c21fc127d1da09ee",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nix-community",
-        "repo": "nixpkgs.lib",
-        "type": "github"
-      }
-    },
-    "fork_flake-parts_2": {
-      "inputs": {
-        "nixpkgs-lib": "fork_nixpkgs-lib_2"
-      },
-      "locked": {
-        "lastModified": 1796169493,
-        "narHash": "sha256-Ljl9I/IJyDOIfWQtXod8f81JnDgc4HoveQrobekrtX4=",
-        "owner": "hercules-ci",
-        "repo": "flake-parts",
-        "rev": "63bf28d1422cb81de4e64a29cb4c7b92ca5d97fc",
-        "type": "github"
-      },
-      "original": {
-        "owner": "hercules-ci",
-        "repo": "flake-parts",
-        "type": "github"
-      }
-    },
-    "fork_nixpkgs_3": {
-      "locked": {
-        "lastModified": 1796087880,
-        "narHash": "sha256-P2MPChVGraSc3Lt8RCUpTwu07reSinLxqmVV/rzq2io=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "c555305170f8bdcc9d420912c04cdf3d6d61d08c",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "ref": "nixos-unstable",
-        "repo": "nixpkgs",
-        "type": "github"
-      }
-    },
-    "fork_systems_3": {
-      "locked": {
-        "lastModified": 1791244623,
-        "narHash": "sha256-uuanbkFk8a313Zfrxdcz8Us/yQtaxNnKJtX8v0ZPpd8=",
-        "owner": "nix-systems",
-        "repo": "default",
-        "rev": "d36eeed142f88b5a636f2e3856a53c61654cf29b",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nix-systems",
-        "repo": "default",
-        "type": "github"
-      }
-    },
-    "fork_tspi-kernel-src": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1773457608,
-        "narHash": "sha256-cszct7bm12J0wrQvuZu6uZYDsYoaTzF/HkTNqah4O7s=",
-        "type": "tarball",
-        "url": "https://github.com/zhyiheihei/taishanpi-nixos/releases/download/vendor-6.1.141/linux-6.1.141-tspi.tar.xz"
-      },
-      "original": {
-        "type": "tarball",
-        "url": "https://github.com/zhyiheihei/taishanpi-nixos/releases/download/vendor-6.1.141/linux-6.1.141-tspi.tar.xz"
-      }
-    },
-    "fork_taishanpi-nixos": {
-      "inputs": {
-        "flake-parts": "fork_flake-parts_2",
-        "nixpkgs": "fork_nixpkgs_3",
-        "systems": "fork_systems_3",
-        "tspi-kernel-src": "fork_tspi-kernel-src"
-      },
-      "locked": {
-        "lastModified": 1797135690,
-        "narHash": "sha256-V5me8kHbk6CEB0kohyq3akL51E0bjDxMKmmzFGoqTRs=",
-        "owner": "zhyiheihei",
-        "repo": "taishanpi-nixos",
-        "rev": "2bfc780983edc938ea3b26799f38c39400aa916a",
-        "type": "github"
-      },
-      "original": {
-        "owner": "zhyiheihei",
-        "repo": "taishanpi-nixos",
-        "type": "github"
-      }
-    },
-    "fork_nixpkgs_4": {
-      "locked": {
-        "lastModified": 1789426278,
-        "narHash": "sha256-GnotcvKtbTMnoVx6G4E7ZdUX6487Dky74dqq3pU7iRk=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "efe6f071ede9d21c37462d2d6682d5e670099684",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "ref": "nixos-unstable",
-        "repo": "nixpkgs",
-        "type": "github"
-      }
-    },
-    "fork_venus-mainline": {
-      "inputs": {
-        "flake-parts": [
-          "flake-parts"
-        ],
-        "nixpkgs": "fork_nixpkgs_4",
-        "systems": [
-          "systems"
-        ]
-      },
-      "locked": {
-        "lastModified": 1797394914,
-        "narHash": "sha256-A/A32uYgK91+vwe+vx7wkuZUe8s6tqr/zUnRJNqHi+w=",
-        "ref": "main",
-        "rev": "910de8ac4853d1c0caf8ab547d730f3ee79c54ee",
-        "revCount": 155,
-        "type": "git",
-        "url": "https://github.com/zhyiheihei/venus-mainline"
-      },
-      "original": {
-        "ref": "main",
-        "type": "git",
-        "url": "https://github.com/zhyiheihei/venus-mainline"
-      }
-    },
-    "fork_devshell_2": {
-      "inputs": {
-        "nixpkgs": [
-          "zhyi-packages",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1791918082,
-        "narHash": "sha256-oN9JrhRfHa7MUTdUq+11dHn7u0Z4WfEA4mhzBq0/zoQ=",
-        "owner": "numtide",
-        "repo": "devshell",
-        "rev": "9e29c63dde99a2d80c94b3d024c9768c01544558",
-        "type": "github"
-      },
-      "original": {
-        "owner": "numtide",
-        "repo": "devshell",
-        "type": "github"
-      }
-    },
-    "fork_nixpkgs-lib_3": {
-      "locked": {
-        "lastModified": 1795928076,
-        "narHash": "sha256-2/n+aJ69nHqhMh3//zNOzohEu5bI29vtIhtXQ6Cns3M=",
-        "owner": "nix-community",
-        "repo": "nixpkgs.lib",
-        "rev": "052e13f3a0d2defdd6ac5024c21fc127d1da09ee",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nix-community",
-        "repo": "nixpkgs.lib",
-        "type": "github"
-      }
-    },
-    "fork_flake-parts_3": {
-      "inputs": {
-        "nixpkgs-lib": "fork_nixpkgs-lib_3"
-      },
-      "locked": {
-        "lastModified": 1796169493,
-        "narHash": "sha256-Ljl9I/IJyDOIfWQtXod8f81JnDgc4HoveQrobekrtX4=",
-        "owner": "hercules-ci",
-        "repo": "flake-parts",
-        "rev": "63bf28d1422cb81de4e64a29cb4c7b92ca5d97fc",
-        "type": "github"
-      },
-      "original": {
-        "owner": "hercules-ci",
-        "repo": "flake-parts",
-        "type": "github"
-      }
-    },
-    "fork_nixfmt-rs_2": {
-      "inputs": {
-        "nixpkgs": [
-          "zhyi-packages",
-          "nixpkgs"
-        ],
-        "treefmt-nix": [
-          "zhyi-packages",
-          "treefmt-nix"
-        ]
-      },
-      "locked": {
-        "lastModified": 1797528152,
-        "narHash": "sha256-HWkh8T1KYEvj9qGUzZt7XreVhFKn0hBRNdR8lFqsvb8=",
-        "owner": "Mic92",
-        "repo": "nixfmt-rs",
-        "rev": "88ab5b8852c5fc5d6077d14624e2aead55427cc9",
-        "type": "github"
-      },
-      "original": {
-        "owner": "Mic92",
-        "repo": "nixfmt-rs",
-        "type": "github"
-      }
-    },
-    "fork_flake-compat_2": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1767039857,
-        "narHash": "sha256-vNpUSpF5Nuw8xvDLj2KCwwksIbjua2LZCqhV1LNRDns=",
-        "owner": "NixOS",
-        "repo": "flake-compat",
-        "rev": "5edf11c44bc78a0d334f6334cdaf7d60d732daab",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "repo": "flake-compat",
-        "type": "github"
-      }
-    },
-    "fork_pre-commit-hooks-nix": {
-      "inputs": {
-        "flake-compat": "fork_flake-compat_2",
-        "nixpkgs": [
-          "zhyi-packages",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796777749,
-        "narHash": "sha256-qcyNjaO/v0malsq7dh6Q8xyRVg1Q5GuRKPokD8iQVCM=",
-        "owner": "cachix",
-        "repo": "pre-commit-hooks.nix",
-        "rev": "98ad280009bf252197b1ea9f47830b1792c48659",
-        "type": "github"
-      },
-      "original": {
-        "owner": "cachix",
-        "repo": "pre-commit-hooks.nix",
-        "type": "github"
-      }
-    },
-    "fork_treefmt-nix_3": {
-      "inputs": {
-        "nixpkgs": [
-          "zhyi-packages",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796678579,
-        "narHash": "sha256-2Q/NnIZQfZPvRPTXRUA0+3CCPJ8MvgqtYmSM3Q+wz0s=",
-        "owner": "numtide",
-        "repo": "treefmt-nix",
-        "rev": "a6b1779a5e91ce6f4533c1dba3317c5f2d71510a",
-        "type": "github"
-      },
-      "original": {
-        "owner": "numtide",
-        "repo": "treefmt-nix",
-        "type": "github"
-      }
-    },
-    "fork_zhyi-packages": {
-      "inputs": {
-        "devshell": "fork_devshell_2",
-        "flake-parts": "fork_flake-parts_3",
-        "nixfmt-rs": "fork_nixfmt-rs_2",
+        "devshell": "devshell_2",
+        "flake-parts": "flake-parts_3",
+        "nixfmt-rs": "nixfmt-rs_2",
         "nixpkgs": [
           "nixpkgs"
         ],
-        "pre-commit-hooks-nix": "fork_pre-commit-hooks-nix",
-        "treefmt-nix": "fork_treefmt-nix_3"
+        "pre-commit-hooks-nix": "pre-commit-hooks-nix",
+        "treefmt-nix": "treefmt-nix_3"
       },
       "locked": {
-        "lastModified": 1797637547,
-        "narHash": "sha256-ySqllyBlqU6RvKvu+P8M6k5orG3Fwd9sQXZ4TUfHAvI=",
+        "lastModified": 1797721475,
+        "narHash": "sha256-h3CZWMCghJKwa6vY4PRm9VGuLURfc/X6AgYrRNrq/4E=",
         "owner": "zhyiheihei",
         "repo": "zhyi-packages",
-        "rev": "50bb1674d65a19f211783f5799e8b491062752c6",
+        "rev": "4e580832058b89e733c8491c2e9d91b65497a63a",
         "type": "github"
       },
       "original": {
