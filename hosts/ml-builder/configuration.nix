@@ -272,8 +272,6 @@ in
 
     builders-use-substitutes = lib.mkForce false;
 
-    connect-timeout = lib.mkForce 15;
-
     max-jobs = 2;
     cores = 8;
   };

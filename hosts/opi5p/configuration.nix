@@ -255,8 +255,6 @@ in
   systemd.services.hydra-queue-runner.environment = hydraProxy;
   systemd.services.hydra-builder.environment = hydraProxy;
 
-  nix.settings.connect-timeout = lib.mkForce 15;
-
   nix.buildMachines =
     let
       mk = n: maxJobs: features: {

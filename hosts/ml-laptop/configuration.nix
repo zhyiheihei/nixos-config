@@ -278,7 +278,6 @@
   nix.settings = {
     max-jobs = 2;
     # cores = lib.mkForce 4;
-    connect-timeout = lib.mkForce 60;
     trusted-substituters = lib.mkForce (
       lib.remove "https://cache.zhyi.xin/zhyi" LT.constants.nix.substituters
     );

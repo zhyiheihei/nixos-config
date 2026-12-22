@@ -109,6 +109,9 @@ rec {
       else
         final.ffmpeg;
   };
+  ncps = prev.ncps.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [ ../patches/ncps-nonblocking-nar-prefetch.patch ];
+  });
   netavark = prev.netavark.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [ ../patches/netavark-disable-conntrack.patch ];
     doCheck = false;

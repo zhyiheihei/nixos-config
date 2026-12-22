@@ -1,0 +1,141 @@
+diff --git a/pkg/cache/cache.go b/pkg/cache/cache.go
+index 8d8fb03..c1a40ae 100644
+--- a/pkg/cache/cache.go
++++ b/pkg/cache/cache.go
+@@ -4453,13 +4453,6 @@ func (c *Cache) pullNarInfo(
+ 		}
+ 	}
+ 
+-	// narPrefetchDisabled is a test-only seam: it lets tests deterministically
+-	// reproduce an orphan narinfo (backing NAR never lands in storage) without
+-	// racing a background NAR download.
+-	if !narPrefetchDisabled(ctx) {
+-		c.prePullNar(ctx, detachedCtx, &narURLForBG, preferredDownloadURL, uc, narInfo)
+-	}
+-
+ 	// For Compression:none upstreams, NARs are stored as zstd files and served as
+ 	// Compression:none with transparent HTTP encoding, so the narinfo is normalized
+ 	// to none here. Note: we must NOT modify narURL here since prePullNar may still
+@@ -4568,6 +4561,16 @@ func (c *Cache) pullNarInfo(
+ 		return
+ 	}
+ 
++	if !narPrefetchDisabled(ctx) {
++		c.backgroundWG.Add(1)
++
++		analytics.SafeGo(detachedCtx, func() {
++			defer c.backgroundWG.Done()
++
++			c.prePullNar(detachedCtx, detachedCtx, &narURLForBG, preferredDownloadURL, uc, narInfo)
++		})
++	}
++
+ 	// Signal that the asset is now in final storage and the distributed lock
+ 	// can be released. MUST be after storeInDatabase succeeds: the coordinator
+ 	// at coordinateDownload waits on ds.stored and then releases the download
+@@ -8769,28 +8772,34 @@ func (c *Cache) selectNarInfoUpstream(
+ 	ctx context.Context,
+ 	hash string,
+ ) (*upstream.Cache, error) {
+-	return c.selectUpstream(ctx, c.getHealthyUpstreams(), func(
+-		ctx context.Context,
+-		uc *upstream.Cache,
+-		wg *sync.WaitGroup,
+-		ch chan *upstream.Cache,
+-		errC chan error,
+-	) {
+-		defer wg.Done()
++	ucs := c.getHealthyUpstreams()
++	if len(ucs) == 0 {
++		//nolint:nilnil
++		return nil, nil
++	}
++
++	if len(ucs) == 1 {
++		return ucs[0], nil
++	}
++
++	var errs error
+ 
++	for _, uc := range ucs {
+ 		exists, err := uc.HasNarInfo(ctx, hash)
+ 		if err != nil {
+ 			if !errors.Is(err, context.Canceled) {
+-				errC <- err
++				errs = errors.Join(errs, err)
+ 			}
+ 
+-			return
++			continue
+ 		}
+ 
+ 		if exists {
+-			ch <- uc
++			return uc, errs
+ 		}
+-	})
++	}
++
++	return nil, errs
+ }
+ 
+ func (c *Cache) selectNarUpstream(
+@@ -8798,28 +8807,33 @@ func (c *Cache) selectNarUpstream(
+ 	narURL *nar.URL,
+ 	ucs []*upstream.Cache,
+ ) (*upstream.Cache, error) {
+-	return c.selectUpstream(ctx, ucs, func(
+-		ctx context.Context,
+-		uc *upstream.Cache,
+-		wg *sync.WaitGroup,
+-		ch chan *upstream.Cache,
+-		errC chan error,
+-	) {
+-		defer wg.Done()
++	if len(ucs) == 0 {
++		//nolint:nilnil
++		return nil, nil
++	}
+ 
++	if len(ucs) == 1 {
++		return ucs[0], nil
++	}
++
++	var errs error
++
++	for _, uc := range ucs {
+ 		exists, err := uc.HasNar(ctx, *narURL)
+ 		if err != nil {
+ 			if !errors.Is(err, context.Canceled) {
+-				errC <- err
++				errs = errors.Join(errs, err)
+ 			}
+ 
+-			return
++			continue
+ 		}
+ 
+ 		if exists {
+-			ch <- uc
++			return uc, errs
+ 		}
+-	})
++	}
++
++	return nil, errs
+ }
+ 
+ func (c *Cache) selectUpstream(
+diff --git a/pkg/cache/upstream/cache.go b/pkg/cache/upstream/cache.go
+index f337172..e340d76 100644
+--- a/pkg/cache/upstream/cache.go
++++ b/pkg/cache/upstream/cache.go
+@@ -388,7 +388,7 @@ func (c *Cache) doRequest(
+ 
+ 		// Only idempotent requests that failed with a transient transport error are
+ 		// retried; everything else fails immediately.
+-		retriable := (method == http.MethodGet || method == http.MethodHead) &&
++		retriable := method == http.MethodGet &&
+ 			isRetriableTransportError(err)
+ 		if !retriable {
+ 			return nil, fmt.Errorf("error performing %s request to %s: %w", method, url, err)
