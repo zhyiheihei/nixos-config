@@ -6,11 +6,11 @@ let
   version = pkgs.netbootxyz-efi.version;
   netbootxyzKpxe = pkgs.fetchurl {
     url = "https://github.com/netbootxyz/netboot.xyz/releases/download/${version}/netboot.xyz.kpxe";
-    hash = "sha256-eAhpX9u2crNhQXsj3zAYKtYXHUxKAUf0ycqq83FQ3gE=";
+    hash = "sha256-oauomLiaKdFlCJRw7hWnQuvDlSkjagZghGTVy2yJLZM=";
   };
   netbootxyzArm64Efi = pkgs.fetchurl {
     url = "https://github.com/netbootxyz/netboot.xyz/releases/download/${version}/netboot.xyz-arm64.efi";
-    hash = "sha256-AeW92FU65XVJKGPi+A/iz7Jvtb7wKIO3xG3Cx7v4kRg=";
+    hash = "sha256-6Oq778g8HbSa53PZ4zGM8JEYKlH7uGr/h7yHHoZ65ho=";
   };
 
   # netbootxyz-efi is a single file in the store, so build a real directory
