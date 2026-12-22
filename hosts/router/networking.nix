@@ -184,7 +184,7 @@ in
       linkConfig.RequiredForOnline = "routable";
 
       cakeConfig = {
-        Bandwidth = "45M";
+        Bandwidth = "40M";
         FlowIsolationMode = "dual-src-host";
         NAT = true;
         PriorityQueueingPreset = "diffserv8";
