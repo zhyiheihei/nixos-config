@@ -13,6 +13,195 @@
   ...
 }:
 
+let
+  metricsDir = "/var/lib/node-exporter-textfile";
+  metricsFile = "${metricsDir}/router.prom";
+
+  routerMetrics = pkgs.writeTextFile {
+    name = "router-prometheus-metrics";
+    destination = "/bin/router-prometheus-metrics";
+    executable = true;
+    text = ''
+      #!${lib.getExe pkgs.python3}
+      import json
+      import os
+      import subprocess
+      import tempfile
+      import time
+      from pathlib import Path
+
+      output = Path(${builtins.toJSON metricsFile})
+      lease_file = Path("/var/lib/dnsmasq/dnsmasq.leases")
+      now = int(time.time())
+      lines = [
+          "# HELP router_dhcp_active_leases Number of active DHCPv4 leases.",
+          "# TYPE router_dhcp_active_leases gauge",
+          "# HELP router_dhcp_lease_info Active DHCPv4 lease information.",
+          "# TYPE router_dhcp_lease_info gauge",
+          "# HELP router_neighbor_info Current LAN neighbor information.",
+          "# TYPE router_neighbor_info gauge",
+          "# HELP router_neighbors Number of IPv4 neighbors grouped by state.",
+          "# TYPE router_neighbors gauge",
+          "# HELP router_conntrack_entries Current conntrack entries.",
+          "# TYPE router_conntrack_entries gauge",
+          "# HELP router_conntrack_limit Maximum conntrack entries.",
+          "# TYPE router_conntrack_limit gauge",
+          "# HELP router_wan_address_info Current WAN address.",
+          "# TYPE router_wan_address_info gauge",
+      ]
+
+      def label(value):
+          return json.dumps(str(value), ensure_ascii=True)
+
+      leases = {}
+      if lease_file.exists():
+          with lease_file.open() as handle:
+              for raw in handle:
+                  parts = raw.split()
+                  if len(parts) < 5:
+                      continue
+                  try:
+                      expire = int(parts[0])
+                  except ValueError:
+                      continue
+                  if expire <= now:
+                      continue
+                  mac = parts[1]
+                  address = parts[2]
+                  hostname = parts[3]
+                  if hostname == "*":
+                      hostname = ""
+                  if mac == "*" or address == "*" or address in leases:
+                      continue
+                  leases[address] = {
+                      "address": address,
+                      "hwaddr": mac,
+                      "hostname": hostname,
+                  }
+
+      for address in sorted(leases):
+          lease = leases[address]
+          lines.append(
+              "router_dhcp_lease_info"
+              f"{{address={label(lease['address'])},mac={label(lease['hwaddr'])},"
+              f"hostname={label(lease['hostname'])}}} 1"
+          )
+      lines.append(f"router_dhcp_active_leases {len(leases)}")
+
+      neighbors = json.loads(
+          subprocess.run(
+              ["${lib.getExe' pkgs.iproute2 "ip"}", "-j", "neigh", "show", "dev", "br-lan"],
+              check=True,
+              capture_output=True,
+              text=True,
+          ).stdout
+      )
+      states = {}
+      for neighbor in neighbors:
+          mac = neighbor.get("lladdr")
+          if not mac:
+              continue
+          state = (neighbor.get("state") or ["UNKNOWN"])[0]
+          states[state] = states.get(state, 0) + 1
+          address = neighbor.get("dst", "")
+          hostname = leases.get(address, {}).get("hostname", "")
+          device = neighbor.get("dev") or "br-lan"
+          family = "IPv6" if ":" in address else "IPv4"
+          lines.append(
+              "router_neighbor_info"
+              f"{{address={label(address)},mac={label(mac)},hostname={label(hostname)},"
+              f"device={label(device)},family={label(family)},state={label(state)}}} 1"
+          )
+      for state, count in sorted(states.items()):
+          lines.append(f"router_neighbors{{state={label(state)}}} {count}")
+
+      for metric, path in (
+          ("router_conntrack_entries", "/proc/sys/net/netfilter/nf_conntrack_count"),
+          ("router_conntrack_limit", "/proc/sys/net/netfilter/nf_conntrack_max"),
+      ):
+          try:
+              lines.append(f"{metric} {Path(path).read_text().strip()}")
+          except FileNotFoundError:
+              pass
+
+      addresses = json.loads(
+          subprocess.run(
+              ["${lib.getExe' pkgs.iproute2 "ip"}", "-j", "-4", "address", "show", "dev", "sipa_eth0"],
+              check=False,
+              capture_output=True,
+              text=True,
+          ).stdout
+          or "[]"
+      )
+      for interface in addresses:
+          for address in interface.get("addr_info", []):
+              if address.get("family") == "inet":
+                  lines.append(
+                      f"router_wan_address_info{{interface={label('sipa_eth0')},address={label(address['local'])}}} 1"
+                  )
+
+      output.parent.mkdir(parents=True, exist_ok=True)
+      fd, temporary = tempfile.mkstemp(prefix=".router.", dir=output.parent)
+      try:
+          with os.fdopen(fd, "w") as handle:
+              handle.write("\n".join(lines) + "\n")
+          os.chmod(temporary, 0o644)
+          os.replace(temporary, output)
+      finally:
+          if os.path.exists(temporary):
+              os.unlink(temporary)
+    '';
+  };
+
+  qualityScript = pkgs.writeShellScript "router-quality" ''
+    set -eu
+    out=${metricsDir}/router-quality.prom
+    tmp=$(mktemp ${metricsDir}/.router-quality.XXXXXX)
+    trap 'rm -f "$tmp"' EXIT
+    {
+      echo "# HELP router_quality_ping_rtt_ms End-to-end ICMP RTT to public targets."
+      echo "# TYPE router_quality_ping_rtt_ms gauge"
+      echo "# HELP router_quality_ping_loss_percent End-to-end ICMP loss to public targets."
+      echo "# TYPE router_quality_ping_loss_percent gauge"
+      echo "# HELP router_quality_dns_query_ms DNS query time to public resolvers."
+      echo "# TYPE router_quality_dns_query_ms gauge"
+      echo "# HELP router_quality_netdev_rx_missed_errors NIC RX missed errors."
+      echo "# TYPE router_quality_netdev_rx_missed_errors gauge"
+      echo "# HELP router_quality_netdev_rx_dropped NIC RX dropped packets."
+      echo "# TYPE router_quality_netdev_rx_dropped gauge"
+      echo "# HELP router_quality_netdev_tx_dropped NIC TX dropped packets."
+      echo "# TYPE router_quality_netdev_tx_dropped gauge"
+
+      for target in 223.5.5.5 119.29.29.29; do
+        out_ping=$(ping -c 5 -q -W 1 "$target" 2>/dev/null | tail -3)
+        loss=$(printf '%s\n' "$out_ping" | sed -n 's/.* \([0-9][0-9.]*\)% packet loss.*/\1/p' | head -1)
+        # 行尾必须吞掉单位后缀（iputils 输出 "... /0.104 ms"），否则 prom 文本格式把 ms 当 timestamp 解析失败，整个 textfile 被丢弃
+        avg=$(printf '%s\n' "$out_ping" | sed -n 's/.*= \([0-9][0-9.]*\)\/[0-9.]*\/[0-9.]*\/[0-9.]*.*/\1/p' | head -1)
+        [ -n "$loss" ] && echo "router_quality_ping_loss_percent{target=\"$target\"} $loss"
+        [ -n "$avg" ] && echo "router_quality_ping_rtt_ms{target=\"$target\"} $avg"
+      done
+
+      for resolver in 223.5.5.5 119.29.29.29; do
+        q=$(dig +time=2 +tries=1 +noall +stats @$resolver baidu.com 2>/dev/null | sed -n 's/.*Query time: \([0-9][0-9]*\) msec.*/\1/p' | head -1)
+        [ -n "$q" ] && echo "router_quality_dns_query_ms{resolver=\"$resolver\"} $q"
+      done
+
+      for dev in sipa_eth0 br-lan wlan0 usb0; do
+        for metric in rx_missed_errors rx_dropped tx_dropped; do
+          path=/sys/class/net/$dev/statistics/$metric
+          if [ -r "$path" ]; then
+            value=$(cat "$path")
+            echo "router_quality_netdev_''${metric}{device=\"$dev\"} $value"
+          fi
+        done
+      done
+    } > "$tmp"
+    chmod 0644 "$tmp"
+    mv "$tmp" "$out"
+    trap - EXIT
+  '';
+in
+
 {
   # In the WG mesh like every other server. The peer's own endpoint stays null
   # (carrier NAT, no public address), so this node dials out to the others; the
@@ -109,4 +298,76 @@
     inputs.f50-mu300.nixosModules.fleet
     "${inputs.f50-mu300}/hosts/f50/configuration.nix"
   ];
+  services.prometheus.exporters.node = {
+    enabledCollectors = lib.mkAfter [ "textfile" ];
+    extraFlags = [
+      "--collector.textfile.directory=${metricsDir}"
+    ];
+  };
+
+  systemd.services.prometheus-node-exporter.serviceConfig.BindReadOnlyPaths = [ metricsDir ];
+
+  systemd.tmpfiles.settings.router-prometheus.${metricsDir}.d = {
+    mode = "0755";
+    user = "root";
+    group = "root";
+  };
+
+  systemd.services.router-prometheus-metrics = {
+    description = "Export router DHCP and neighbor metrics";
+    serviceConfig = {
+      AmbientCapabilities = [ "CAP_DAC_READ_SEARCH" ];
+      CapabilityBoundingSet = [ "CAP_DAC_READ_SEARCH" ];
+      PrivateUsers = false;
+      Type = "oneshot";
+      ExecStart = "${routerMetrics}/bin/router-prometheus-metrics";
+      ProcSubset = "all";
+      BindReadOnlyPaths = [ "/var/lib/dnsmasq" ];
+      BindPaths = [ metricsDir ];
+    };
+  };
+  lantian.harden.router-prometheus-metrics.enable = "network";
+
+  systemd.timers.router-prometheus-metrics = {
+    description = "Refresh router DHCP and neighbor metrics";
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "30s";
+      OnUnitActiveSec = "30s";
+      Unit = "router-prometheus-metrics.service";
+    };
+  };
+
+  systemd.tmpfiles.settings.router-quality.${metricsDir}.d = {
+    mode = "0755";
+    user = "root";
+    group = "root";
+  };
+
+  systemd.services.router-quality-check = {
+    description = "Export router public quality and NIC drop metrics";
+    wantedBy = [ "multi-user.target" ];
+    path = [
+      pkgs.bind
+      pkgs.coreutils
+      pkgs.gnused
+      pkgs.iputils
+    ];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = qualityScript;
+      Restart = "on-failure";
+      RestartSec = "30";
+    };
+  };
+
+  systemd.timers.router-quality-check = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "60s";
+      OnUnitActiveSec = "60s";
+      Unit = "router-quality-check.service";
+    };
+  };
+
 }
