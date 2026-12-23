@@ -17,6 +17,7 @@ in
 
     ../../nixos/optional-apps/pterodactyl.nix
     ../../nixos/optional-apps/frp-client.nix
+    ../../nixos/optional-apps/redroid-qualcomm.nix
   ];
 
   # 正式线实例在本机 25565；两个 frps 同时注册同一 remotePort，玩家从哪边进都是这台。
@@ -85,11 +86,13 @@ in
     LAN = {
       ports."${LT.portStr.Minecraft}".type = "local";
       ports."${LT.portStr.Pterodactyl.SFTP}".type = "local";
+      ports."5555".type = "local";
       udpPorts."9993".type = "local";
     };
     LTNET = {
       ports."${LT.portStr.Minecraft}".type = "local";
       ports."${LT.portStr.Pterodactyl.SFTP}".type = "local";
+      ports."5555".type = "local";
     };
   };
 
