@@ -168,6 +168,7 @@ in
       NIX_REMOTE = "daemon";
       RUST_BACKTRACE = "1";
       HOME = "/run/hydra-builder-big";
+      HYDRA_PROGRAM_NIX = lib.getExe' config.nix.package "nix";
     };
 
     path = [ config.nix.package ];
