@@ -78,7 +78,7 @@ let
             };
             xhttpSettings = {
               host = "tencent.zhyi.xin";
-              path = "/ray";
+              path = "/lumine";
               xmux = {
                 maxConcurrency = 128;
                 hMaxRequestTimes = 86400;

@@ -66,7 +66,7 @@ in
           client-fingerprint: chrome
           encryption: ""
           xhttp-opts:
-            path: /ray
+            path: /lumine
             host: hostdare.zhyi.xin
             mode: stream-up
         - name: 🇯🇵 日本 GreenCloud JP
@@ -81,7 +81,7 @@ in
           client-fingerprint: chrome
           encryption: ""
           xhttp-opts:
-            path: /ray
+            path: /lumine
             host: greencloud-jp.zhyi.xin
             mode: stream-up
         - name: 🇺🇸 美国 Google
@@ -96,7 +96,7 @@ in
           client-fingerprint: chrome
           encryption: ""
           xhttp-opts:
-            path: /ray
+            path: /lumine
             host: google.zhyi.xin
             mode: stream-up
         - name: 🇸🇬 新加坡 GreenCloud
@@ -111,7 +111,7 @@ in
           client-fingerprint: chrome
           encryption: ""
           xhttp-opts:
-            path: /ray
+            path: /lumine
             host: greencloud.zhyi.xin
             mode: stream-up
         - name: 🇰🇷 韩国 Tencent
@@ -126,7 +126,7 @@ in
           client-fingerprint: chrome
           encryption: ""
           xhttp-opts:
-            path: /ray
+            path: /lumine
             host: tencent.zhyi.xin
             mode: stream-up
 
@@ -181,7 +181,7 @@ in
           client-fingerprint: chrome
           encryption: ""
           xhttp-opts:
-            path: /ray
+            path: /lumine
             host: hostdare.zhyi.xin
             mode: stream-up
 
@@ -346,11 +346,30 @@ in
         esac
         # SublinkPro sets NameMode=link on add, so the LinkName (#fragment)
         # is what clients see; use the standardized display name there.
-        link="vless://$SUBLINK_V2RAY_UUID@$server:443?encryption=none&security=tls&sni=$server&fp=chrome&type=xhttp&path=/ray&host=$server&mode=stream-up#$display"
-        curl_auth -X POST "$api/api/v1/nodes/add" \
-          --data-urlencode "link=$link" \
-          --data-urlencode "name=$display" \
-          --data-urlencode "group=overseas" || true
+        link="vless://$SUBLINK_V2RAY_UUID@$server:443?encryption=none&security=tls&sni=$server&fp=chrome&type=xhttp&path=/lumine&host=$server&mode=stream-up#$display"
+        existing=$(curl_auth "$api/api/v1/nodes/get" \
+          | ${pkgs.jq}/bin/jq -r --arg display "$display" \
+            '.data[] | select(.LinkName == $display or .Name == $display) | [.Name, .Link, (.Tags // ""), (.DialerProxyName // ""), (.Group // "")] | @tsv' \
+          | head -1)
+        if [ -n "$existing" ]; then
+          IFS=$'\t' read -r old_name old_link old_tags old_proxy old_group <<< "$existing"
+          if [ "$old_link" != "$link" ]; then
+            curl_auth -X POST "$api/api/v1/nodes/update" \
+              --data-urlencode "oldname=$old_name" \
+              --data-urlencode "oldlink=$old_link" \
+              --data-urlencode "link=$link" \
+              --data-urlencode "name=$display" \
+              --data-urlencode "nameMode=link" \
+              --data-urlencode "dialerProxyName=$old_proxy" \
+              --data-urlencode "group=$old_group" \
+              --data-urlencode "tags=$old_tags"
+          fi
+        else
+          curl_auth -X POST "$api/api/v1/nodes/add" \
+            --data-urlencode "link=$link" \
+            --data-urlencode "name=$display" \
+            --data-urlencode "group=overseas"
+        fi
       done
 
       ids=$(curl_auth "$api/api/v1/nodes/get" \
