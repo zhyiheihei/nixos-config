@@ -6,11 +6,17 @@
 }:
 {
   virtualisation.oci-containers.containers.nexttodo = {
-    environment.RUST_LOG = "info";
+    environment = {
+      RUST_LOG = "info";
+      TZ = config.time.timeZone;
+    };
     image = "ghcr.io/juniexd/nexttodo:latest";
     labels."io.containers.autoupdate" = "registry";
     ports = [ "127.0.0.1:${LT.portStr.NextTodo}:8080" ];
-    volumes = [ "/var/lib/nexttodo/data:/data" ];
+    volumes = [
+      "/var/lib/nexttodo/data:/data"
+      "${pkgs.tzdata}/share/zoneinfo:/usr/share/zoneinfo:ro"
+    ];
   };
 
   systemd.tmpfiles.settings.nexttodo = {

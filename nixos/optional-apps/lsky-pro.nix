@@ -37,6 +37,7 @@ in
     virtualisation.oci-containers.containers.lsky-pro = {
       image = "docker.io/0xxb/lsky-pro:latest";
       labels."io.containers.autoupdate" = "registry";
+      environment.TZ = config.time.timeZone;
       ports = [ "127.0.0.1:${LT.portStr.LskyPro}:8000" ];
       volumes = [
         "/var/lib/lsky-pro:/app/storage/app"

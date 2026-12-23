@@ -60,6 +60,7 @@
         virtualisation.oci-containers.containers.redroid = {
           image = config.lantian.redroid.image;
           labels."io.containers.autoupdate" = "registry";
+          environment.TZ = config.time.timeZone;
           privileged = true;
           # Android with GMS exceeds podman's default PIDs ceiling of 2048:
           # system_server dies on pthread_create EAGAIN and the magisk
@@ -151,6 +152,9 @@
                 # It blocks ordinary application UIDs (including TapTap) even while
                 # the container, DNS, and Android's validated default network work.
                 ${pkgs.podman}/bin/podman exec redroid settings put global restricted_networking_mode 0
+                ${pkgs.podman}/bin/podman exec redroid settings put global auto_time_zone 0
+                ${pkgs.podman}/bin/podman exec redroid setprop persist.sys.timezone '${config.time.timeZone}'
+                ${pkgs.podman}/bin/podman exec redroid sh -c 'ip rule del pref 23000 to 192.168.0.0/16 lookup eth0 2>/dev/null || true; ip rule add pref 23000 to 192.168.0.0/16 lookup eth0'
                 exit 0
               fi
               ${pkgs.coreutils}/bin/sleep 2
