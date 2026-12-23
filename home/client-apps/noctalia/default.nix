@@ -449,11 +449,8 @@ in
           auto_providers = [
             "cline"
             "minimax"
-            "ollama"
-            "opencode-go"
-            "zai"
           ];
-          provider_limit = 1;
+          provider_limit = 2;
           visualization = "gauge";
           extras = "none";
         };
