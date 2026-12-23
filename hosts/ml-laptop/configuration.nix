@@ -276,7 +276,7 @@
   users.groups.bird = { };
 
   nix.settings = {
-    max-jobs = 2;
+    max-jobs = 1;
     # cores = lib.mkForce 4;
     trusted-substituters = lib.mkForce (
       lib.remove "https://cache.zhyi.xin/zhyi" LT.constants.nix.substituters
