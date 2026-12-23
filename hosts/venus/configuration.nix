@@ -46,6 +46,14 @@ in
 
   lantian.pterodactylWings.prefetchImage = serverImage;
 
+  lantian.nginxVhosts."panel.zhyi.xin".extraConfig = ''
+    allow 10.88.0.0/16;
+    allow 127.0.0.1;
+    allow ::1;
+    deny all;
+    error_page 403 /444.internal;
+  '';
+
   lantian.nginxVhosts."node2.zhyi.xin" = {
     locations."/" = {
       proxyPass = "http://${LT.hosts.ml-builder.interconnect.IPv4}:${LT.portStr.Pterodactyl.Wings}";
