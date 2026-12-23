@@ -11,6 +11,7 @@
 
     ../../nixos/optional-apps/asf.nix
     ../../nixos/optional-apps/calibre-cops.nix
+    ../../nixos/optional-apps/crowdsec.nix
     ../../nixos/optional-apps/dlx.nix
     ../../nixos/optional-apps/home-assistant.nix
     ../../nixos/optional-apps/i2pd.nix

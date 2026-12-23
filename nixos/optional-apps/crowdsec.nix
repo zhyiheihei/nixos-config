@@ -3,7 +3,7 @@
   ...
 }:
 let
-  lapiHost = LT.hosts.greencloud.ltnet.IPv4;
+  lapiHost = LT.hosts.chromebox.ltnet.IPv4;
   lapiPort = LT.portStr.CrowdSec.LAPI;
   syslogFormat = "<_time> <_HOSTNAME> <SYSLOG_IDENTIFIER>[<_PID>]: <_msg>";
   journalLogsAs = program: unit: {

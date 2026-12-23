@@ -16,7 +16,7 @@
     secrets.apiKeyPath = config.sops.secrets.crowdsec-bouncer-key.path;
     settings = {
       mode = "nftables";
-      api_url = "http://${LT.hosts.greencloud.ltnet.IPv4}:${LT.portStr.CrowdSec.LAPI}";
+      api_url = "http://${LT.hosts.chromebox.ltnet.IPv4}:${LT.portStr.CrowdSec.LAPI}";
       log_mode = "stdout";
     };
   };
