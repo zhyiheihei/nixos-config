@@ -15,6 +15,7 @@
 
     ./enable-smart.nix
     ./hardware-configuration.nix
+    ./openvswitch.nix
   ];
 
   boot.kernelParams = [
@@ -55,10 +56,7 @@
     };
   };
 
-  services.proxmox-ve.bridges = [
-    "br-lan"
-    "br-lan1"
-  ];
+  services.proxmox-ve.bridges = [ "br0" ];
   services.proxmox-ve.ipAddress = LT.this.interconnect.IPv4;
 
   networking.hosts = {
@@ -73,43 +71,12 @@
   hardware.graphics.enable = true;
   hardware.graphics.extraPackages = [ pkgs.mesa.drivers ];
 
-  systemd.network.netdevs.br-lan = {
-    netdevConfig = {
-      Kind = "bridge";
-      Name = "br-lan";
-    };
-  };
-
-  systemd.network.netdevs.br-lan1 = {
-    netdevConfig = {
-      Kind = "bridge";
-      Name = "br-lan1";
-    };
-  };
-
-  systemd.network.networks.eth0 = {
-    matchConfig.Name = "eth0";
-    networkConfig.Bridge = "br-lan";
-    linkConfig.RequiredForOnline = "enslaved";
-  };
-
-  systemd.network.networks.eth1 = {
-    matchConfig.Name = "eth1";
-    networkConfig.Bridge = "br-lan1";
-    linkConfig.RequiredForOnline = "enslaved";
-  };
-
-  systemd.network.networks.br-lan = {
+  systemd.network.networks.br0 = {
     address = [ "${LT.this.interconnect.IPv4}/24" ];
     gateway = [ "192.168.0.1" ];
-    matchConfig.Name = "br-lan";
+    matchConfig.Name = "br0";
+    linkConfig.MTUBytes = "9000";
     networkConfig.IPv6AcceptRA = "yes";
-  };
-
-  systemd.network.networks.br-lan1 = {
-    matchConfig.Name = "br-lan1";
-    networkConfig.ConfigureWithoutCarrier = true;
-    linkConfig.RequiredForOnline = "no";
   };
 
   systemd.services.pve-proxy-cert-install = {
