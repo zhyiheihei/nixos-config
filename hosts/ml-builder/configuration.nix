@@ -143,7 +143,7 @@ in
         lib.filterAttrsRecursive (_: v: v != null) (
           lib.recursiveUpdate config.services.hydra-builder.settings {
             maxJobs = 1;
-            buildCores = 4;
+            buildCores = 8;
             mandatoryFeatures = [ "big-parallel" ];
             supportedFeatures = [
               "aarch64-cross"
