@@ -1,5 +1,6 @@
 { inputs, ... }:
 final: prev: {
+  adblock-proxy = final.pkgsStatic.callPackage ../pkgs/adblock-proxy { };
   asrock-fan-control = final.callPackage ../pkgs/asrock-fan-control { };
   asterisk-never-gonna = final.callPackage ../pkgs/asterisk-never-gonna { };
   base-commands = final.callPackage ../pkgs/base-commands { };
@@ -11,7 +12,6 @@ final: prev: {
   lantian-secrets = final.callPackage ../pkgs/lantian-secrets { };
   markdown-apa7th-docx =
     inputs.markdown-apa7th-docx.packages."${prev.stdenv.hostPlatform.system}".default;
-  mqvpn = final.callPackage ../pkgs/mqvpn { };
   nix-tree-rs = inputs.nix-tree-rs.packages."${prev.stdenv.hostPlatform.system}".default;
   picoforge = inputs.picoforge.packages."${prev.stdenv.hostPlatform.system}".picoforge;
   port-audit = final.pkgsStatic.callPackage ../pkgs/port-audit { };

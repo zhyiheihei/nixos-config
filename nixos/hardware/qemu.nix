@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   pkgs,
   ...
@@ -52,12 +53,27 @@
     PrivateDevices = false;
     PrivateUsers = false;
     BindPaths = [ "/dev/virtio-ports" ];
+    RestrictAddressFamilies = [
+      "AF_UNIX"
+      "AF_INET"
+      "AF_INET6"
+      "AF_NETLINK"
+    ];
   };
+  systemd.services.qemu-guest-agent.restartTriggers = [
+    config.environment.etc."qemu/qemu-ga.conf".source
+  ];
 
   lantian.harden.qemu-guest-agent = {
     enable = true;
     enableTripwire = true;
+    etc."qemu/qemu-ga.conf" = true;
   };
+
+  environment.etc."qemu/qemu-ga.conf".text = ''
+    [general]
+    block-rpcs=guest-exec,guest-exec-status
+  '';
 
   lantian.hostType = "vm";
 }

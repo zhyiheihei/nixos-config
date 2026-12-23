@@ -5,11 +5,17 @@
 let
   lapiHost = LT.hosts.greencloud.ltnet.IPv4;
   lapiPort = LT.portStr.CrowdSec.LAPI;
-  syslogFormat = "<SYSLOG_TIMESTAMP><_HOSTNAME> <SYSLOG_IDENTIFIER>[<_PID>]: <_msg>";
-  journalLogs = unit: {
+  syslogFormat = "<_time> <_HOSTNAME> <SYSLOG_IDENTIFIER>[<_PID>]: <_msg>";
+  journalLogsAs = program: unit: {
     source = "victorialogs";
     url = "http://127.0.0.1:${LT.portStr.VictoriaLogsBackend}";
-    query = ''{job="journal",_SYSTEMD_UNIT="${unit}"} | format "${syslogFormat}"'';
+    query = ''{job="journal",_SYSTEMD_UNIT="${unit}"} | format "<_time> <_HOSTNAME> ${program}[<_PID>]: <_msg>"'';
+    labels.type = "syslog";
+  };
+  fileLogs = program: job: {
+    source = "victorialogs";
+    url = "http://127.0.0.1:${LT.portStr.VictoriaLogsBackend}";
+    query = ''{job="${job}"} | format "<_time> <host> ${program}[1]: <_msg>"'';
     labels.type = "syslog";
   };
 in
@@ -17,11 +23,47 @@ in
   services.crowdsec = {
     enable = true;
     autoUpdateService = false;
-    hub.collections = [
-      "crowdsecurity/linux"
-      "crowdsecurity/nginx"
-      "crowdsecurity/asterisk"
-    ];
+    hub = {
+      collections = [
+        "crowdsecurity/linux"
+        "crowdsecurity/nginx"
+        "crowdsecurity/asterisk"
+        "crowdsecurity/wordpress"
+        "crowdsecurity/nextcloud"
+        "crowdsecurity/mysql"
+        "crowdsecurity/pgsql"
+        "crowdsecurity/smb"
+        "crowdsecurity/endlessh"
+        "fulljackz/proxmox"
+        "tntdruid/radicale"
+        "gilbsgilbs/qbittorrent"
+        "schiz0phr3ne/sonarr"
+        "schiz0phr3ne/radarr"
+        "schiz0phr3ne/prowlarr"
+      ];
+      parsers = [
+        "crowdsecurity/actual-budget-whitelist"
+        "crowdsecurity/jellyfin-whitelist"
+        "pscriptos/matrix-media-whitelist"
+        "Dominic-Wagner/vaultwarden-logs"
+        "LePresidente/gitea-logs"
+        "LePresidente/grafana-logs"
+        "LePresidente/jellyfin-logs"
+        "gauth-fr/immich-logs"
+        "jbowdre/miniflux-logs"
+      ];
+      scenarios = [
+        "Dominic-Wagner/vaultwarden-bf"
+        "LePresidente/gitea-bf"
+        "LePresidente/grafana-bf"
+        "LePresidente/jellyfin-bf"
+        "gauth-fr/immich-bf"
+        "jbowdre/miniflux-bf"
+      ];
+      postoverflows = [
+        "pscriptos/matrix-whitelist"
+      ];
+    };
     settings.console.configuration = {
       share_manual_decisions = true;
       share_tainted = true;
@@ -35,39 +77,36 @@ in
         online_client.credentials_path = "/var/lib/crowdsec/data/online_api_credentials.yaml";
       };
       acquisitions = [
-        (journalLogs "sshd.service")
-        (journalLogs "nginx.service")
-        (journalLogs "asterisk.service")
+        {
+          source = "victorialogs";
+          url = "http://127.0.0.1:${LT.portStr.VictoriaLogsBackend}";
+          query = ''{job="journal"} _SYSTEMD_UNIT:~"^(sshd|nginx|asterisk|endlessh|gitea|vaultwarden|immich-server|miniflux|radicale|nextcloud-cron|phpfpm-nextcloud|sonarr|radarr|prowlarr|jellyfin|postgresql|pvedaemon)[.]service$" | format "${syslogFormat}"'';
+          labels.type = "syslog";
+        }
+        (journalLogsAs "grafana" "grafana.service")
+        (journalLogsAs "mysql" "mysql.service")
+        (fileLogs "qbittorrent" "qbittorrent")
+        (fileLogs "smb" "smb")
+      ];
+      postOverflows.s01Whitelist = [
+        {
+          name = "lantian/http-scenario-whitelist";
+          description = "Whitelist all alerts from HTTP crawling and probing scenarios";
+          whitelist = {
+            reason = "Do not generate decisions from HTTP crawling or probing detection";
+            expression = [
+              "evt.Overflow.Alert.GetScenario() in ['crowdsecurity/http-crawl-non_statics', 'crowdsecurity/http-probing']"
+            ];
+          };
+        }
       ];
       parsers.s02Enrich = [
         {
-          name = "lantian/ltnet-whitelist";
-          description = "Whitelist events from LTNET address ranges";
+          name = "lantian/private-whitelist";
+          description = "Whitelist events from private and reserved address ranges";
           whitelist = {
-            reason = "LTNET addresses are not external attack sources";
-            cidr = LT.constants.ltnet.IPv4 ++ LT.constants.ltnet.IPv6;
-          };
-        }
-        {
-          name = "lantian/fastpit-crawl-whitelist";
-          description = "Exclude the fastpit vhost from HTTP crawl detection";
-          filter = "evt.Meta.service == 'http' && evt.Meta.target_fqdn == 'posts.zhyi.xin' && evt.Meta.log_type in ['http_access-log', 'http_error-log']";
-          whitelist = {
-            reason = "posts.zhyi.xin generates many distinct GET/HEAD paths by design";
-            expression = [
-              "evt.Parsed.verb in ['GET', 'HEAD']"
-            ];
-          };
-        }
-        {
-          name = "lantian/attic-whitelist";
-          description = "Exclude the attic placeholder vhost from HTTP scenarios";
-          filter = "evt.Meta.service == 'http' && evt.Meta.target_fqdn == 'attic.zhyi.xin' && evt.Meta.log_type in ['http_access-log', 'http_error-log']";
-          whitelist = {
-            reason = "attic.zhyi.xin returns 400 for every path after the cache migration";
-            expression = [
-              "evt.Meta.http_status in ['400', '403', '404']"
-            ];
+            reason = "Private and reserved addresses are not external attack sources";
+            cidr = LT.constants.reservedFull.IPv4 ++ LT.constants.reservedFull.IPv6;
           };
         }
       ];

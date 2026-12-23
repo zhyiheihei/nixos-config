@@ -120,6 +120,11 @@ let
           default = false;
           description = "The model ships multi-token prediction draft heads (llama kind).";
         };
+        stop = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [ ];
+          description = "Stop strings enforced on requests to the model (llama kind).";
+        };
         batchSize = lib.mkOption {
           type = lib.types.nullOr lib.types.int;
           default = null;
@@ -314,6 +319,14 @@ let
 
   registry = {
     # keep-sorted start block=yes
+    "ecogpt-humanizer-mini-27b" = {
+      name = "EcoHuman Mini 27B";
+      hfRepo = "ecogpt/humanizer-mini-27b-GGUF";
+      hfFile = "EcoHuman-Mini-27B-Q4_K_M.gguf";
+      ctxSize = 4096;
+      maxTokens = 4096;
+      minVramGB = 24;
+    };
     "gemma4-26b-a4b" = {
       name = "Gemma 4 26B A4B";
       hfRepo = "huihui-ai/Huihui-gemma-4-26B-A4B-it-qat-q4_0-unquantized-abliterated-GGUF";
@@ -337,6 +350,25 @@ let
       # The S24 tier is the one that fits a 24 GB card; a host that runs it names
       # the tier on this entry
       minVramGB = 24;
+    };
+    "hemmingway-1.5" = {
+      name = "Hemmingway 1.5";
+      hfRepo = "bartowski/HemmingwayAI_Hemmingway-1.5-GGUF";
+      hfFile = "HemmingwayAI_Hemmingway-1.5-Q4_K_M.gguf";
+      kv = "q8_0";
+      mtp = true;
+      ctxSize = 32768;
+      maxTokens = 8192;
+      thinking = true;
+      minVramGB = 24;
+    };
+    "jialinyyzz-humanizer" = {
+      name = "Humanizer 12B";
+      hfRepo = "jialinyyzz/humanizer";
+      hfFile = "humanizer-12b-Q8_0.gguf";
+      ctxSize = 8192;
+      maxTokens = 8192;
+      minVramGB = 16;
     };
     "nomic-embed-code" = {
       name = "Nomic Embed Code";
@@ -451,6 +483,15 @@ let
       ctxSize = 4096;
       maxTokens = 2048;
       minVramGB = 24;
+    };
+    "smaug-humanizer" = {
+      name = "Smaug Humanizer 12B";
+      hfRepo = "abacusai/Smaug-Humanizer-GGUF";
+      hfFile = "Smaug-Humanizer-Q8_0.gguf";
+      ctxSize = 8192;
+      maxTokens = 8192;
+      stop = [ "<end_of_turn>" ];
+      minVramGB = 16;
     };
     # keep-sorted end
   };

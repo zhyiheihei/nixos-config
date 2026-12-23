@@ -22,11 +22,11 @@ let
     # Default routing to home router
     {
       target = "0.0.0.0/0";
-      via = defaultGatewayHost.ltnet.IPv4;
+      via = LT.hosts.router.ltnet.IPv4;
     }
     {
       target = "::/0";
-      via = defaultGatewayHost.ltnet.IPv6;
+      via = LT.hosts.router.ltnet.IPv6;
     }
 
     # SideStore
@@ -59,7 +59,7 @@ in
     networks = {
       "000001" = {
         name = "ltnet";
-        mtu = 1400;
+        mtu = 1280;
         multicastLimit = 256;
         routes = ztRoutes;
         members = LT.zerotier.hosts;
