@@ -53,6 +53,7 @@ in
         gimp
         gopher
         handbrake
+        heroic
         imagemagick
         immich-cli
         inputs.zhyi-packages.packages.${pkgs.stdenv.hostPlatform.system}.lceda-pro-bin
