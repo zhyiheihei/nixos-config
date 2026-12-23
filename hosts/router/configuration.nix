@@ -204,7 +204,7 @@ let
           for address in interface.get("addr_info", []):
               if address.get("family") == "inet":
                   lines.append(
-                      f"router_wan_address_info{{address={label(address['local'])}}} 1"
+                      f"router_wan_address_info{{interface={label(interface.get('ifname', 'ppp0'))},address={label(address['local'])}}} 1"
                   )
 
       output.parent.mkdir(parents=True, exist_ok=True)
@@ -223,7 +223,7 @@ let
   qualityScript = pkgs.writeShellScript "router-quality" ''
     set -eu
     out=${metricsDir}/router-quality.prom
-    tmp=$(mktemp .router-quality.XXXXXX)
+    tmp=$(mktemp ${metricsDir}/.router-quality.XXXXXX)
     trap 'rm -f "$tmp"' EXIT
     {
       echo "# HELP router_quality_ping_rtt_ms End-to-end ICMP RTT to public targets."
