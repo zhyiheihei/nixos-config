@@ -174,7 +174,6 @@ in
     ../../nixos/hardware/rockchip/accelerator-metrics.nix
     ../../nixos/optional-apps/food-dashboard.nix
     ../../nixos/optional-apps/frigate-rockchip.nix
-    ../../nixos/optional-apps/hydra
     ../../nixos/optional-apps/ignis.nix
     # ../../nixos/optional-apps/microsoft-rewards-script.nix
     ../../nixos/optional-apps/ncps-client.nix
@@ -251,9 +250,6 @@ in
   systemd.services.nix-daemon.environment = hydraProxy // {
     GOPROXY = "https://goproxy.cn,direct";
   };
-  systemd.services.hydra-evaluator.environment = hydraProxy;
-  systemd.services.hydra-queue-runner.environment = hydraProxy;
-  systemd.services.hydra-builder.environment = hydraProxy;
 
   nix.buildMachines =
     let
@@ -362,7 +358,6 @@ in
         "${LT.portStr.V2Ray.HttpClient}".type = "local";
       };
       LTNET.tcpPorts = {
-        "${LT.portStr.Hydra.QueueRunnerGRPC}".type = "local";
         "${LT.portStr.V2Ray.SocksClient}".type = "local";
         "${LT.portStr.V2Ray.HttpClient}".type = "local";
       };
@@ -502,23 +497,6 @@ in
   };
 
   nix.settings.plugin-files = lib.mkForce [ ];
-  systemd.timers.hydra-check-kernel-jobsets.enable = false;
-
-  services.hydra.evaluatorSettings = {
-    allow_import_from_derivation = true;
-    evaluator_workers = 1;
-    evaluator_max_memory_size = 8192;
-    eval_timeout = 7200;
-  };
-  services.hydra.queueRunner.package =
-    (pkgs.hydra-queue-runner.override {
-      withOtel = config.services.hydra.queueRunner.otel.enable;
-    }).overrideAttrs
-      (old: {
-        patches = (old.patches or [ ]) ++ [ ../../patches/hydra-queue-runner-resolve-inputs.patch ];
-      });
-  services.hydra.queueRunner.grpc.address = lib.mkForce LT.this.ltnet.IPv4;
-  services.hydra-builder.queueRunnerAddr = lib.mkForce "http://${LT.this.ltnet.IPv4}:${LT.portStr.Hydra.QueueRunnerGRPC}";
 
   # Static binary cache endpoint backing LT.constants.nix.substituters, served
   # by the fleet-wide lab local vhost (nixos/common-apps/nginx/vhost-lab.nix).

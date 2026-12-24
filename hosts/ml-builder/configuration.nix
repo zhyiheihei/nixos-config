@@ -20,6 +20,7 @@ in
     ./hardware-configuration.nix
 
     ../../nixos/optional-apps/clash-verge.nix
+    ../../nixos/optional-apps/hydra
     ../../nixos/optional-apps/krig-miner.nix
     ../../nixos/optional-apps/ncps-client.nix
     ../../nixos/optional-apps/obs-studio.nix
@@ -116,13 +117,30 @@ in
     group = "hydra";
   };
 
+  systemd.services.hydra-evaluator.environment = hydraProxy;
+  systemd.services.hydra-queue-runner.environment = hydraProxy;
   systemd.services.hydra-builder.environment = hydraProxy;
 
   services.hydra-builder = {
     enable = true;
     authorizationFile = config.sops.secrets.hydra-queue-runner-token.path;
-    queueRunnerAddr = "http://${LT.hosts.opi5p.ltnet.IPv4}:${LT.portStr.Hydra.QueueRunnerGRPC}";
   };
+
+  systemd.timers.hydra-check-kernel-jobsets.enable = false;
+
+  services.hydra.evaluatorSettings = {
+    allow_import_from_derivation = true;
+    evaluator_workers = 1;
+    evaluator_max_memory_size = 8192;
+    eval_timeout = 7200;
+  };
+  services.hydra.queueRunner.package =
+    (pkgs.hydra-queue-runner.override {
+      withOtel = config.services.hydra.queueRunner.otel.enable;
+    }).overrideAttrs
+      (old: {
+        patches = (old.patches or [ ]) ++ [ ../../patches/hydra-queue-runner-resolve-inputs.patch ];
+      });
 
   services.hydra-builder.settings = {
     maxJobs = 2;
