@@ -208,7 +208,7 @@ let
     {
       recordType = "CNAME";
       name = "hydra";
-      target = "greencloud";
+      target = "tencent";
       ttl = "1h";
     }
     {
