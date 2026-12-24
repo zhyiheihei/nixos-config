@@ -2,6 +2,7 @@
   inputs,
   lib,
   LT,
+  pkgs,
   ...
 }:
 let
@@ -79,6 +80,10 @@ in
   };
 
   networking.nameservers = lib.mkForce [ "192.168.0.1" ];
+
+  networking.modemmanager.package = pkgs.modemmanager.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [ ../../patches/modemmanager-netlink-uaf.patch ];
+  });
 
   lantian.firewall.zones = {
     WAN.ports."${LT.portStr.Minecraft}".type = "local";
