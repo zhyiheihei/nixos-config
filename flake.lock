@@ -858,11 +858,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797528152,
-        "narHash": "sha256-HWkh8T1KYEvj9qGUzZt7XreVhFKn0hBRNdR8lFqsvb8=",
+        "lastModified": 1798056368,
+        "narHash": "sha256-RiV8dFU7HcwhchCRYkZHz97Ht7Bi/7oysoK7vRZqgzc=",
         "owner": "Mic92",
         "repo": "nixfmt-rs",
-        "rev": "88ab5b8852c5fc5d6077d14624e2aead55427cc9",
+        "rev": "eb5853821ee841dee9614301cfd58fbdd60a480e",
         "type": "github"
       },
       "original": {
@@ -1673,11 +1673,11 @@
         "treefmt-nix": "treefmt-nix_3"
       },
       "locked": {
-        "lastModified": 1797985860,
-        "narHash": "sha256-APhekwJNpEAvgxS4A/i2uV2prvt8oP2zjCEN1qf/OE8=",
+        "lastModified": 1798071753,
+        "narHash": "sha256-s+FaPAjIqw9nvak2Ivq+5KSeASfrukwuTZxWgZvQLSY=",
         "owner": "zhyiheihei",
         "repo": "zhyi-packages",
-        "rev": "acaa6b282450ab9bd8c39a13161ec7c49814f2c5",
+        "rev": "8ad5cb4fd09fadd733cc3c4f611a5adb540c565c",
         "type": "github"
       },
       "original": {
