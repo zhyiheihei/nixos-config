@@ -8,17 +8,17 @@
 {
   anthropic-skills = {
     pname = "anthropic-skills";
-    version = "c82f95bc9d46711013adb11f692bcd915f559ce0";
+    version = "719bc4d770751e89b8937629f83a2f87bcdef070";
     src = fetchgit {
       url = "https://github.com/anthropics/skills.git";
-      rev = "c82f95bc9d46711013adb11f692bcd915f559ce0";
+      rev = "719bc4d770751e89b8937629f83a2f87bcdef070";
       fetchSubmodules = false;
       deepClone = false;
       leaveDotGit = false;
       sparseCheckout = [ ];
-      sha256 = "sha256-nRGOpLtU+chTbXIm5j9nKTLWFhGz4I16NF3f0GAZibU=";
+      sha256 = "sha256-xpSuQcB2C81rJ4PZmTVooP7ZImtxVAbYtRzOsiNC2/I=";
     };
-    date = "2026-12-04";
+    date = "2026-12-22";
   };
   anti-fooling-hot-line = {
     pname = "anti-fooling-hot-line";
@@ -65,20 +65,8 @@
     src = fetchurl {
       url = "https://peerfinder.dn42.dev/agent/peerfinder-agent.py?ver=1.2.0";
       name = "peerfinder-agent.py";
-      sha256 = "sha256-nL4sIU3EQmKiTyGV+ljk4erz7ihYTsWkO0WlCzeKVV4=";
+      sha256 = "sha256-2UeA3e1Np/uAbbNG0oVSknayjbAAV6yo8MUgzYM+TBg=";
     };
-  };
-  dnscontrol-xddxdd = {
-    pname = "dnscontrol-xddxdd";
-    version = "e6593f9308f4bc1d56298055ad43f7585ff7e78b";
-    src = fetchFromGitHub {
-      owner = "xddxdd";
-      repo = "dnscontrol";
-      rev = "e6593f9308f4bc1d56298055ad43f7585ff7e78b";
-      fetchSubmodules = false;
-      sha256 = "sha256-dVkXRoqOySIBuL0Jq7AuY3eFTP5bbmib1Vwgw5VxOHg=";
-    };
-    date = "2026-12-06";
   };
   grafana-falconlogscale-datasource = {
     pname = "grafana-falconlogscale-datasource";
@@ -124,17 +112,17 @@
   };
   lobe-icons = {
     pname = "lobe-icons";
-    version = "5034719d101444e1e5931831bdc1a858c9111f8a";
+    version = "c71762f85b4eb965f369de91a1063cd5cebbd623";
     src = fetchgit {
       url = "https://github.com/lobehub/lobe-icons.git";
-      rev = "5034719d101444e1e5931831bdc1a858c9111f8a";
+      rev = "c71762f85b4eb965f369de91a1063cd5cebbd623";
       fetchSubmodules = false;
       deepClone = false;
       leaveDotGit = false;
       sparseCheckout = [ ];
-      sha256 = "sha256-qZGh0rb3NrpK5XDuxizbeTJg9QI91XKsaJNyhN8AWqs=";
+      sha256 = "sha256-wcUqIaipPJZkm3wtYUIytHbNgwD50pbV/qb8u7vrk70=";
     };
-    date = "2026-11-30";
+    date = "2026-12-12";
   };
   mattpocock-skills = {
     pname = "mattpocock-skills";
@@ -185,43 +173,43 @@
   };
   noctalia-community-plugins = {
     pname = "noctalia-community-plugins";
-    version = "7a44938c17e7bfe9c2ada901ed16516ea4f585a1";
+    version = "2aa247e8fcfee57e520048e02eca3e33dfebfe67";
     src = fetchgit {
       url = "https://github.com/noctalia-dev/community-plugins.git";
-      rev = "7a44938c17e7bfe9c2ada901ed16516ea4f585a1";
+      rev = "2aa247e8fcfee57e520048e02eca3e33dfebfe67";
       fetchSubmodules = false;
       deepClone = false;
       leaveDotGit = false;
       sparseCheckout = [ ];
-      sha256 = "sha256-JF0tTFsIXNRIu+EDXzDYlfKBKY2ix02C508c5M6zhvo=";
+      sha256 = "sha256-cJDeFpjLFszUTJ5JPPT2T3RWjtG10Vxiuc1Yy/8shgM=";
     };
-    date = "2026-12-09";
+    date = "2026-12-16";
   };
   noctalia-official-plugins = {
     pname = "noctalia-official-plugins";
-    version = "b5d3e2d73b66e70e13474284592aa88bbc2a51d7";
+    version = "b18a8380655dff1eee8c3bb8807c5f5e2ffa7f5b";
     src = fetchgit {
       url = "https://github.com/noctalia-dev/official-plugins.git";
-      rev = "b5d3e2d73b66e70e13474284592aa88bbc2a51d7";
+      rev = "b18a8380655dff1eee8c3bb8807c5f5e2ffa7f5b";
       fetchSubmodules = false;
       deepClone = false;
       leaveDotGit = false;
       sparseCheckout = [ ];
-      sha256 = "sha256-W8zVMxjtiAtZa7gPaQN6G02Fa13WGvVIZAEV3OTlXCE=";
+      sha256 = "sha256-lSek7v3EG4jBCY6vQkFaNt2BetQineURLpgJTBhgVl0=";
     };
-    date = "2026-12-04";
+    date = "2026-12-23";
   };
   nvidia-patch = {
     pname = "nvidia-patch";
-    version = "7cff7e2aace504f46fa088cd5ee02889350494fb";
+    version = "e7ecf274935d67fbe3d7acbf507af23e2cb45a25";
     src = fetchFromGitHub {
       owner = "keylase";
       repo = "nvidia-patch";
-      rev = "7cff7e2aace504f46fa088cd5ee02889350494fb";
+      rev = "e7ecf274935d67fbe3d7acbf507af23e2cb45a25";
       fetchSubmodules = false;
-      sha256 = "sha256-CuZF4n1kTp/UAgdD5COv/dTvcr04GlMTR2ABjPdlzEw=";
+      sha256 = "sha256-GjBBEuQYq3yruAm0S+q4zel1bLLg7ubp32NFXUaBN0A=";
     };
-    date = "2026-11-27";
+    date = "2026-12-21";
   };
   openspeedtest = {
     pname = "openspeedtest";
@@ -263,15 +251,15 @@
   };
   tar1090-db = {
     pname = "tar1090-db";
-    version = "33dd01d8a3a460ef249e8733366093f006bac46f";
+    version = "bb36c18e32b5094866a5ffad5b3aef7fae6c1835";
     src = fetchFromGitHub {
       owner = "wiedehopf";
       repo = "tar1090-db";
-      rev = "33dd01d8a3a460ef249e8733366093f006bac46f";
+      rev = "bb36c18e32b5094866a5ffad5b3aef7fae6c1835";
       fetchSubmodules = false;
-      sha256 = "sha256-y+3Dl7bFe92QMSbQ5R7evmtuP0U+zZ6C/xuqaGOoDWs=";
+      sha256 = "sha256-JA5BwNdcxdBjtijks5PULqqG9Z21cTMCTOhw7j8W6CM=";
     };
-    date = "2026-12-07";
+    date = "2026-12-21";
   };
   um-react = {
     pname = "um-react";
@@ -283,13 +271,13 @@
   };
   vscode-vibrancy-continued = {
     pname = "vscode-vibrancy-continued";
-    version = "v1.7.0";
+    version = "v1.7.1";
     src = fetchFromGitHub {
       owner = "illixion";
       repo = "vscode-vibrancy-continued";
-      rev = "v1.7.0";
+      rev = "v1.7.1";
       fetchSubmodules = false;
-      sha256 = "sha256-0Qq1x+UcF1bWP2GcenMgPk4ptoB35fdQe9qC9c6hAQI=";
+      sha256 = "sha256-nZK6xjdsz8YokDG4VQUQdgYBL36pm4HHJ+/Omcq9f3g=";
     };
   };
   wordpress-theme-twentyeleven = {

@@ -929,5 +929,49 @@ class DnsViews(Base):
         self.assertEqual(self.report(), self.report())
 
 
+class UpstreamFirstPolicy(Base):
+    """生成物/共享 derivation 源码/自动更新策略的上游优先审计。"""
+
+    def test_generated_source_drift_is_fatal(self):
+        self.fx.scenario(
+            {"helpers/_sources/generated.nix": b"v1\n"},
+            {"helpers/_sources/generated.nix": b"v1\n"},
+            {"helpers/_sources/generated.nix": b"v0\n"},
+            shared=("helpers",),
+        )
+        out, err, code = run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("生成物未逐字跟随 exam", out)
+        self.assertIn("生成物脱离 1 个", err)
+
+    def test_allowlisted_derivation_override_is_fatal(self):
+        self.fx.scenario(
+            {"overlays/50-general.nix": b"a\n"},
+            {"overlays/50-general.nix": b"a\n"},
+            {"overlays/50-general.nix": b"b\n"},
+            allow=[("overlays/50-general.nix", "改包")],
+            shared=("overlays",),
+        )
+        self.fx.freeze()
+        out, err, code = run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("共享 derivation 源文件存在 fork 覆盖", out)
+        self.assertIn("derivation 覆盖 1 个", err)
+
+    def test_shared_auto_update_workflow_is_fatal(self):
+        self.fx.scenario(
+            {"home/a.nix": b"a\n"},
+            {"home/a.nix": b"a\n"},
+            {"home/a.nix": b"a\n"},
+        )
+        wf = self.fx.root / ".github/workflows/auto-update-data.yml"
+        wf.parent.mkdir(parents=True, exist_ok=True)
+        wf.write_text("on:\n  schedule:\n    - cron: '0 0 * * *'\n")
+        out, err, code = run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("上游优先策略违规", out)
+        self.assertIn("自动化策略违规 1 个", err)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -1,7 +1,7 @@
 {
     "anthropic-skills": {
         "cargoLock": null,
-        "date": "2026-12-04",
+        "date": "2026-12-22",
         "extract": null,
         "name": "anthropic-skills",
         "passthru": null,
@@ -11,13 +11,13 @@
             "fetchSubmodules": false,
             "leaveDotGit": false,
             "name": null,
-            "rev": "c82f95bc9d46711013adb11f692bcd915f559ce0",
-            "sha256": "sha256-nRGOpLtU+chTbXIm5j9nKTLWFhGz4I16NF3f0GAZibU=",
+            "rev": "719bc4d770751e89b8937629f83a2f87bcdef070",
+            "sha256": "sha256-xpSuQcB2C81rJ4PZmTVooP7ZImtxVAbYtRzOsiNC2/I=",
             "sparseCheckout": [],
             "type": "git",
             "url": "https://github.com/anthropics/skills.git"
         },
-        "version": "c82f95bc9d46711013adb11f692bcd915f559ce0"
+        "version": "719bc4d770751e89b8937629f83a2f87bcdef070"
     },
     "anti-fooling-hot-line": {
         "cargoLock": null,
@@ -93,32 +93,11 @@
         "pinned": false,
         "src": {
             "name": "peerfinder-agent.py",
-            "sha256": "sha256-nL4sIU3EQmKiTyGV+ljk4erz7ihYTsWkO0WlCzeKVV4=",
+            "sha256": "sha256-2UeA3e1Np/uAbbNG0oVSknayjbAAV6yo8MUgzYM+TBg=",
             "type": "url",
             "url": "https://peerfinder.dn42.dev/agent/peerfinder-agent.py?ver=1.2.0"
         },
         "version": "1.2.0"
-    },
-    "dnscontrol-xddxdd": {
-        "cargoLock": null,
-        "date": "2026-12-06",
-        "extract": null,
-        "name": "dnscontrol-xddxdd",
-        "passthru": null,
-        "pinned": false,
-        "src": {
-            "deepClone": false,
-            "fetchSubmodules": false,
-            "leaveDotGit": false,
-            "name": null,
-            "owner": "xddxdd",
-            "repo": "dnscontrol",
-            "rev": "e6593f9308f4bc1d56298055ad43f7585ff7e78b",
-            "sha256": "sha256-dVkXRoqOySIBuL0Jq7AuY3eFTP5bbmib1Vwgw5VxOHg=",
-            "sparseCheckout": [],
-            "type": "github"
-        },
-        "version": "e6593f9308f4bc1d56298055ad43f7585ff7e78b"
     },
     "grafana-falconlogscale-datasource": {
         "cargoLock": null,
@@ -193,7 +172,7 @@
     },
     "lobe-icons": {
         "cargoLock": null,
-        "date": "2026-11-30",
+        "date": "2026-12-12",
         "extract": null,
         "name": "lobe-icons",
         "passthru": null,
@@ -203,13 +182,13 @@
             "fetchSubmodules": false,
             "leaveDotGit": false,
             "name": null,
-            "rev": "5034719d101444e1e5931831bdc1a858c9111f8a",
-            "sha256": "sha256-qZGh0rb3NrpK5XDuxizbeTJg9QI91XKsaJNyhN8AWqs=",
+            "rev": "c71762f85b4eb965f369de91a1063cd5cebbd623",
+            "sha256": "sha256-wcUqIaipPJZkm3wtYUIytHbNgwD50pbV/qb8u7vrk70=",
             "sparseCheckout": [],
             "type": "git",
             "url": "https://github.com/lobehub/lobe-icons.git"
         },
-        "version": "5034719d101444e1e5931831bdc1a858c9111f8a"
+        "version": "c71762f85b4eb965f369de91a1063cd5cebbd623"
     },
     "mattpocock-skills": {
         "cargoLock": null,
@@ -297,7 +276,7 @@
     },
     "noctalia-community-plugins": {
         "cargoLock": null,
-        "date": "2026-12-09",
+        "date": "2026-12-16",
         "extract": null,
         "name": "noctalia-community-plugins",
         "passthru": null,
@@ -307,17 +286,17 @@
             "fetchSubmodules": false,
             "leaveDotGit": false,
             "name": null,
-            "rev": "7a44938c17e7bfe9c2ada901ed16516ea4f585a1",
-            "sha256": "sha256-JF0tTFsIXNRIu+EDXzDYlfKBKY2ix02C508c5M6zhvo=",
+            "rev": "2aa247e8fcfee57e520048e02eca3e33dfebfe67",
+            "sha256": "sha256-cJDeFpjLFszUTJ5JPPT2T3RWjtG10Vxiuc1Yy/8shgM=",
             "sparseCheckout": [],
             "type": "git",
             "url": "https://github.com/noctalia-dev/community-plugins.git"
         },
-        "version": "7a44938c17e7bfe9c2ada901ed16516ea4f585a1"
+        "version": "2aa247e8fcfee57e520048e02eca3e33dfebfe67"
     },
     "noctalia-official-plugins": {
         "cargoLock": null,
-        "date": "2026-12-04",
+        "date": "2026-12-23",
         "extract": null,
         "name": "noctalia-official-plugins",
         "passthru": null,
@@ -327,17 +306,17 @@
             "fetchSubmodules": false,
             "leaveDotGit": false,
             "name": null,
-            "rev": "b5d3e2d73b66e70e13474284592aa88bbc2a51d7",
-            "sha256": "sha256-W8zVMxjtiAtZa7gPaQN6G02Fa13WGvVIZAEV3OTlXCE=",
+            "rev": "b18a8380655dff1eee8c3bb8807c5f5e2ffa7f5b",
+            "sha256": "sha256-lSek7v3EG4jBCY6vQkFaNt2BetQineURLpgJTBhgVl0=",
             "sparseCheckout": [],
             "type": "git",
             "url": "https://github.com/noctalia-dev/official-plugins.git"
         },
-        "version": "b5d3e2d73b66e70e13474284592aa88bbc2a51d7"
+        "version": "b18a8380655dff1eee8c3bb8807c5f5e2ffa7f5b"
     },
     "nvidia-patch": {
         "cargoLock": null,
-        "date": "2026-11-27",
+        "date": "2026-12-21",
         "extract": null,
         "name": "nvidia-patch",
         "passthru": null,
@@ -349,12 +328,12 @@
             "name": null,
             "owner": "keylase",
             "repo": "nvidia-patch",
-            "rev": "7cff7e2aace504f46fa088cd5ee02889350494fb",
-            "sha256": "sha256-CuZF4n1kTp/UAgdD5COv/dTvcr04GlMTR2ABjPdlzEw=",
+            "rev": "e7ecf274935d67fbe3d7acbf507af23e2cb45a25",
+            "sha256": "sha256-GjBBEuQYq3yruAm0S+q4zel1bLLg7ubp32NFXUaBN0A=",
             "sparseCheckout": [],
             "type": "github"
         },
-        "version": "7cff7e2aace504f46fa088cd5ee02889350494fb"
+        "version": "e7ecf274935d67fbe3d7acbf507af23e2cb45a25"
     },
     "openspeedtest": {
         "cargoLock": null,
@@ -420,7 +399,7 @@
     },
     "tar1090-db": {
         "cargoLock": null,
-        "date": "2026-12-07",
+        "date": "2026-12-21",
         "extract": null,
         "name": "tar1090-db",
         "passthru": null,
@@ -432,12 +411,12 @@
             "name": null,
             "owner": "wiedehopf",
             "repo": "tar1090-db",
-            "rev": "33dd01d8a3a460ef249e8733366093f006bac46f",
-            "sha256": "sha256-y+3Dl7bFe92QMSbQ5R7evmtuP0U+zZ6C/xuqaGOoDWs=",
+            "rev": "bb36c18e32b5094866a5ffad5b3aef7fae6c1835",
+            "sha256": "sha256-JA5BwNdcxdBjtijks5PULqqG9Z21cTMCTOhw7j8W6CM=",
             "sparseCheckout": [],
             "type": "github"
         },
-        "version": "33dd01d8a3a460ef249e8733366093f006bac46f"
+        "version": "bb36c18e32b5094866a5ffad5b3aef7fae6c1835"
     },
     "um-react": {
         "cargoLock": null,
@@ -468,12 +447,12 @@
             "name": null,
             "owner": "illixion",
             "repo": "vscode-vibrancy-continued",
-            "rev": "v1.7.0",
-            "sha256": "sha256-0Qq1x+UcF1bWP2GcenMgPk4ptoB35fdQe9qC9c6hAQI=",
+            "rev": "v1.7.1",
+            "sha256": "sha256-nZK6xjdsz8YokDG4VQUQdgYBL36pm4HHJ+/Omcq9f3g=",
             "sparseCheckout": [],
             "type": "github"
         },
-        "version": "v1.7.0"
+        "version": "v1.7.1"
     },
     "wordpress-theme-twentyeleven": {
         "cargoLock": null,

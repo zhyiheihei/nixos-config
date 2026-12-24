@@ -37,9 +37,20 @@ SHARED_PATHS = [
     "pkgs",
     "tools",
 ]
-# 共享路径内的例外：nvfetcher 生成物随各仓更新节奏漂移，无对齐意义；
-# __pycache__ 是运行产物，混入会让 fork独有清单变成噪声。
-EXCLUDES = ("helpers/_sources/", "__pycache__")
+# 共享路径内的例外：__pycache__ 是运行产物，混入会让 fork独有清单变成噪声。
+# nvfetcher 生成物不再豁免：它们决定包源 hash，必须逐字跟随 exam。
+EXCLUDES = ("__pycache__",)
+# 生成物必须归一化后与 exam 完全一致，禁止 allowlist 豁免。
+STRICT_SOURCE_SYNC = ("helpers/_sources",)
+# 上游优先：这些路径只允许归一化环境值替换，不允许 fork 覆盖/改实现；
+# 必要 fork 修复放 fork 独有 overlay/模块，或先上游化 exam。
+DERIVATION_SENSITIVE = (
+    "overlays/",
+    "patches/",
+    "pkgs/",
+    "helpers/_sources/",
+    "nvfetcher.toml",
+)
 
 # 认可替换（顺序敏感，特例在前）。注意 lantian.* 选项前缀与 lantianCustomized
 # 是模块系统命名空间不是用户名，必须保持原样，故不用裸的 lantian→zhyi 规则。
@@ -838,7 +849,7 @@ def do_upstream(argv):
         work = (REPO / p).read_bytes()
         if upb == work:
             same.append(p)
-        elif normalize(upb) == normalize(work):
+        elif normalized_equal(p, upb, work):
             subst.append(p)
         elif p in allow:
             known.append(p)
@@ -1047,6 +1058,59 @@ def lock_report():
     return drift
 
 
+def normalized_equal(path, a, b):
+    """按文件类型比较归一化内容；nvfetcher 生成物忽略末尾换行差异（pre-commit 会补）。"""
+    na, nb = normalize(a), normalize(b)
+    if path.startswith("helpers/_sources/"):
+        nl = b"\n" if isinstance(na, bytes) else "\n"
+        na, nb = na.rstrip(nl), nb.rstrip(nl)
+    return na == nb
+
+
+def strict_source_sync_report():
+    """nvfetcher 生成物必须逐字（归一化后）跟随 exam；任何差异都直接失败。"""
+    bad = []
+    up = git(
+        "ls-tree", "-r", "--name-only", "-z", "exam/master", "--", *STRICT_SOURCE_SYNC
+    ).decode()
+    upstream = {p for p in up.split("\0") if p}
+    work = {p for p in worktree_files("helpers/_sources") if p.startswith("helpers/_sources/")}
+    for p in sorted(upstream | work):
+        if p not in work:
+            bad.append(f"缺失 {p}")
+        elif p not in upstream:
+            bad.append(f"上游无此文件 {p}")
+        else:
+            upb = git("show", f"exam/master:{p}")
+            wb = (REPO / p).read_bytes()
+            if not normalized_equal(p, upb, wb):
+                bad.append(f"内容不一致 {p}")
+    return bad
+
+
+def derivation_policy_report(known):
+    """共享 derivation 源文件不得以 allowlist 形式保留 fork 覆盖（上游优先）。"""
+    return sorted(
+        p
+        for p in known
+        if any(p == x or p.startswith(x) for x in DERIVATION_SENSITIVE)
+    )
+
+
+def automation_policy_report():
+    """fork 不得独立自动更新共享 flake.lock / 生成物，否则会跑到 exam 前面或后面。"""
+    bad = []
+    wf = REPO / ".github/workflows/auto-update-data.yml"
+    if wf.exists():
+        text = wf.read_text(errors="replace")
+        if "schedule" in text or "nix flake update" in text or "update-data" in text:
+            bad.append(
+                ".github/workflows/auto-update-data.yml 会更新共享 flake.lock/生成物；"
+                "fork 删除该 workflow，只保留 auto-update-data-fork.yml"
+            )
+    return bad
+
+
 def allowlisted_fingerprints(baseline, allow, scoped=""):
     """当前工作树下，每个已登记且与基线有差异的文件的 diff 指纹。"""
     work_set = worktree_files(scoped)
@@ -1150,7 +1214,7 @@ def main():
                "  tools/exam-check log          # 上游改了什么\n"
                "  tools/exam-check host-map     # 查看按服务导入核定的主机映射\n"
                "  tools/exam-check structure    # 上游新增/删除/改名是否已跟进（A/D/R）\n"
-               "  tools/exam-check              # 我们漂了多少（含结构审计、上游条目级变更、DNS 视图、allowlist 理由引用与 CI 产物求值；exit 0=绿，1=有未登记漂移，2=配置错误）\n"
+               "  tools/exam-check              # 我们漂了多少（含结构审计、上游条目级变更、DNS 视图、生成物/derivation 源文件策略、baseline 同步与 CI 产物求值；exit 0=绿，1=有未登记漂移，2=配置错误）\n"
                "  tools/exam-check normalize <path>...  # 验收替换表套用到工作树文件（checkout 上游后收尾）\n"
                "  tools/exam-check freeze <path>...     # 核对 diff 后重算 allowlist 的 diff 指纹\n"
                "  tools/exam-check -v           # 漂移文件的归一化 diff\n"
@@ -1214,7 +1278,7 @@ def main():
         work = (REPO / ep).read_bytes()
         if base == work:
             same.append(ep)
-        elif normalize(base) == normalize(work):
+        elif normalized_equal(ep, base, work):
             subst.append(ep)
         elif not args.strict and ep in allow:
             known.append(ep)
@@ -1309,6 +1373,21 @@ def main():
     if content_changed:
         print("\n! 上游条目未同步（M，自 baseline；逐 hunk 跟进后 bump baseline）:")
         print_pending(baseline, content_changed, allow)
+    source_sync = [] if args.path else strict_source_sync_report()
+    if source_sync:
+        print("\n! 生成物未逐字跟随 exam（helpers/_sources 禁止本仓单独更新/allowlist 豁免）：")
+        for line in source_sync:
+            print(f"  {line}")
+    derivation_offsets = [] if args.path else derivation_policy_report(known)
+    if derivation_offsets:
+        print("\n! 共享 derivation 源文件存在 fork 覆盖（上游优先：移到 fork 独有 overlay/模块或上游化）：")
+        for p in derivation_offsets:
+            print(f"  {p}")
+    automation_issues = [] if args.path else automation_policy_report()
+    if automation_issues:
+        print("\n! 上游优先策略违规（fork 自动更新共享数据）：")
+        for line in automation_issues:
+            print(f"  {line}")
     lock_drift = [] if args.path else lock_report()
     if lock_drift:
         print(f"\n! 锁世界脱离 exam（共享 inputs locked 值不一致；只许随 exam 同步移动，禁止裸 flake update）:")
@@ -1349,6 +1428,9 @@ def main():
         or fp_stale
         or struct_unapplied
         or lock_drift
+        or source_sync
+        or derivation_offsets
+        or automation_issues
         or residual
         or pending
         or host_unacked
@@ -1369,6 +1451,8 @@ def main():
             f"未跟随删除 {len(retained)} 个、allowlist 失效条目 {len(stale_allow)} 个、"
             f"allowlist 理由引用失效 {len(stale_refs)} 处、"
             f"上游独有未处理 {len(upstream_only)} 个、"
+            f"生成物脱离 {len(source_sync)} 个、derivation 覆盖 {len(derivation_offsets)} 个、"
+            f"自动化策略违规 {len(automation_issues)} 个、"
             f"diff 指纹缺失 {len(fp_missing)} 个/不符 {len(fp_stale)} 个、"
             f"产物求值失败 {len(eval_failure)} 行，exit 1",
             file=sys.stderr,

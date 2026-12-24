@@ -18,18 +18,6 @@ rec {
       patches = (old.patches or [ ]) ++ [ ../patches/attic-client-nar-backpressure.patch ];
     }
   );
-  aws-lc = prev.aws-lc.overrideAttrs (
-    old:
-    final.lib.optionalAttrs (prev.stdenv.buildPlatform != prev.stdenv.hostPlatform) {
-      postPatch = (old.postPatch or "") + ''
-        for f in CMakeLists.txt crypto/CMakeLists.txt; do
-          sed -i 's|COMMAND ''${GO_EXECUTABLE} run|COMMAND env GOOS=linux GOARCH=${
-            if prev.stdenv.hostPlatform.isAarch64 then "arm64" else "amd64"
-          } ''${GO_EXECUTABLE} run|' "$f"
-        done
-      '';
-    }
-  );
   calibre = prev.calibre.overrideAttrs (old: {
     # Upstream test_folder_type_map_case fails with FileExistsError on the shared
     # /tmp/.cache/calibre/polish-test directory left by an earlier test in the run.
@@ -109,9 +97,6 @@ rec {
       else
         final.ffmpeg;
   };
-  ncps = prev.ncps.overrideAttrs (old: {
-    patches = (old.patches or [ ]) ++ [ ../patches/ncps-nonblocking-nar-prefetch.patch ];
-  });
   netavark = prev.netavark.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [ ../patches/netavark-disable-conntrack.patch ];
     doCheck = false;
@@ -178,31 +163,19 @@ rec {
       zlib
     ]
   );
-  prismlauncher =
-    let
-      base = prev.prismlauncher.override {
-        jdks =
-          (with final; [
-            openjdk8
-            openjdk11
-            openjdk17
-            openjdk25
-          ])
-          ++ (with final.nur-xddxdd.openj9-ibm-semeru; [
-            jdk-bin-11
-            jdk-bin-17
-            jdk-bin-8
-          ]);
-      };
-    in
-    final.symlinkJoin {
-      name = "prismlauncher-${base.version}-no-oqs";
-      paths = [ base ];
-      nativeBuildInputs = [ final.makeWrapper ];
-      postBuild = ''
-        wrapProgram $out/bin/prismlauncher --unset OPENSSL_CONF
-      '';
-    };
+  prismlauncher = prev.prismlauncher.override {
+    jdks =
+      (with final; [
+        openjdk8
+        openjdk11
+        openjdk17
+      ])
+      ++ (with final.nur-xddxdd.openj9-ibm-semeru; [
+        jdk-bin-11
+        jdk-bin-17
+        jdk-bin-8
+      ]);
+  };
   # No python either: the search engine is the last exec path the patches leave in.
   qbittorrent = (prev.qbittorrent.override { trackerSearch = false; }).overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [
@@ -217,13 +190,6 @@ rec {
     patches = [
       ../patches/qbittorrent-enhanced-disable-run-external-program.patch
       ../patches/qbittorrent-enhanced-disable-python.patch
-    ];
-  });
-  rustic = prev.rustic.overrideAttrs (old: {
-    nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ final.pkg-config ];
-    buildInputs = (old.buildInputs or [ ]) ++ [
-      final.zstd
-      final.aws-lc
     ];
   });
   sonarr = prev.sonarr.overrideAttrs (old: {

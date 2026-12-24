@@ -457,6 +457,12 @@ nix run .#update-flake
 
 ### 跟随上游（exam）
 
+**上游优先策略（2026-12-24 起）**
+
+- 共享路径只跟随 `exam/master`；需要 fork 特有实现时放到 fork 独有文件/overlay，不在共享 `overlays/`、`patches/`、`pkgs/`、`helpers/_sources/` 中覆盖上游同名包或改实现。确实需要的偏离先上游化 exam。
+- `helpers/_sources/` 是派生 hash 的来源，必须逐字（归一化环境值后）与 exam 一致；fork 的自动 workflow 不得更新共享 `flake.lock` 或生成物，只允许更新 fork 私有 inputs（`.github/workflows/auto-update-data.yml` 已删除，只保留 `auto-update-data-fork.yml`）。
+- `tools/exam-check` 已增加生成物逐字同步、共享 derivation 源文件 fork 覆盖、共享自动更新策略三项审计。
+
 exam 是上游，默认跟随，紧随其更新。偏离只能是环境事实（域名、用户名、主机名、端口、网络、证书），且必须登记 `tools/exam-check-allowlist`；实现、结构、行为上的差异一律跟随，不登记。
 
 #### 判定表
