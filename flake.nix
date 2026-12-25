@@ -190,9 +190,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.systems.follows = "systems";
     };
-    taishanpi-nixos = {
-      url = "github:zhyiheihei/taishanpi-nixos";
-    };
     # Lenovo Legion Y700 2025 (TB321FU) board support. Keep its own nixpkgs:
     # the kernel derivation and signed cache are built against that pin.
     tb321fu-nixos = {

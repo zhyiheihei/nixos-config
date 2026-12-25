@@ -53,7 +53,7 @@ Flake 入口文件，定义了：
 
 flake.lock 的标准格式：顶层 `"root"` 键是一个字符串，指向 `"nodes"` 中根 Flake 的输入集合（节点名通常也叫 `root`）；每个节点的 `inputs` 把输入名映射到另一个锁定节点。
 
-**注意：根 Flake 的 `nixpkgs` 输入未必对应名为 `nixpkgs` 的节点**。本仓库中根输入 `nixpkgs` 映射到节点 `nixpkgs_4`，而名为 `nixpkgs` 的节点只是其他第三方输入内部的依赖版本，**不是**系统求值用的 nixpkgs。
+**注意：根 Flake 的 `nixpkgs` 输入未必对应名为 `nixpkgs` 的节点**。节点后缀会随输入增删而变化，按当前锁文件解析。
 
 ### 查找实际生效的 nixpkgs 版本
 
@@ -105,7 +105,7 @@ flake.lock 的标准格式：顶层 `"root"` 键是一个字符串，指向 `"no
 
 | 角色 | fork 主机 |
 | ---- | ---- |
-| home server | chromebox（家庭主 server：web/媒体入口）、opi5p（家庭 ARM 边缘）、pve-5700u（PVE 宿主）、dragon-q8b、ml-builder（构建 + 挖矿）、router、taishanpi（家庭边缘板） |
+| home server | chromebox（家庭主 server：web/媒体入口）、opi5p（家庭 ARM 边缘）、pve-5700u（PVE 宿主）、dragon-q8b、ml-builder（构建 + 挖矿）、router |
 | cloud server | greencloud（dn42 网关）、greencloud-jp、tencent、tencent-cn、google、hostdare、volcengine |
 | master client | ml-laptop（主控：求值/构建调度/部署） |
 

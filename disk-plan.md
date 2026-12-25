@@ -49,7 +49,6 @@
 | volcengine | 1958 MiB | virtio | 40 GiB | 云盘 |
 | router | 3914 MiB | eMMC mmcblk1 | 28.9 GiB | eMMC |
 | venus | 11106 MiB | UFS HN8T15BZGKX016 | 235 GiB | UFS |
-| taishanpi | 待测 | SD / eMMC | 待测 | 待测 |
 
 ### 2.2 磁盘性能
 
@@ -219,13 +218,6 @@
 | mmcblk1p2 | 28.4G | `/nix` | btrfs | — |
 | — | — | 无磁盘 swap，用 zram（50% RAM，zstd） | — | — |
 
-**taishanpi**（RAM 与介质待测；SD/eMMC 按规则不放磁盘 swap）
-| 分区 | 大小 | 用途 | 文件系统 | 加密 |
-|---|---|---|---|---|
-| 待测 | — | `/boot` | vfat | — |
-| 待测 | — | `/nix` | btrfs | — |
-| — | — | 无磁盘 swap，用 zram | — | — |
-
 ### 3.3 重装流程（volcengine 2026-12-09 实测范本）
 
 两种做法，先选路线：
@@ -315,9 +307,8 @@
 | volcengine | 1958 MiB | 40G 云盘 | 38.5G | — | 1G 加密 | 50% = 0.96 → 1 |
 | venus | 11106 MiB | 235G UFS | 228G | — | 6G 加密 | 50% = 5.4 → 6 |
 | router | 3914 MiB | 28.9G eMMC | 28.4G | — | zram | eMMC 不放磁盘 swap |
-| taishanpi | 待测 | 待测 | — | — | zram | SD/eMMC |
 
-磁盘 swap 合计：**88G**（14 台）；2 台（router、taishanpi）用 zram。
+磁盘 swap 合计：**88G**（14 台）；1 台（router）用 zram。
 
 ### 3.5 落地进度（2026-12-10）
 
@@ -338,7 +329,6 @@
 | router | 无需变更 | eMMC 已按规划只用 zram，无磁盘 swap | 完成 |
 | ml-builder | 保持现状 | LUKS 内已有 64G 加密 swap，且 p3 在 p2 之后：缩到 16G 只会留下未分配空间，扩给 LUKS 还得搬分区，收益低风险高 | 不改 |
 | ml-laptop | 就地迁移（双系统盘） | nvme0n1p2 650G→634G（btrfs 在线缩）+ 新增 nvme0n1p6 16G swap 填在 p2 与 p3 之间的空档；Windows 的 p4（302.4G NTFS）/p5（979M WinRE）一字节未动 | 完成（LUKS 根未做） |
-| taishanpi | 待测 | eMMC 容量未测，且板子当前不可达 | 待办 |
 
 所有已完成主机均经冷重启验证：`systemctl --failed` 为空、加密 swap 自动起、zram 关闭、
 `readlink -f /run/current-system` 与 flake 求值零漂移。
@@ -363,7 +353,6 @@
 | volcengine | 2 MiB/天 | 0 | — |
 | pve-5700u | 1 MiB/天 | 0 | — |
 | ml-laptop / ml-builder / tencent-zcc / venus | 0 | 0 | 未用 |
-| taishanpi | 待测 | 待测 | 待测 |
 
 ### 3.6 不带 GRUB 的主机（venus）
 venus 是手机，引导不走 GRUB：`boot_a`/`boot_b` 两个槽各放一个 `boot.img`（kernel + DTB + initrd +

@@ -243,7 +243,7 @@ in
   lantian.disable-watchdog.enable = false;
   # No vhosts on a pocket router. The DNS roles (authoritative coredns, recursor
   # in its own namespace, knot and its exporter) are skipped by the low-ram tag
-  # in host.nix, the same way taishanpi does it.
+  # in host.nix.
   services.nginx.enable = lib.mkForce false;
   environment.etc."nginx/nginx.conf".enable = lib.mkForce false;
 

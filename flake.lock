@@ -334,24 +334,6 @@
         "type": "github"
       }
     },
-    "flake-parts_3": {
-      "inputs": {
-        "nixpkgs-lib": "nixpkgs-lib_3"
-      },
-      "locked": {
-        "lastModified": 1796169493,
-        "narHash": "sha256-Ljl9I/IJyDOIfWQtXod8f81JnDgc4HoveQrobekrtX4=",
-        "owner": "hercules-ci",
-        "repo": "flake-parts",
-        "rev": "63bf28d1422cb81de4e64a29cb4c7b92ca5d97fc",
-        "type": "github"
-      },
-      "original": {
-        "owner": "hercules-ci",
-        "repo": "flake-parts",
-        "type": "github"
-      }
-    },
     "flake-utils": {
       "inputs": {
         "systems": [
@@ -950,21 +932,6 @@
         "type": "github"
       }
     },
-    "nixpkgs-lib_3": {
-      "locked": {
-        "lastModified": 1795928076,
-        "narHash": "sha256-2/n+aJ69nHqhMh3//zNOzohEu5bI29vtIhtXQ6Cns3M=",
-        "owner": "nix-community",
-        "repo": "nixpkgs.lib",
-        "rev": "052e13f3a0d2defdd6ac5024c21fc127d1da09ee",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nix-community",
-        "repo": "nixpkgs.lib",
-        "type": "github"
-      }
-    },
     "nixpkgs-multiverse": {
       "locked": {
         "lastModified": 1797530279,
@@ -1008,22 +975,6 @@
     },
     "nixpkgs_3": {
       "locked": {
-        "lastModified": 1796087880,
-        "narHash": "sha256-P2MPChVGraSc3Lt8RCUpTwu07reSinLxqmVV/rzq2io=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "c555305170f8bdcc9d420912c04cdf3d6d61d08c",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "ref": "nixos-unstable",
-        "repo": "nixpkgs",
-        "type": "github"
-      }
-    },
-    "nixpkgs_4": {
-      "locked": {
         "lastModified": 1797330049,
         "narHash": "sha256-V1n7gDHl7NElJB9HbeTYT/QnUpcb9LILNiV3ALXvkVQ=",
         "rev": "1a164748c5d5451df848db85587cb879247d700a",
@@ -1035,7 +986,7 @@
         "url": "https://channels.nixos.org/nixos-26.11/nixexprs.tar.xz"
       }
     },
-    "nixpkgs_5": {
+    "nixpkgs_4": {
       "locked": {
         "lastModified": 1789426278,
         "narHash": "sha256-GnotcvKtbTMnoVx6G4E7ZdUX6487Dky74dqq3pU7iRk=",
@@ -1263,7 +1214,6 @@
         "srvos": "srvos",
         "stylix": "stylix",
         "systems": "systems",
-        "taishanpi-nixos": "taishanpi-nixos",
         "tb321fu-nixos": "tb321fu-nixos",
         "treefmt-nix": "treefmt-nix_2",
         "umbriel": "umbriel",
@@ -1432,45 +1382,9 @@
         "type": "github"
       }
     },
-    "systems_2": {
-      "locked": {
-        "lastModified": 1791244623,
-        "narHash": "sha256-uuanbkFk8a313Zfrxdcz8Us/yQtaxNnKJtX8v0ZPpd8=",
-        "owner": "nix-systems",
-        "repo": "default",
-        "rev": "d36eeed142f88b5a636f2e3856a53c61654cf29b",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nix-systems",
-        "repo": "default",
-        "type": "github"
-      }
-    },
-    "taishanpi-nixos": {
-      "inputs": {
-        "flake-parts": "flake-parts_2",
-        "nixpkgs": "nixpkgs_3",
-        "systems": "systems_2",
-        "tspi-kernel-src": "tspi-kernel-src"
-      },
-      "locked": {
-        "lastModified": 1797135690,
-        "narHash": "sha256-V5me8kHbk6CEB0kohyq3akL51E0bjDxMKmmzFGoqTRs=",
-        "owner": "zhyiheihei",
-        "repo": "taishanpi-nixos",
-        "rev": "2bfc780983edc938ea3b26799f38c39400aa916a",
-        "type": "github"
-      },
-      "original": {
-        "owner": "zhyiheihei",
-        "repo": "taishanpi-nixos",
-        "type": "github"
-      }
-    },
     "tb321fu-nixos": {
       "inputs": {
-        "nixpkgs": "nixpkgs_4"
+        "nixpkgs": "nixpkgs_3"
       },
       "locked": {
         "lastModified": 1798204258,
@@ -1612,19 +1526,6 @@
         "type": "github"
       }
     },
-    "tspi-kernel-src": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1773457608,
-        "narHash": "sha256-cszct7bm12J0wrQvuZu6uZYDsYoaTzF/HkTNqah4O7s=",
-        "type": "tarball",
-        "url": "https://github.com/zhyiheihei/taishanpi-nixos/releases/download/vendor-6.1.141/linux-6.1.141-tspi.tar.xz"
-      },
-      "original": {
-        "type": "tarball",
-        "url": "https://github.com/zhyiheihei/taishanpi-nixos/releases/download/vendor-6.1.141/linux-6.1.141-tspi.tar.xz"
-      }
-    },
     "umbriel": {
       "inputs": {
         "nixpkgs": [
@@ -1652,7 +1553,7 @@
         "flake-parts": [
           "flake-parts"
         ],
-        "nixpkgs": "nixpkgs_5",
+        "nixpkgs": "nixpkgs_4",
         "systems": [
           "systems"
         ]
@@ -1696,7 +1597,7 @@
     "zhyi-packages": {
       "inputs": {
         "devshell": "devshell_2",
-        "flake-parts": "flake-parts_3",
+        "flake-parts": "flake-parts_2",
         "nixfmt-rs": "nixfmt-rs_2",
         "nixpkgs": [
           "nixpkgs"
