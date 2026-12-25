@@ -1024,6 +1024,19 @@
     },
     "nixpkgs_4": {
       "locked": {
+        "lastModified": 1797330049,
+        "narHash": "sha256-V1n7gDHl7NElJB9HbeTYT/QnUpcb9LILNiV3ALXvkVQ=",
+        "rev": "1a164748c5d5451df848db85587cb879247d700a",
+        "type": "tarball",
+        "url": "https://releases.nixos.org/nixos/26.11/nixos-26.11.2683.1a164748c5d5/nixexprs.tar.xz"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://channels.nixos.org/nixos-26.11/nixexprs.tar.xz"
+      }
+    },
+    "nixpkgs_5": {
+      "locked": {
         "lastModified": 1789426278,
         "narHash": "sha256-GnotcvKtbTMnoVx6G4E7ZdUX6487Dky74dqq3pU7iRk=",
         "owner": "NixOS",
@@ -1251,6 +1264,7 @@
         "stylix": "stylix",
         "systems": "systems",
         "taishanpi-nixos": "taishanpi-nixos",
+        "tb321fu-nixos": "tb321fu-nixos",
         "treefmt-nix": "treefmt-nix_2",
         "umbriel": "umbriel",
         "venus-mainline": "venus-mainline",
@@ -1454,6 +1468,24 @@
         "type": "github"
       }
     },
+    "tb321fu-nixos": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_4"
+      },
+      "locked": {
+        "lastModified": 1798204258,
+        "narHash": "sha256-pU7afFyPFf3o9S5j6/hJYLItskdEATXK8O7xYqiBIko=",
+        "owner": "Aohgga",
+        "repo": "tb321fu-nixos",
+        "rev": "340edda91545cc3fe1de0427da849273ce762071",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Aohgga",
+        "repo": "tb321fu-nixos",
+        "type": "github"
+      }
+    },
     "tinted-kitty": {
       "flake": false,
       "locked": {
@@ -1620,7 +1652,7 @@
         "flake-parts": [
           "flake-parts"
         ],
-        "nixpkgs": "nixpkgs_4",
+        "nixpkgs": "nixpkgs_5",
         "systems": [
           "systems"
         ]
