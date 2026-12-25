@@ -160,13 +160,14 @@ in
           after = [ "podman-redroid.service" ];
           wants = [ "podman-redroid.service" ];
           wantedBy = [ "multi-user.target" ];
+          partOf = [ "podman-redroid.service" ];
           serviceConfig = {
             Type = "oneshot";
             RemainAfterExit = true;
           };
           script = ''
             for attempt in $(${pkgs.coreutils}/bin/seq 1 120); do
-              ${pkgs.podman}/bin/podman exec redroid sh -c 'mount -o remount,rw / 2>/dev/null || true' >/dev/null 2>&1 || true
+              ${pkgs.podman}/bin/podman exec redroid sh -c 'mount -o remount,rw / 2>/dev/null || true; ln -sf /sbin/su /system/bin/su 2>/dev/null || true' >/dev/null 2>&1 || true
               if [ "$(${pkgs.podman}/bin/podman exec redroid getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
                 ${pkgs.podman}/bin/podman exec redroid settings put global auto_time_zone 0 || true
                 ${pkgs.podman}/bin/podman exec redroid settings put global captive_portal_mode 0 || true
