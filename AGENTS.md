@@ -457,65 +457,23 @@ nix run .#update-flake
 
 ### 跟随上游（exam）
 
-**上游优先策略（2026-12-24 起）**
+共享路径以 `exam/master` 为准。新增文件跟随新增，改名跟随改名，删除前查两棵树的引用；仍在用就停下请用户裁定。主机增删改名、服务导入和取消导入只告知，逐项由用户裁定。
 
-- 共享路径只跟随 `exam/master`；需要 fork 特有实现时放到 fork 独有文件/overlay，不在共享 `overlays/`、`patches/`、`pkgs/`、`helpers/_sources/` 中覆盖上游同名包或改实现。确实需要的偏离先上游化 exam。
-- `helpers/_sources/` 是派生 hash 的来源，必须逐字（归一化环境值后）与 exam 一致；fork 的自动 workflow 不得更新共享 `flake.lock` 或生成物，只允许更新 fork 私有 inputs（`.github/workflows/auto-update-data.yml` 已删除，只保留 `auto-update-data-fork.yml`）。
-- `tools/exam-check` 已增加生成物逐字同步、共享 derivation 源文件 fork 覆盖、共享自动更新策略三项审计。
+只登记无法对齐的环境事实（域名、用户名、主机、端口、网络、证书）。实现、结构和行为差异必须跟随，不能用等价改写或登记代替。私有实现放独有文件，不覆盖共享包、补丁、overlay 和生成物；必要的共享改动先上游化。自动更新只动私有输入。
 
-exam 是上游，默认跟随，紧随其更新。偏离只能是环境事实（域名、用户名、主机名、端口、网络、证书），且必须登记 `tools/exam-check-allowlist`；实现、结构、行为上的差异一律跟随，不登记。
+#### 每轮同步
 
-#### 判定表
+1. **确定区间**：先 `git fetch exam`。起点取已合入的上游 tip（同步 merge 的第二父节点，逐项移植则核对同步记录）。与 `tools/exam-check-baseline` 的 `baseline:` 不符时先查明原因，不重复移植或直接推进基线。
+2. **列全量工作单**：运行 `git log --oneline --stat <tip>..exam/master` 和 `git diff --name-status -M <tip>..exam/master`，逐项核销。单独比对 hosts、DNS、工作流和 Makefile；从逐提交 diff 提取服务导入变化（含自动导入目录），带提交号分新增和取消两栏报告。`tools/exam-check log` 只列共享路径。
+3. **对齐**：`tools/exam-check structure` 检查未跟进的增删改名，`tools/exam-check diff <path>` 查看上游增量，`tools/exam-check normalize <path>` 只替换环境值。锁文件以上游为底保留私有输入，`helpers/_sources/` 归一化后必须逐字一致。主机清单来自 `hosts/*/host.nix`，常见静态引用自动检查，动态引用和实际服务落位人工核对。
+4. **验收**：用 `tools/exam-check upstream -v` 核对目标差异。主机改动求值该机，共享模块求值引用它的主机；多台或涉及 minimal 时按当前主机清单全量求值：`NIX_CONFIG='max-jobs = 0' nix eval --raw .#nixosConfigurations.<host>.config.system.build.toplevel.drvPath`，不在本机构建。
+5. **收尾**：结构或服务导入未决时不推进基线，不开始下一轮。核销后更新 baseline 和历史表（日期、tip、摘要、处置与验证），仅对核准的登记运行 `tools/exam-check freeze <path>...`。最终 `tools/exam-check` 必须退出 0，`--pending-ok` 仅限同步中使用。按目的分提交。
 
-| 上游变更 | 默认动作 |
-| ---- | ---- |
-| 共享路径新增文件 | 跟随新增 |
-| `hosts/` 下的新增、删除、改名 | 只告知，由用户裁 |
-| 共享文件删除 | 跟随删除；仍被引用（在用）时停下告知，由用户裁 |
-| 服务在主机上的导入 / 取消导入 | 只告知，由用户逐条裁定 |
-| 纯环境值 | 跟随并登记 allowlist |
-| 实现、结构、行为 | 必须跟随，禁止登记偏离 |
+#### 合并与检查
 
-#### 区间与 baseline
-
-- 本轮区间 = **已合入的上游 tip**..`exam/master`，不是 baseline..`exam/master`。已合入 tip 取最近一次同步 merge 的第二父节点：`git rev-list --parents -n1 <最近 sync merge>`。baseline 落后于已合入 tip 说明上一轮漏了 bump，先把 baseline 补到 tip 并 `tools/exam-check freeze`，再开始新工作。
-- 实例：baseline `025c28449` 之后，同步 merge `5e07bd12f` 已合入 `d9a57702c`，baseline 却未动；真正待办是 `d9a57702c..927994235`（35 提交），`025c28449..exam/master` 里的另外 38 个提交已在树里，不能重复应用。
-- `<base>` 指 `tools/exam-check-baseline` 的 `baseline:` 行（不在首行，前 3 行是注释），只在审计与指纹校验里用。
-
-#### 每轮固定步骤
-
-1. **取数**：`git fetch exam`；`git log --oneline <tip>..exam/master` 列全量提交，`git log --stat` 看文件级变更，逐条登记工作单。`tools/exam-check log` 只覆盖共享路径（`hosts/`、`dns/`、`.github/`、`Makefile` 被过滤），不能当全量清单。
-2. **分类**（一次性出全量 A/M/D/R）：
-
-   ```bash
-   git diff --name-status -M <tip>..exam/master -- flake.nix nvfetcher.toml flake-modules helpers home nixos overlays patches pkgs tools
-   git diff --name-status -M <tip>..exam/master -- hosts/
-   git diff --name-status -M <tip>..exam/master -- dns/ .github/ Makefile AGENTS.md
-   ```
-
-   共享路径进入对齐清单；`hosts/` 的新增、删除、改名只告知；`dns/`、`.github/` 人工比对（DNS 记录属环境事实）。
-3. **结构先行**：`tools/exam-check structure` 只打印**未跟进**的 A/D/R（全跟完只剩一行），结构清单以第 2 步的 `git diff` 为准。删除项分别查两棵树：工作树 `git grep -n '<文件名或模块名>'`、上游 `git grep '<...>' exam/master --`；只被自身引用或对应服务未启用就跟随删除，仍被引用或在用就停下告知。
-4. **内容对齐**：按文件 checkout 上游内容，再 `tools/exam-check normalize <path>` 套用认可替换；每完成一个文件用 `tools/exam-check -v` 核对 allowlist 里该文件登记的偏移是否仍在，偏移被覆盖就重新套用 fork 值，不删条目。
-5. **输入与生成物**：flake.lock 以 exam 的锁为底，只保留 fork 私有输入；nvfetcher 生成物随各仓节奏，不进对齐审计。
-6. **服务导入变化告知**：带提交号提取，列成「上游新增导入」「上游取消导入」两栏交用户裁定：
-
-   ```bash
-   git log -p --format='COMMIT %h %s' <tip>..exam/master \
-     -- hosts/ nixos/server-apps nixos/common-apps nixos/client-apps nixos/minimal-apps \
-     | awk '/^COMMIT /{c=$0} /^[+-][^+-]/ && !/^[+-][[:space:]]*#/ && ($0 ~ /imports[[:space:]]*=/ || $0 ~ /\.nix[[:space:]]*$/ || $0 ~ /\.enable[[:space:]]*=[[:space:]]*(true|false)/) {if (c!=last) {print c; last=c} print}'
-   ```
-
-   过滤结果仍含少量噪声（行尾 `.nix` 的普通改动），上报前人工剔一遍；`nixos/*-apps/`、`nixos/*-components/` 目录增删同样归入此类。
-7. **验证**：`tools/exam-check` 必须 exit 0（`--pending-ok` 仅同步中临时放行，收尾清零）。受影响主机口径：改了 `hosts/<h>/` 就求值该主机；改了共享模块就求值 `git grep -l '<模块路径>' hosts/` 命中的主机，命中多台或涉及 `minimal-*` 时按全量 17 台求值（`NIX_CONFIG='max-jobs = 0' nix eval --raw .#nixosConfigurations.<host>.config.system.build.toplevel.drvPath`），不在本机构建。
-8. **收尾顺序**：`tools/exam-check` 通过 → `tools/exam-check freeze` 重算指纹（会改写 allowlist，需重跑一次 check）→ `tools/exam-check-baseline` bump baseline 并加历史表一行（日期、上游 tip、内容摘要、fork 处置、验证结果）→ 按目的分提交。提交前最后一次 check 必须对提交内容成立。
-
-#### 防机械改回
-
-- allowlist 的 diff 指纹是偏移的锁：checkout、merge、`tools/post-merge-env <merge 前 commit>` 之后都要重跑 `tools/exam-check`；指纹不符即视为偏移被还原，重新套用 fork 值。
-- 用户裁定「不跟随」的项，只有理由以 `skip: ` 开头的 allowlist 条目才算结构审计豁免；普通 allowlist 条目不算，结构审计仍会报未跟进。
-- `tools/setup-merge-driver` 每个 clone 接线一次；merge 驱动只解决「上游值 vs 环境值」的冲突，不替代对齐审计。
-- 结构对齐（A/D/R）与服务导入变化未决时，不 bump baseline、不进入下一轮；未决项留在工作单里。
-- `tools/exam-check host-map` 的主机映射已包含退役主机（rock5c、dragon-q8b、lubancat1），不要直接使用；`host-keys` 的 ack 文件已删，需先恢复 `tools/exam-check-hostkeys-allowlist` 再启用。
+- 每个 clone 运行一次 `tools/setup-merge-driver`。驱动只归一化共享路径的基底和传入版本，不替换本地内容。`tools/post-merge-env <合并前提交> --dry-run` 预览合并后处理，去掉 `--dry-run` 只写仍与上游原文一致的未登记文件，不删除、不暂存。
+- checkout、合并和处理后重跑审计。指纹变化先用 `tools/exam-check -v --path <path>` 核对，恢复被覆盖的本仓值，不靠重算指纹放行。只有用户裁定的结构例外可在 `tools/exam-check-allowlist` 中写 `skip: ` 前缀。
+- 修改工具链后运行 `tools/exam-check-test`，测试使用临时 Git 仓库。
 
 ### 添加新主机
 

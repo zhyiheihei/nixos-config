@@ -1,56 +1,21 @@
 #!/usr/bin/env python3
-# 上游 exam 对齐工具（agent 入口，自描述）：
-#   tools/exam-check          审计共享路径相对基线的漂移 + DNS 视图是否跟随上游 + CI 产物能否求值（默认动作）
-#   tools/exam-check log      查看基线以来上游增量
-#   tools/exam-check host-map [exam-host] 查看按服务导入核定的主机映射
-#   tools/exam-check structure           上游新增/删除/改名是否已跟进
-#   tools/exam-check host-keys           上游 host.nix 用过的选项键，fork 是否逐台跟上
-#   tools/exam-check diff <path>         某文件上游自基线的完整改动
-#   tools/exam-check normalize <path>... checkout 上游文件后套用认可替换表
-#   tools/exam-check freeze [path]...    核对 diff 后重算 allowlist 的 diff 指纹
-#   tools/exam-check --help   完整用法与工作流
-# 基线见 tools/exam-check-baseline。
 import argparse
 import difflib
 import hashlib
+import json
 import os
 import re
 import subprocess
 import sys
+from dataclasses import dataclass, field
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 BASELINE_FILE = REPO / "tools/exam-check-baseline"
 ALLOWLIST_FILE = REPO / "tools/exam-check-allowlist"
-HOSTKEYS_ALLOWLIST_FILE = REPO / "tools/exam-check-hostkeys-allowlist"
-
-# 与上游 exam 对齐的路径；hosts/、dns/、Makefile、AGENTS.md 等为 fork 自有，不审。
-SHARED_PATHS = [
-    "flake.nix",
-    "nvfetcher.toml",
-    "flake-modules",
-    "helpers",
-    "home",
-    "nixos",
-    "overlays",
-    "patches",
-    "pkgs",
-    "tools",
-]
-# 共享路径内的例外：__pycache__ 是运行产物，混入会让 fork独有清单变成噪声。
-# nvfetcher 生成物不再豁免：它们决定包源 hash，必须逐字跟随 exam。
-EXCLUDES = ("__pycache__",)
-# 生成物必须归一化后与 exam 完全一致，禁止 allowlist 豁免。
-STRICT_SOURCE_SYNC = ("helpers/_sources",)
-# 上游优先：这些路径只允许归一化环境值替换，不允许 fork 覆盖/改实现；
-# 必要 fork 修复放 fork 独有 overlay/模块，或先上游化 exam。
-DERIVATION_SENSITIVE = (
-    "overlays/",
-    "patches/",
-    "pkgs/",
-    "helpers/_sources/",
-    "nvfetcher.toml",
-)
+SHARED_PATHS = ["flake.nix", "nvfetcher.toml", "flake-modules", "helpers", "home", "nixos",
+                "overlays", "patches", "pkgs", "tools"]
+DERIVATION_SENSITIVE = ("overlays/", "patches/", "pkgs/", "helpers/_sources/", "nvfetcher.toml")
 
 # 认可替换（顺序敏感，特例在前）。注意 lantian.* 选项前缀与 lantianCustomized
 # 是模块系统命名空间不是用户名，必须保持原样，故不用裸的 lantian→zhyi 规则。
@@ -89,7 +54,9 @@ NORMALIZE = [
     ("dc=lantian,dc=pub", "dc=zhyi,dc=xin"),
     ("givenname = \"Lan\"", "givenname = \"Zh\""),
     ("sn = \"Tian\"", "sn = \"Yi\""),
-    ("lantian = {", "zhyi = {"),
+    (" lantian = {", " zhyi = {"),
+    ("users.groups.lantian = {", "users.groups.zhyi = {"),
+    ("tables.lantian = {", "tables.zhyi = {"),
     ("@lantian:", "@zhyi:"),
     ("users.users.lantian", "users.users.zhyi"),
     ("home-manager.users.lantian", "home-manager.users.zhyi"),
@@ -100,7 +67,7 @@ NORMALIZE = [
     ("/home/lantian", "/home/zhyi"),
     ("CALDAV_USERNAME=lantian", "CALDAV_USERNAME=zhyi"),
     ("Server: lantian/", "Server: zhyi/"),
-    # 时区与 ASN/ULA（work-norms §3）
+    # 时区与 ASN/ULA
     ("America/Los_Angeles", "Asia/Shanghai"),
     ("fdbc:f9dc:67ad:2547", "fdd8:1938:4e88:3712"),
     ("fdbc:f9dc:67ad", "fdd8:1938:4e88"),
@@ -113,67 +80,11 @@ NORMALIZE = [
     ("fe80::2547", "fe80::3712"),
     (", 2547,", ", 3712,"),
     ("lantian_dn42", "zhyi_dn42"),
-    # 已有的单主机文本映射；新增映射必须先按服务导入核实。服务拆分成多台主机时不得全局替换。
-    ("LT.hosts.lt-hp-omen", "LT.hosts.ml-laptop"),
-    ('"lt-hp-omen"', '"ml-laptop"'),
-    ("LT.hosts.lt-home-rdp", "LT.hosts.ml-builder"),
-    ('"lt-home-rdp"', '"ml-builder"'),
-    ("LT.hosts.pve-epyc", "LT.hosts.pve-5700u"),
-    ('"pve-epyc"', '"pve-5700u"'),
-    ("LT.hosts.lt-home-router", "LT.hosts.router"),
-    ('"lt-home-router"', '"router"'),
-    ("LT.hosts.lt-dell-wyse-thin", "LT.hosts.opi03"),
-    ('"lt-dell-wyse-thin"', '"opi03"'),
-    ("LT.hosts.lt-dell-wyse", "LT.hosts.ml-2700"),
-    ('"lt-dell-wyse"', '"ml-2700"'),
-    ("LT.hosts.lt-rpi4", "LT.hosts.lubancat1"),
-    ('"lt-rpi4"', '"lubancat1"'),
-    ("LT.hosts.lt-home-lte", "LT.hosts.h28k"),
-    ('"lt-home-lte"', '"h28k"'),
-    ("LT.hosts.pve-c3758", "LT.hosts.taishanpi"),
-    ('"pve-c3758"', '"taishanpi"'),
-    ("LT.hosts.pve-hp-z220-sff", "LT.hosts.opi5p"),
-    ('"pve-hp-z220-sff"', '"opi5p"'),
-    ("LT.hosts.alice", "LT.hosts.volcengine"),
-    ('"alice"', '"volcengine"'),
-    ("LT.hosts.zgocloud", "LT.hosts.volcengine"),
-    ('"zgocloud"', '"volcengine"'),
-    ("LT.hosts.buyvm", "LT.hosts.google"),
-    ('"buyvm"', '"google"'),
-    ("LT.hosts.oracle-vm1", "LT.hosts.google"),
-    ('"oracle-vm1"', '"google"'),
-    ("LT.hosts.oracle-vm2", "LT.hosts.google"),
-    ('"oracle-vm2"', '"google"'),
-    ("LT.hosts.bwg-lax", "LT.hosts.hostdare"),
-    ('"bwg-lax"', '"hostdare"'),
-    ("LT.hosts.virmach-ny1g", "LT.hosts.hostdare"),
-    ('"virmach-ny1g"', '"hostdare"'),
-    ("LT.hosts.virmach-ny6g", "LT.hosts.hostdare"),
-    ('"virmach-ny6g"', '"hostdare"'),
-    ("LT.hosts.colocrossing", "LT.hosts.greencloud"),
-    ('"colocrossing"', '"greencloud"'),
-    ("LT.hosts.terrahost", "LT.hosts.tencent"),
-    ('"terrahost"', '"tencent"'),
-    ("LT.hosts.v-ps-sea", "LT.hosts.tencent"),
-    ('"v-ps-sea"', '"tencent"'),
-    ("LT.hosts.azure-vm1", "LT.hosts.tencent"),
-    ('"azure-vm1"', '"tencent"'),
-    ("LT.hosts.azure-vm2", "LT.hosts.tencent"),
-    ('"azure-vm2"', '"tencent"'),
-    ("LT.hosts.azure-vm3", "LT.hosts.tencent"),
-    ('"azure-vm3"', '"tencent"'),
 ]
 
-SERVICE_IMPORT_HOST_MAPS = {
-    "lt-home-vm": {
-        "local_hosts": ("rock5c", "opi5p", "dragon-q8b", "lubancat1", "chromebox"),
-        "basis": "上游服务导入分散在这五台本地主机；这是服务映射集合，不是单一硬件等价主机",
-    },
-}
 
-
-def git(*args):
-    r = subprocess.run(["git", "-C", str(REPO), *args], capture_output=True)
+def git(*args, input=None):
+    r = subprocess.run(["git", "-C", str(REPO), *args], input=input, capture_output=True)
     if r.returncode != 0:
         die(f"git {' '.join(args)} 失败:\n{r.stderr.decode(errors='replace').strip()}")
     return r.stdout
@@ -184,29 +95,11 @@ def die(msg, code=2):
     sys.exit(code)
 
 
-def do_host_map(argv):
-    ap = argparse.ArgumentParser(
-        prog="tools/exam-check host-map",
-        description="列出按 exam 服务导入关系核定的主机映射",
-    )
-    ap.add_argument("exam_host", nargs="?", choices=tuple(SERVICE_IMPORT_HOST_MAPS))
-    args = ap.parse_args(argv)
-    mappings = (
-        {args.exam_host: SERVICE_IMPORT_HOST_MAPS[args.exam_host]}
-        if args.exam_host
-        else SERVICE_IMPORT_HOST_MAPS
-    )
-    for upstream, mapping in mappings.items():
-        print(f"{upstream} -> {' + '.join(mapping['local_hosts'])}")
-        print(f"  {mapping['basis']}")
-        print("  多主机映射按服务上下文解析，不做全局 NORMALIZE 替换。")
-
-
 def load_baseline():
     if not BASELINE_FILE.is_file():
         die(f"缺少 {BASELINE_FILE.relative_to(REPO)}")
     for line in BASELINE_FILE.read_text().splitlines():
-        if line.startswith("baseline:"):
+        if re.fullmatch(r"baseline:\s*[0-9a-f]{7,40}\s*", line):
             return line.split(":", 1)[1].strip()
     die(f"{BASELINE_FILE.relative_to(REPO)} 中没有 'baseline: <sha>' 行")
 
@@ -215,331 +108,139 @@ def load_baseline():
 ALLOW_FP_RE = re.compile(r"\s*\[diff:([0-9a-f]{16})\]\s*$")
 
 
-def allowlist_entry(raw):
-    """解析一行 allowlist，返回 (path, 不含指纹标记的理由, 登记指纹或 None)。"""
-    # 分隔符用 " # " 而非首个 "#"，于是路径里可以带 "#"（DNS 视图条目
-    # dns/domains/<文件>#<记录>）；无空格的旧写法则退回首个 "#"。
-    if " # " in raw:
-        path, reason = raw.split(" # ", 1)
-    elif "#" in raw:
-        path, reason = raw.split("#", 1)
-    else:
-        return None
-    path = path.strip()
-    if not path:
-        return None
-    reason = reason.strip()
-    matched = ALLOW_FP_RE.search(reason)
-    if not matched:
-        return path, reason, None
-    return path, ALLOW_FP_RE.sub("", reason).strip(), matched.group(1)
-
-
-def load_allowlist():
+def registry():
     entries = {}
-    if not ALLOWLIST_FILE.is_file():
-        return entries
-    for raw in ALLOWLIST_FILE.read_text().splitlines():
-        parsed = allowlist_entry(raw)
-        if parsed:
-            entries[parsed[0]] = parsed[1]
+    if ALLOWLIST_FILE.is_file():
+        for i, line in enumerate(ALLOWLIST_FILE.read_text().splitlines(), 1):
+            if not line.strip() or line.lstrip().startswith("#"):
+                continue
+            path, sep, reason = line.partition(" # ")
+            path = path.strip()
+            match = ALLOW_FP_RE.search(reason)
+            reason = ALLOW_FP_RE.sub("", reason).strip()
+            if not sep or not reason or not path or path in entries or "[diff:" in reason:
+                die(f"{ALLOWLIST_FILE.name}:{i} 格式错误或重复登记：{path}")
+            entries[path] = (reason, match[1] if match else None)
     return entries
 
 
-def load_allowlist_fingerprints():
-    if not ALLOWLIST_FILE.is_file():
-        return {}
-    out = {}
-    for raw in ALLOWLIST_FILE.read_text().splitlines():
-        parsed = allowlist_entry(raw)
-        if parsed and parsed[2]:
-            out[parsed[0]] = parsed[2]
-    return out
-
-
-def diff_fingerprint(base: bytes, work: bytes, path):
-    """已登记文件的归一化 diff 指纹。
-
-    allowlist 是整文件豁免：文件两侧任一变动都只打印不判定，「文件里又长出
-    未登记内容」于是静默通过（2026-11-28 prismlauncher wrapper 即如此）。记下
-    登记时的 diff 指纹，才能把这类增写变成显式失败。
-    """
-    diff = list(
-        difflib.unified_diff(
-            normalize(base).splitlines(),
-            normalize(work).splitlines(),
-            fromfile=f"baseline:{path}",
-            tofile=f"worktree:{path}",
-            lineterm="",
-        )
-    )
-    return hashlib.sha256("\n".join(diff).encode()).hexdigest()[:16]
-
-
-def load_hostkeys_allowlist():
-    entries = {}
-    if not HOSTKEYS_ALLOWLIST_FILE.is_file():
-        return entries
-    for raw in HOSTKEYS_ALLOWLIST_FILE.read_text().splitlines():
-        if "#" in raw:
-            key, reason = raw.split("#", 1)
-            key = key.strip()
-            if key:
-                entries[key] = reason.strip()
-    return entries
-
-
-# 理由文本里带目录的 .nix 路径（不含裸文件名，裸名常是散文里的 LT.nix 之类）。
-ALLOW_REASON_PATH_RE = re.compile(
-    r"(?<![A-Za-z0-9_.-])((?:[A-Za-z0-9_.+-]+/)+[A-Za-z0-9_.+-]+\.nix)(?![A-Za-z0-9_-])"
-)
-# 引用点前后出现这些词说明理由描述的就是该文件消失（「old.nix 已删」），不算过期引用。
-ALLOW_REASON_RETIRED = ("删", "移除", "退役", "改名", "替换", "废弃", "不再", "→")
-
-
-def stale_reason_references(allow, subpath=""):
-    """allowlist 理由文本点名的 .nix 文件是否还存在（本仓工作树或上游 exam/master）。
-
-    文件级审计只认条目路径，理由文本里的实现描述无人复核：2026-11-19 发现
-    logging-humio 条目仍写「本仓日志走自建 Loki（server-components/logging-loki.nix）」,
-    该实现早被 victorialogs 取代，工具却报 0 失效条目。这里把理由里带目录的
-    .nix 路径按两侧树解析（本仓或上游任一存在即有效），两侧都找不到且上下文
-    不是删除/替换语境时视为过期引用，要求改写理由。
-    """
-    tree = worktree_files("")
-    tree |= set(git("ls-tree", "-r", "--name-only", "exam/master").decode(errors="replace").split())
-    hits = []
-    for entry, reason in sorted(allow.items()):
-        if subpath and entry != subpath and not entry.startswith(subpath.rstrip("/") + "/"):
-            continue
-        for token in sorted(set(ALLOW_REASON_PATH_RE.findall(reason))):
-            if token in tree or any(p.endswith("/" + token) for p in tree):
-                continue
-            idx = reason.find(token)
-            window = reason[max(0, idx - 40) : idx + len(token) + 40]
-            if any(word in window for word in ALLOW_REASON_RETIRED):
-                continue
-            hits.append((entry, token))
-    return hits
-
-
-HOST_KEY_RE = re.compile(r"^  ([A-Za-z][A-Za-z0-9_-]*)\s*=", re.M)
-
-
-def host_key_usage(rev=None, hosts_root=None):
-    """统计 host.nix 顶层选项键的使用次数。
-
-    rev 给定时从该 git 版本读上游 hosts/；否则读工作树 hosts_root。
-    """
-    usage = {}
-    if rev:
-        listing = git("ls-tree", "-r", "--name-only", rev, "--", "hosts/").decode().split()
-        sources = [
-            (path, lambda path=path: git("show", f"{rev}:{path}").decode(errors="surrogateescape"))
-            for path in listing
-            if path.endswith("/host.nix")
-        ]
-    else:
-        sources = [(str(p), p.read_text) for p in sorted(Path(hosts_root).glob("*/host.nix"))]
-    for _, read in sources:
-        keys = set(HOST_KEY_RE.findall(read()))
-        for key in keys:
-            usage[key] = usage.get(key, 0) + 1
-    return usage
-
-
-def host_keys_report(strict=False):
-    """上游 host.nix 用过、fork 一次都没用的选项键。
-
-    主机配置不逐字对齐（域名/IP/机名是环境事实），但「上游某选项在某类主机上
-    显式设置、fork 从不设置」通常是漏跟（如 firewalled 白名单模型改造）。
-    """
-    upstream = host_key_usage(rev="exam/master")
-    fork = host_key_usage(hosts_root=REPO / "hosts")
-    accepted = {} if strict else load_hostkeys_allowlist()
-    missing = sorted(k for k, n in upstream.items() if n > 0 and fork.get(k, 0) == 0)
-    unacked = [k for k in missing if k not in accepted]
-    acked = [k for k in missing if k in accepted]
-    stale = [k for k in accepted if k in fork]
-    return upstream, fork, unacked, acked, stale, accepted
-
-
-def print_host_keys(unacked, acked, stale, accepted):
-    if unacked:
-        print("\n! host.nix 选项键未跟上（上游在多台主机显式设置，fork 从未设置）：")
-        for key in unacked:
-            print(f"  {key}")
-        print("  处理：按语义逐台补上，或在 tools/exam-check-hostkeys-allowlist 登记原因")
-    if acked:
-        print("\nhost.nix 已登记不跟的选项键:")
-        for key in acked:
-            print(f"  {key}  # {accepted.get(key, '')}")
-    if stale:
-        print("\nhostkeys allowlist 失效条目（fork 已使用该键，请删除）:")
-        for key in stale:
-            print(f"  {key}")
-
-
-def do_host_keys(argv):
-    ap = argparse.ArgumentParser(
-        prog="tools/exam-check host-keys",
-        description="上游 host.nix 的顶层选项键 vs 本仓（主机配置不逐字对齐，但键集合要跟上）",
-    )
-    ap.add_argument("--strict", action="store_true", help="忽略 hostkeys allowlist")
-    a = ap.parse_args(argv)
-    upstream, fork, unacked, acked, stale, accepted = host_keys_report(a.strict)
-    print(f"host.nix 选项键：上游 {len(upstream)} 个、本仓 {len(fork)} 个")
-    print_host_keys(unacked, acked, stale, accepted)
-    if unacked:
-        sys.exit(1)
-    print("\nexam-check host-keys: 通过")
-
-
-def normalize(data: bytes):
-    if b"\x00" in data:
-        return data
-    text = data.decode("utf-8", errors="surrogateescape")
+def normalize(text):
     for old, new in NORMALIZE:
         text = text.replace(old, new)
     return text
 
 
-# 反向还原规则（把选项命名空间改回上游写法）不是待替换的上游标识，反查时跳过。
-RESIDUAL_SKIP = {'[ "zhyi" "nginxVhosts" ]'}
-# 选项命名空间的合法上下文：整段内出现 "lantian" 属模块选项路径，不是用户名。
-RESIDUAL_CONTEXT_EXEMPT = ('[ "lantian" "nginxVhosts" ]', 'git.lantian.pub')
-# 审计工具自身即替换词表的载体，不参与反查。
-RESIDUAL_SELF_FILES = {
-    "tools/exam-check",
-    "tools/exam-check-allowlist",
-    "tools/exam-check-baseline",
-    "tools/exam-check-test",
-}
+def normalized_bytes(data):
+    if b"\0" in data:
+        return data
+    return normalize(data.decode(errors="surrogateescape")).encode(errors="surrogateescape")
 
 
-def residual_report(subpath=""):
-    """反查 fork 里没落实的认可替换（上游标识残留）。
+def shared(path):
+    return any(within(path, root) for root in SHARED_PATHS) and "__pycache__" not in Path(path).parts
 
-    认可替换只保证「两侧归一化后相等」，并不保证 fork 侧真的换了：上游字符串
-    在 fork 里原样保留时两侧归一化后完全相同，会被归为「一致」而隐形。
-    2026-11-06 的 gopher/whois 探测期望串（仍是 lantian）就是这么漏了两个月的。
-    这里逐条 NORMALIZE 反查 fork 工作树，把残留作为独立审计项出示。
-    """
-    allowed = set(load_allowlist())
-    hits = []
-    for path in sorted(worktree_files(subpath)):
-        if path in allowed or path in RESIDUAL_SELF_FILES or path.startswith(EXCLUDES):
+
+def replaceable(path):
+    return shared(path) and not path.startswith(("tools/exam-check", "tools/merge-normalize.py",
+                                                 "tools/post-merge-env", "tools/setup-merge-driver"))
+
+
+def within(path, scope):
+    return not scope or path == scope or path.startswith(scope + "/")
+
+
+def listing(*args):
+    return {p for p in git(*args).decode(errors="surrogateescape").split("\0") if p and "__pycache__" not in Path(p).parts}
+
+
+def worktree_files(scope):
+    paths = listing("ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", *SHARED_PATHS)
+    return {p for p in paths if within(p, scope) and (REPO / p).is_file()}
+
+
+def blobs(rev, paths):
+    if not paths:
+        return
+    names = b"".join(os.fsencode(f"{rev}:{path}") + b"\0" for path in paths)
+    buf = git("cat-file", "--batch", "-Z", input=names)
+    pos = 0
+    for path in paths:
+        end = buf.index(b"\0", pos)
+        header = buf[pos:end].split()
+        if len(header) != 3 or header[1] != b"blob":
+            die(f"无法读取 {rev}:{path}")
+        pos = end + 1
+        yield path, buf[pos:pos + int(header[2])]
+        pos += int(header[2]) + 1
+
+
+def stale_references(allow, scope):
+    for path, reason in allow.items():
+        if within(path, scope):
+            for ref in re.findall(r"(?:^|[\s（(])([\w.-]+/[\w./-]+\.nix)\b", reason):
+                if not (REPO / ref).is_file():
+                    yield f"{path} → {ref}"
+
+
+HOST_KEY_RE = re.compile(r"^  ([A-Za-z][A-Za-z0-9_-]*)\s*=", re.M)
+
+
+def missing_host_keys():
+    files = listing("ls-tree", "-r", "--name-only", "-z", "exam/master", "--", "hosts/")
+    upstream = set()
+    for _, data in blobs("exam/master", sorted(p for p in files if p.endswith("/host.nix"))):
+        upstream.update(HOST_KEY_RE.findall(data.decode()))
+    fork = {k for p in (REPO / "hosts").glob("*/host.nix") for k in HOST_KEY_RE.findall(p.read_text())}
+    return sorted(upstream - fork)
+
+
+HOST_REF = re.compile(
+    r'\bLT\.(?:hosts|nixosConfigurations)\.(?:"([\w-]+)"|([\w-]+))'
+    r'|(?:\bLT\.publicIPv[46]For\s+|\bdefaultGatewayHostName\s*=\s*'
+    r'|\bnetworking\.hostName\s*(?:[!=]=\s*|\[\s*))"([\w-]+)"'
+)
+
+
+def missing_hosts(path, data, hosts):
+    if not path.endswith(".nix"):
+        return
+    for line, text in enumerate(data.decode(errors="surrogateescape").splitlines(), 1):
+        if text.lstrip().startswith("#"):
             continue
-        full = REPO / path
-        if not full.is_file():
-            continue
-        data = full.read_bytes()
-        if b"\x00" in data:
-            continue
-        text = data.decode("utf-8", errors="surrogateescape")
-        lines = text.splitlines()
-        exempt_spans = []
-        for ctx in RESIDUAL_CONTEXT_EXEMPT:
-            start = 0
-            while True:
-                idx = text.find(ctx, start)
-                if idx < 0:
-                    break
-                exempt_spans.append((idx, idx + len(ctx)))
-                start = idx + len(ctx)
-        for old, new in NORMALIZE:
-            if old in RESIDUAL_SKIP or old in new:
-                continue
-            start = 0
-            while True:
-                idx = text.find(old, start)
-                if idx < 0:
-                    break
-                start = idx + len(old)
-                if any(lo <= idx and start <= hi for lo, hi in exempt_spans):
-                    continue
-                lineno = text.count("\n", 0, idx) + 1
-                hits.append((path, lineno, old, new, lines[lineno - 1].strip()[:120]))
-    return hits
+        for match in HOST_REF.finditer(text):
+            name = next(v for v in match.groups() if v)
+            if name not in hosts:
+                yield f"{path}:{line}  hosts/{name}/host.nix 不存在"
 
 
-def print_residual(hits, limit=60):
-    print("\n! 未落实的认可替换（fork 侧仍保留上游标识，改成 → 后的值）:")
-    for path, lineno, old, new, snippet in hits[:limit]:
-        print(f"  {path}:{lineno}  {old!r} → {new!r}")
-        print(f"      {snippet}")
-    if len(hits) > limit:
-        print(f"  …（其余 {len(hits) - limit} 处省略）")
-
-
-# ===== DNS 视图审计 =====
-# dns/ 不在 SHARED_PATHS（本仓单域名文件与上游多域名文件无法逐字比对），而
-# tools/post-merge-env 每次 merge 后会把上游 dns/domains/*.nix 整份删掉，上游的 DNS
-# 改动只能人工搬。这里补语义层：按归一化后的标签把两侧同一条记录配对，比较解析视图
-# ——裸主机名 = 公网，<host>.ltnet.<域> = LTNET。
-# 2026-11-19 ai-api 事故：上游 955bc8e49 把该记录的 target 从 ltnet 改成公网，本仓只
-# 跟进了同一提交的 nix 侧，DNS 侧静默丢失；文件级审计与结构审计都看不到这一层。
-# 边界：只比较两侧都有的标签（上游新增/删除记录不报）；上游域名文件改名/删除导致
-# 没有对应域时本审计静默，因为无法从文件名推断映射。
 DNS_DIR = "dns/domains/"
 DNS_LTNET = ".ltnet."
 
 
-def dns_records(text):
-    """抠出 (recordType, name, target)；缺 target 或为表达式时 target 为 None。"""
-    out = []
-    for chunk in re.split(r'(?m)^\s*recordType = "', text)[1:]:
-        record_type = chunk.split('"', 1)[0]
-        name = re.search(r'(?m)^\s*name = "([^"]*)"', chunk)
-        target = re.search(r'(?m)^\s*target = "([^"]*)"', chunk)
-        if name:
-            out.append((record_type, name.group(1), target.group(1) if target else None))
-    return out
-
-
 def dns_zone_views(text):
-    """标签 -> 视图集合（public/internal）。表达式值无法判定视图，直接跳过。"""
     views = {}
-    for record_type, name, target in dns_records(text):
-        if record_type != "CNAME" or "${" in name:
+    for record in re.split(r'(?m)^\s*recordType = "', text)[1:]:
+        if not record.startswith('CNAME"'):
             continue
-        if target is None or "${" in target:
+        fields = dict(re.findall(r'(?m)^\s*(name|target) = "([^"]*)"', record))
+        if fields.keys() != {"name", "target"} or any("${" in v for v in fields.values()):
             continue
-        label = normalize(name.encode()).strip().lower().rstrip(".")
-        views.setdefault(label, set()).add("internal" if DNS_LTNET in target else "public")
+        label = normalize(fields["name"]).strip().lower().rstrip(".")
+        view = "internal" if DNS_LTNET in fields["target"] else "public"
+        views.setdefault(label, set()).add(view)
     return views
 
 
-def upstream_dns_views():
-    """上游各域名文件的记录视图，按归一化后的域名归组（多个上游域对应本仓同一个域）。"""
-    zones = {}
-    try:
-        listing = git("ls-tree", "-r", "--name-only", "exam/master", "--", DNS_DIR).decode().splitlines()
-    except SystemExit:
-        return zones
-    for path in listing:
-        if not path.endswith(".nix"):
-            continue
-        zone = normalize(path[len(DNS_DIR) : -len(".nix")].encode())
-        try:
-            text = git("show", f"exam/master:{path}").decode(errors="surrogateescape")
-        except SystemExit:
-            continue
-        for label, values in dns_zone_views(text).items():
-            zones.setdefault(zone, {}).setdefault(label, set()).update(values)
-    return zones
-
-
-def dns_view_report(allow, strict=False):
-    """(drift, known, stale)：同一条记录在两侧的视图集合是否仍一致。
-
-    只比较两侧都有、且都能判定视图的记录；本仓独有或上游独有记录不在此列。
-    allowlist 用 'dns/domains/<文件>#<记录>' 登记已接受的视图偏离。
-    """
-    upstream = upstream_dns_views()
+def dns_view_report(allow):
+    upstream = {}
+    files = listing("ls-tree", "-r", "--name-only", "-z", "exam/master", "--", DNS_DIR)
+    for path, data in blobs("exam/master", sorted(p for p in files if p.endswith(".nix"))):
+        zone = normalize(Path(path).stem)
+        for label, values in dns_zone_views(data.decode()).items():
+            upstream.setdefault(zone, {}).setdefault(label, set()).update(values)
     drift, known, matched = [], [], set()
     for path in sorted((REPO / DNS_DIR).glob("*.nix")):
-        zone = normalize(path.name[: -len(".nix")].encode())
+        zone = normalize(path.stem)
         if zone not in upstream:
             continue
         fork_views = dns_zone_views(path.read_text(errors="surrogateescape"))
@@ -550,7 +251,7 @@ def dns_view_report(allow, strict=False):
             key = f"{DNS_DIR}{path.name}#{label}"
             matched.add(key)
             entry = (key, sorted(values), sorted(mine))
-            (drift if strict or key not in allow else known).append(entry)
+            (drift if key not in allow else known).append(entry)
     stale = [
         key for key in allow
         if key.startswith(DNS_DIR) and "#" in key and key not in matched
@@ -558,46 +259,12 @@ def dns_view_report(allow, strict=False):
     return drift, known, sorted(stale)
 
 
-def print_dns_views(drift, known, stale, allow):
-    if drift:
-        print("\n! DNS 视图与上游不一致（同一条记录公网/LTNET 不同：对齐 DNS，或登记 allowlist 的 dns/domains/<文件>#<记录>）:")
-        for key, values, mine in drift:
-            print(f"  {key}  upstream={'/'.join(values)} fork={'/'.join(mine)}")
-    if known:
-        print("\n!known DNS 视图偏离（已登记）:")
-        for key, values, mine in known:
-            print(f"  {key}  upstream={'/'.join(values)} fork={'/'.join(mine)}  # {allow.get(key, '')}")
-    if stale:
-        print("\nallowlist 失效条目（DNS 视图已一致，请删除）:")
-        for key in stale:
-            print(f"  {key}")
-
-
-# ===== 产物求值审计 =====
-# 文件级与 DNS 视图审计都只看文本：SHARED_PATHS 内的文件做字节比对，fork 自有的 dns/
-# 连比对都没有，DNS 视图审计只解析记录标签。模块头少一个形参这类语义错误在文本层
-# 完全不可见。2026-11-23 事故：merge 把 dns/common/records.nix 的 `lib` 形参丢了，
-# 正文仍在用 lib.splitString，两侧审计都静默，CI 从那笔 push 起每次都在
-# dnscontrol-config 求值上炸（undefined variable 'lib'），DNS 三天没推上去。
-# 这里直接求值 CI 唯一构建的那个产物（writeText，不编译、不建 store、不落 GC root）。
-EVAL_ATTR = "dnscontrol-config"
-
-
 def eval_report():
-    """求值 CI 产物，返回报错末尾若干行；空列表表示通过。"""
     try:
         r = subprocess.run(
-            [
-                "nix",
-                "--extra-experimental-features",
-                "nix-command flakes",
-                "eval",
-                "--raw",
-                f".#{EVAL_ATTR}.outPath",
-            ],
-            cwd=str(REPO),
-            capture_output=True,
-            text=True,
+            ["nix", "--extra-experimental-features", "nix-command flakes", "eval", "--raw",
+             "--no-write-lock-file", ".#dnscontrol-config.outPath"],
+            cwd=REPO, capture_output=True, text=True,
         )
     except FileNotFoundError:
         return ["nix 不在 PATH，无法求值"]
@@ -607,56 +274,11 @@ def eval_report():
     return lines[-15:] or ["求值失败（无输出）"]
 
 
-def print_eval(failure):
-    if not failure:
-        return
-    print(f"\n! nix eval .#{EVAL_ATTR} 失败（push 后 CI 必炸在求值上；报错末尾）：")
-    for line in failure:
-        print(f"  {line}")
-
-
-def norm_path(p):
-    """路径级认可替换（vhosts-lantian.nix→vhosts-zhyi.nix 等），供结构审计配对。"""
-    for old, new in NORMALIZE:
-        p = p.replace(old, new)
-    return p
-
-
-def parse_name_status(out):
-    toks = [t for t in out.decode("utf-8", errors="surrogateescape").split("\0") if t]
-    ops, i = [], 0
-    while i < len(toks):
-        code = toks[i][0]
-        if code in ("R", "C"):
-            ops.append((code, toks[i + 1], toks[i + 2]))
-            i += 3
-        else:
-            ops.append((code, toks[i + 1], None))
-            i += 2
-    return ops
-
-
 def upstream_deleted(paths):
-    """fork 独有路径里，上游历史曾经删除过的路径 -> 最近一次删除它的提交。
-
-    上游「删文件、换实现」（如 loki→victorialogs、generate.py→lantian-secrets、
-    ping.py→dn42-peerfinder、xilinx FHS→dev-tools vivado）在 fork 侧若只是没跟着删，
-    文件就会隐形地滑进 fork独有清单，看起来像 fork 自有资产。这里显式区分：
-    真 fork 独有 vs 上游删过但本仓仍保留（未跟随删除）。
-    """
-    paths = [q for q in paths if q]
     if not paths:
         return {}
-    out = git(
-        "log",
-        "--no-renames",
-        "--diff-filter=D",
-        "--name-only",
-        "--pretty=format:%x01%h %s",
-        "exam/master",
-        "--",
-        *paths,
-    ).decode(errors="replace")
+    out = git("log", "--no-renames", "--diff-filter=D", "--name-only", "--pretty=format:%x01%h %s",
+              "exam/master", "--", *paths).decode(errors="replace")
     res, cur = {}, ""
     for line in out.splitlines():
         if line.startswith("\x01"):
@@ -666,799 +288,341 @@ def upstream_deleted(paths):
     return res
 
 
-def deleted_retained(fork_only, allow):
-    """上游删除过、本仓仍保留且未登记的路径（返回 [(path, 删除提交)]）。"""
-    deleted = upstream_deleted(fork_only)
-    return sorted(
-        (q, c) for q, c in deleted.items() if q not in allow and (REPO / q).exists()
-    )
-
-
-def tree_ops(rev, subpath=""):
-    """rev 相对工作树（rev 为 <base>..<tip> 时为两提交间）的 A/D/R 清单。"""
-    paths = [subpath] if subpath else SHARED_PATHS
-    return parse_name_status(git("diff", "--name-status", "-M", "-z", rev, "--", *paths))
-
-
-def structure_report(baseline, allow, subpath=""):
-    """上游自 baseline 以来的新增/删除/改名是否已跟进（路径过 NORMALIZE + skip 豁免）。"""
-    skipped = {p for p, r in allow.items() if r.startswith("skip: ")}
-    unapplied = []
-    for code, old, new in tree_ops(f"{baseline}..exam/master", subpath):
-        if old.startswith(EXCLUDES) or (new and new.startswith(EXCLUDES)):
-            continue
-        nold = norm_path(old)
-        if code == "A":
-            if nold in skipped or (REPO / nold).exists():
-                continue
-            unapplied.append((code, old, new, f"未新增 {nold}"))
-        elif code == "D":
-            if nold in skipped or not (REPO / nold).exists():
-                continue
-            unapplied.append((code, old, new, f"未删除 {nold}"))
-        elif code == "R":
-            nnew = norm_path(new)
-            if nnew in skipped or nold in skipped:
-                continue
-            if (REPO / nnew).exists() and not (REPO / nold).exists():
-                continue
-            unapplied.append((code, old, new, f"未改名 {nold} -> {nnew}"))
-    return unapplied
-
-
-def commits_touching(baseline, path, limit=8):
-    """上游 baseline..exam/master 里改动该文件的提交（新→旧）。"""
-    out = git("log", "--format=%h %ad %s", "--date=short", f"{baseline}..exam/master", "--", path)
-    lines = [ln for ln in out.decode(errors="replace").splitlines() if ln.strip()]
-    return lines[:limit], max(0, len(lines) - limit)
-
-
-def pending_hunks(baseline, path, limit=12):
-    """上游对既有文件塞进来的内容 hunk：返回 [(hunk header, [首行预览...])]。
-
-    上游改既有文件（M）不进基线快照，只靠 allowlist 整文件豁免会漏跟；
-    这里把 hunk 头和首行改动出示，条目级变化不再藏在文件级记账后面。
-    """
-    out = git("diff", "-U0", f"{baseline}..exam/master", "--", path).decode(errors="replace")
-    hunks = []
-    for line in out.splitlines():
-        if line.startswith("@@"):
-            hunks.append((line, []))
-        elif hunks and not line.startswith(("+++", "---")) and line[:1] in ("+", "-"):
-            if len(hunks[-1][1]) < 2:
-                hunks[-1][1].append(line.rstrip()[:110])
-    return hunks[:limit], max(0, len(hunks) - limit)
-
-
-def print_pending(baseline, paths, allow):
-    """逐文件出示上游条目级变更（commit + hunk），标注 allowlisted。"""
-    for p in paths:
-        tag = "  [allowlisted]" if p in allow else ""
-        print(f"  {p}{tag}")
-        commits, more_commits = commits_touching(baseline, p)
-        for c in commits:
-            print(f"      {c}")
-        if more_commits:
-            print(f"      …（其余 {more_commits} 个提交省略）")
-        hunks, more_hunks = pending_hunks(baseline, p)
-        for header, preview in hunks:
-            print(f"      {header}")
-            for line in preview:
-                print(f"        {line}")
-        if more_hunks:
-            print(f"      …（其余 {more_hunks} 个 hunk 省略，tools/exam-check diff {p}）")
-
-
-def baseline_files(baseline, subpath):
-    out = git("ls-tree", "-r", "--name-only", "-z", baseline, "--", *([subpath] if subpath else SHARED_PATHS))
-    return {p for p in out.decode().split("\0") if p and not p.startswith(EXCLUDES)}
-
-
-def worktree_files(subpath):
-    found = set()
-    for entry in SHARED_PATHS:
-        # 计算该 entry 与 subpath 的相交审计根，避免子目录模式下误扫整个 entry
-        if subpath:
-            if entry == subpath:
-                audit_root = entry
-            elif subpath.startswith(entry.rstrip("/") + "/"):
-                audit_root = subpath
-            elif entry.startswith(subpath.rstrip("/") + "/"):
-                audit_root = entry
-            else:
-                continue
-        else:
-            audit_root = entry
-        full = REPO / audit_root
-        if full.is_file():
-            found.add(audit_root)
-        elif full.is_dir():
-            for walk_root, _, files in os.walk(full):
-                for f in files:
-                    rel = str(Path(walk_root, f).relative_to(REPO))
-                    if not rel.startswith(EXCLUDES):
-                        found.add(rel)
-    return found
-
-
-def baseline_content(baseline, path):
-    return git("show", f"{baseline}:{path}")
-
-
-def validate_shared_subpath(subpath):
-    if not subpath:
-        return
-    candidate = Path(subpath).as_posix().rstrip("/")
-    if not any(
-        candidate == root
-        or candidate.startswith(root.rstrip("/") + "/")
-        or root.startswith(candidate + "/")
-        for root in SHARED_PATHS
-    ):
-        die(
-            f"--path {subpath!r} 不在共享审计路径内；hosts/、tools/ 等 fork 自有路径不能报告为对齐通过"
-        )
-    if not baseline_files(load_baseline(), candidate) and not worktree_files(candidate):
-        die(f"--path {subpath!r} 在共享路径内没有匹配文件")
-
-
-def do_diff(argv):
-    ap = argparse.ArgumentParser(
-        prog="tools/exam-check diff",
-        description="查看上游对某文件自基线以来的完整改动（改名前后路径皆可，rename 自动配对）",
-    )
-    ap.add_argument("path", help="共享路径内的文件（改名前后皆可）")
-    a = ap.parse_args(argv)
-    baseline = load_baseline()
-    paths = [a.path]
-    paired = False
-    # 先做改名配对再校验：上游改名后的新路径在 baseline/工作树里都不存在，
-    # 先校验会被「共享路径内没有匹配文件」误驳，与「改名前后路径皆可」矛盾。
-    for code, old, new in tree_ops(f"{baseline}..exam/master"):
-        if code == "R" and (
-            a.path in (old, new) or norm_path(a.path) in (norm_path(old), norm_path(new))
-        ):
-            paths = [old, new]
-            paired = True
+def tree_ops(rev, scope=""):
+    fields = iter(os.fsdecode(git("diff", "--name-status", "-M", "-z", rev, "--", *SHARED_PATHS)).split("\0"))
+    ops = []
+    for status in fields:
+        if not status:
             break
-    if not paired:
-        validate_shared_subpath(a.path)
-    print(git("diff", f"{baseline}..exam/master", "--", *paths).decode(errors="replace"), end="")
+        old = next(fields)
+        new = next(fields) if status[0] in "RC" else None
+        if shared(old) and (not new or shared(new)) and any(
+            within(p, scope) or within(normalize(p), scope) for p in (old, new) if p
+        ):
+            ops.append((status[0], old, new))
+    return ops
 
 
-def do_upstream(argv):
-    ap = argparse.ArgumentParser(
-        prog="tools/exam-check upstream",
-        description="工作树 vs exam/master 归一化对比（同步完成度自证；baseline 模式的补充）",
-    )
-    ap.add_argument("--path", default="", help="只对比某子路径")
-    ap.add_argument("-v", "--verbose", action="store_true", help="打印未对齐文件的归一化 diff")
-    a = ap.parse_args(argv)
-    validate_shared_subpath(a.path)
-    allow = load_allowlist()
-    up = git("ls-tree", "-r", "--name-only", "-z", "exam/master", "--", *([a.path] if a.path else SHARED_PATHS))
-    up_set = {p for p in up.decode().split("\0") if p and not p.startswith(EXCLUDES)}
-    work_set = worktree_files(a.path)
-
-    same, subst, known, drift = [], [], [], []
-    for p in sorted(up_set & work_set):
-        try:
-            upb = git("show", f"exam/master:{p}")
-        except SystemExit:
-            die(f"exam/master 对象缺失（{p}），先 git fetch exam")
-        work = (REPO / p).read_bytes()
-        if upb == work:
-            same.append(p)
-        elif normalized_equal(p, upb, work):
-            subst.append(p)
-        elif p in allow:
-            known.append(p)
-        else:
-            drift.append(p)
-
-    skip_up = {p for p in allow if allow[p].startswith("skip: ")}
-    missing = sorted(p for p in up_set - work_set if p not in skip_up)
-    fork_only = sorted(work_set - up_set)
-    renamed = [
-        (old, new)
-        for code, old, new in tree_ops("exam/master", a.path)
-        if code == "R" and norm_path(old) != norm_path(new)
-    ]
-
-    retained = deleted_retained(fork_only, allow)
-    tip = git("rev-parse", "--short", "exam/master").decode().strip()
-    print(f"对比对象 exam/master {tip}（基线模式见 tools/exam-check）")
-    print(f"统计: = 一致 {len(same)} | ≈ 认可替换 {len(subst)} | fork独有 {len(fork_only)} | − 缺失 {len(missing)} | !known 已登记 {len(known)} | ! 未对齐 {len(drift)}")
-
-    if retained:
-        print("\n! 上游已删除但本仓仍保留（未跟随删除：跟进删除，或登记 allowlist 保留理由）:")
-        for q, c in retained:
-            print(f"  {q}  # 上游删除于 {c}")
-    if drift:
-        print("\n! 未对齐（checkout/搬 patch，或登记 allowlist）:")
-        for p in drift:
-            print(f"  {p}")
-    if missing:
-        print("\n− 缺失（跟进上游文件或登记 'skip: 原因'）:")
-        for p in missing:
-            print(f"  {p}")
-    if known:
-        print("\n!known 已登记差异（fork 决策；逐个核对下方归一化 diff 仅含登记项，防整文件豁免吞掉上游新 hunk）:")
-        for p in known:
-            print(f"  {p}  # {allow.get(p, '')}")
-        for p in known:
-            base = normalize(git("show", f"exam/master:{p}")).splitlines()
-            work = normalize((REPO / p).read_bytes()).splitlines()
-            d = list(difflib.unified_diff(base, work, fromfile=f"exam/master:{p}", tofile=f"worktree:{p}", lineterm=""))
-            print(f"\n{'=' * 20} {p} (known diff)")
-            print("\n".join(d[:120]) or "（无差异）")
-            if len(d) > 120:
-                print(f"…（其余 {len(d) - 120} 行省略）")
-    if renamed:
-        print("\n! 上游改名未跟进（上游路径 → 本仓路径）:")
-        for old, new in renamed:
-            print(f"  {old} -> {new}")
-    if a.verbose:
-        for p in drift:
-            base = normalize(git("show", f"exam/master:{p}")).splitlines()
-            work = normalize((REPO / p).read_bytes()).splitlines()
-            d = list(difflib.unified_diff(base, work, fromfile=f"exam/master:{p}", tofile=f"worktree:{p}", lineterm=""))
-            print(f"\n{'=' * 20} {p}")
-            print("\n".join(d[:120]) or "（无差异）")
-            if len(d) > 120:
-                print(f"…（其余 {len(d) - 120} 行省略）")
-
-    residual = residual_report(a.path)
-    if residual:
-        print_residual(residual)
-
-    if drift or missing or renamed or residual or retained:
-        print(
-            f"\nexam-check upstream: 未完全对齐（未对齐={len(drift)} 缺失={len(missing)} "
-            f"未跟随删除={len(retained)} "
-            f"改名未跟进={len(renamed)} 未落实替换={len(residual)}）",
-            file=sys.stderr,
-        )
-        sys.exit(1)
-    print("\nexam-check upstream: 通过")
-
-
-def do_normalize(argv):
-    ap = argparse.ArgumentParser(
-        prog="tools/exam-check normalize",
-        description="对工作树文件套用认可替换表（同步时 checkout 上游文件后的机械化收尾）",
-    )
-    ap.add_argument("paths", nargs="+", help="工作树文件路径")
-    ap.add_argument("--dry-run", action="store_true", help="只报告命中，不写回")
-    a = ap.parse_args(argv)
-    touched = 0
-    for p in a.paths:
-        full = REPO / p
-        if not full.is_file():
-            die(f"不存在: {p}")
-        data = full.read_bytes()
-        if b"\x00" in data:
-            print(f"跳过（二进制）: {p}")
+def structure_report(ops, allow):
+    skipped = {p for p, r in allow.items() if r.startswith("skip: ")}
+    errors = []
+    for code, old, new in ops:
+        src = normalize(old)
+        dst = normalize(new) if new else None
+        if src in skipped or dst in skipped:
             continue
-        text = data.decode("utf-8", errors="surrogateescape")
-        hits = []
-        for old, new in NORMALIZE:
-            if old in new:
-                continue
-            n = text.count(old)
-            if n:
-                text = text.replace(old, new)
-                hits.append((old, new, n))
-        for old, new, n in hits:
-            print(f"{p}: {old!r} → {new!r} ×{n}")
-        if hits:
-            touched += 1
-            if not a.dry_run:
-                full.write_bytes(text.encode("utf-8", errors="surrogateescape"))
-    verb = "命中" if a.dry_run else "已替换"
-    print(f"\nexam-check normalize: {touched} 个文件{verb}认可替换")
+        if code == "A" and not (REPO / src).is_file():
+            errors.append(f"[A] 未新增 {src}")
+        if code == "D" and (REPO / src).exists():
+            errors.append(f"[D] 未删除 {src}")
+        if code == "R" and (not (REPO / dst).is_file() or (src != dst and (REPO / src).exists())):
+            errors.append(f"[R] 未改名 {src} -> {dst}")
+    return errors
 
 
-def do_structure(argv):
-    ap = argparse.ArgumentParser(
-        prog="tools/exam-check structure",
-        description="上游自基线以来的结构变更（新增/删除/改名）跟进审计",
-    )
-    ap.add_argument("--path", default="", help="只审计某子路径")
-    a = ap.parse_args(argv)
-    validate_shared_subpath(a.path)
-    baseline = load_baseline()
-    allow = load_allowlist()
-    unapplied = structure_report(baseline, allow, a.path)
-    tip = git("rev-parse", "--short", "exam/master").decode().strip()
-    print(f"baseline {baseline[:12]} | exam/master {tip}")
-    if not unapplied:
-        print("上游结构变更（新增/删除/改名）已全部跟进")
-        return
-    print("\n! 上游结构变更未跟进（新增/删除/改名）:")
-    for code, old, new, msg in unapplied:
-        print(f"  [{code}] {msg}")
-    print(f"\nexam-check structure: {len(unapplied)} 项未跟进，exit 1", file=sys.stderr)
-    sys.exit(1)
+def shared_files(rev):
+    return listing("ls-tree", "-r", "--name-only", "-z", rev, "--", *SHARED_PATHS)
 
 
-def do_log(argv):
-    ap = argparse.ArgumentParser(
-        prog="tools/exam-check log",
-        description="查看 baseline..exam/master 的上游增量（共享路径）",
-        epilog="新增量落在 pristine 文件时直接 git checkout exam/master -- <path> 后做认可替换；\n"
-               "落在已接管文件（hosts/ 或 allowlist 内）时手动搬 patch；\n"
-               "先跑 tools/exam-check structure 过新增/删除/改名（A/D/R），再搬内容；\n"
-               "同步完跑 tools/exam-check，绿后 bump tools/exam-check-baseline。",
-    )
-    ap.add_argument("--fetch", action="store_true", help="先 fetch exam（离线时跳过，用本地已有对象）")
-    ap.add_argument("--no-stat", action="store_true", help="只列提交，不显示文件级变更")
-    a = ap.parse_args(argv)
-    if subprocess.run(["git", "-C", str(REPO), "rev-parse", "--verify", "--quiet", "exam/master"], capture_output=True).returncode != 0:
-        die("exam/master 不存在：先 git remote add exam git@github.com:xddxdd/nixos-config && git fetch exam")
-    if a.fetch:
-        r = subprocess.run(["git", "-C", str(REPO), "fetch", "exam"], capture_output=True)
-        if r.returncode != 0:
-            lines = r.stderr.decode(errors="replace").strip().splitlines()
-            detail = lines[-1] if lines else "未知错误"
-            print(f"警告: fetch 失败，使用本地已有对象（{detail}）")
-    baseline = load_baseline()
-    stat = [] if a.no_stat else ["--stat"]
-    out = git("log", "--oneline", *stat, f"{baseline}..exam/master", "--", *SHARED_PATHS)
-    text = out.decode(errors="replace").strip()
-    if not text:
-        print(f"无增量：exam/master 无 baseline {baseline[:12]} 之后共享路径上的新提交")
-        return
-    print(text)
-    print("\n同步提示：pristine 文件 git checkout exam/master -- <path> 后做认可替换；"
-          "接管文件（allowlist/hosts/）手动搬 patch；完成后 tools/exam-check，绿后 bump baseline。")
+def checked_scope(path):
+    if not path:
+        return ""
+    scope = Path(path).as_posix()
+    if ".." in Path(path).parts or not shared(scope):
+        die(f"{scope} 不在共享审计路径内")
+    return scope
 
 
-# 同名但内容必然不同的输入：secrets 上游为作者私仓；noctalia 本仓钉在含
-# wp_viewport 修复的 893de526（exam 的 42d39b4 在 fractional scale 1.6 下会打死 shell）。
-FORK_ONLY_LOCK_INPUTS = {"secrets"}
+def apply_environment(paths, dry_run, incoming=None):
+    for path in paths:
+        path = checked_scope(path)
+        if not replaceable(path):
+            die(f"不能改写审计工具：{path}")
+        full = REPO / path
+        if not full.is_file() or full.is_symlink() or not full.resolve().is_relative_to(REPO):
+            die(f"不是仓库内普通文件：{path}")
+        data = full.read_bytes()
+        if incoming is not None and data != incoming[path]:
+            print(f"保留本地改动 {path}")
+            continue
+        new = normalized_bytes(data)
+        if new != data:
+            if not dry_run:
+                full.write_bytes(new)
+            print(f"{'命中' if dry_run else '已替换'} {path}")
+
+
+def post_merge(argv):
+    ap = argparse.ArgumentParser(prog="tools/post-merge-env")
+    ap.add_argument("before")
+    ap.add_argument("--dry-run", action="store_true")
+    args = ap.parse_args(argv)
+    base = git("merge-base", args.before, "exam/master").decode().strip()
+    changed = listing("diff", "--name-only", "--diff-filter=AMR", "-z", base, "exam/master", "--", *SHARED_PATHS)
+    tracked = listing("ls-files", "-z", "--", *SHARED_PATHS)
+    paths = sorted(p for p in (changed & tracked) - registry().keys()
+                   if replaceable(p) and (REPO / p).is_file() and p == normalize(p))
+    apply_environment(paths, args.dry_run, dict(blobs("exam/master", paths)))
+
+
+def locked_inputs(lock):
+    nodes, root = lock["nodes"], lock["root"]
+
+    def resolve(ref, seen=()):
+        if isinstance(ref, str):
+            return nodes[ref]
+        if ref in seen:
+            die(f"flake.lock follows 循环：{ref}")
+        node = nodes[root]
+        for name in ref:
+            node = resolve(node["inputs"][name], (*seen, ref))
+        return node
+
+    return {k: resolve(v).get("locked") for k, v in nodes[root]["inputs"].items() if k != "secrets"}
 
 
 def lock_report():
-    """锁世界审计：共享 inputs 的 locked 值必须与 exam/master 一致。
-
-    2026-10-13 定型：本仓 nixpkgs 带补丁，官方缓存对补丁后的哈希无效，
-    能救场的只有作者缓存 + 自家 attic，二者都只覆盖作者锁定的 rev。
-    锁脱身（如裸 flake update 拉频道头）= 全舰队退化为源码构建，所以
-    除 fork 独有与 secrets 外，任何共享 input 锁值偏离 exam 都算失败。
-    """
-    import json as _json
-
-    fork = _json.loads((REPO / "flake.lock").read_text()) if (REPO / "flake.lock").is_file() else None
-    if fork is None:
-        # 审计范围无锁文件（子路径审计、测试夹具）时无锁可比，不算脱离。
-        return []
-    exam = _json.loads(git("show", "exam/master:flake.lock"))
-
-    def root_inputs(nodes, root):
-        r = nodes[root] if isinstance(root, str) else root
-        return r["inputs"]
-
-    def resolve(nodes, ref):
-        nid = ref if isinstance(ref, str) else list(ref.values())[0]
-        while isinstance(nodes.get(nid), str):
-            nid = nodes[nid]
-        return nid
-
-    froot, eroot = root_inputs(fork["nodes"], fork["root"]), root_inputs(exam["nodes"], exam["root"])
-    drift = []
-    for name in sorted(set(froot) & set(eroot) - FORK_ONLY_LOCK_INPUTS):
-        fn = fork["nodes"][resolve(fork["nodes"], froot[name])]
-        en = exam["nodes"][resolve(exam["nodes"], eroot[name])]
-        if fn.get("locked") != en.get("locked"):
-            f, e = fn.get("locked", {}), en.get("locked", {})
-            fk = f.get("rev") or f.get("lastModified", "?")
-            ek = e.get("rev") or e.get("lastModified", "?")
-            drift.append(f"  {name}: fork={str(fk)[:14]} exam={str(ek)[:14]}")
-    return drift
-
-
-def normalized_equal(path, a, b):
-    """按文件类型比较归一化内容；nvfetcher 生成物忽略末尾换行差异（pre-commit 会补）。"""
-    na, nb = normalize(a), normalize(b)
-    if path.startswith("helpers/_sources/"):
-        nl = b"\n" if isinstance(na, bytes) else "\n"
-        na, nb = na.rstrip(nl), nb.rstrip(nl)
-    return na == nb
-
-
-def strict_source_sync_report():
-    """nvfetcher 生成物必须逐字（归一化后）跟随 exam；任何差异都直接失败。"""
-    bad = []
-    up = git(
-        "ls-tree", "-r", "--name-only", "-z", "exam/master", "--", *STRICT_SOURCE_SYNC
-    ).decode()
-    upstream = {p for p in up.split("\0") if p}
-    work = {p for p in worktree_files("helpers/_sources") if p.startswith("helpers/_sources/")}
-    for p in sorted(upstream | work):
-        if p not in work:
-            bad.append(f"缺失 {p}")
-        elif p not in upstream:
-            bad.append(f"上游无此文件 {p}")
-        else:
-            upb = git("show", f"exam/master:{p}")
-            wb = (REPO / p).read_bytes()
-            if not normalized_equal(p, upb, wb):
-                bad.append(f"内容不一致 {p}")
-    return bad
-
-
-def derivation_policy_report(known):
-    """共享 derivation 源文件不得以 allowlist 形式保留 fork 覆盖（上游优先）。"""
-    return sorted(
-        p
-        for p in known
-        if any(p == x or p.startswith(x) for x in DERIVATION_SENSITIVE)
-    )
+    path = REPO / "flake.lock"
+    if not path.is_file():
+        return ["缺少 flake.lock"] if "flake.lock" in listing("ls-tree", "-z", "--name-only", "exam/master") else []
+    try:
+        fork = locked_inputs(json.loads(path.read_bytes()))
+        exam = locked_inputs(json.loads(git("show", "exam/master:flake.lock")))
+    except (KeyError, ValueError, TypeError) as exc:
+        die(f"flake.lock 解析失败：{exc}")
+    return [name for name in sorted(fork.keys() & exam.keys()) if fork[name] != exam[name]]
 
 
 def automation_policy_report():
-    """fork 不得独立自动更新共享 flake.lock / 生成物，否则会跑到 exam 前面或后面。"""
-    bad = []
     wf = REPO / ".github/workflows/auto-update-data.yml"
-    if wf.exists():
-        text = wf.read_text(errors="replace")
-        if "schedule" in text or "nix flake update" in text or "update-data" in text:
-            bad.append(
-                ".github/workflows/auto-update-data.yml 会更新共享 flake.lock/生成物；"
-                "fork 删除该 workflow，只保留 auto-update-data-fork.yml"
-            )
-    return bad
+    if wf.is_file() and re.search(r"schedule|nix flake update|update-data", wf.read_text()):
+        return [f"{wf.relative_to(REPO)} 会更新共享数据"]
+    return []
 
 
-def allowlisted_fingerprints(baseline, allow, scoped=""):
-    """当前工作树下，每个已登记且与基线有差异的文件的 diff 指纹。"""
-    work_set = worktree_files(scoped)
-    rmap = {}
-    for code, old, new in tree_ops(f"{baseline}..exam/master", scoped):
-        if code == "R":
-            rmap[old] = new
-        elif code == "D":
-            rmap[old] = None
-    out = {}
-    for path in sorted(baseline_files(baseline, scoped)):
-        mapped = rmap.get(path, path)
-        if mapped is None:
+@dataclass
+class Audit:
+    same: int = 0
+    substituted: int = 0
+    extra: set = field(default_factory=set)
+    missing: list = field(default_factory=list)
+    drift: list = field(default_factory=list)
+    known: dict = field(default_factory=dict)
+    stale: list = field(default_factory=list)
+    host_errors: list = field(default_factory=list)
+    sources: list = field(default_factory=list)
+    diffs: dict = field(default_factory=dict)
+
+
+def change(path, base, work):
+    if b"\0" in base or b"\0" in work:
+        return f"二进制差异：{hashlib.sha256(base).hexdigest()} → {hashlib.sha256(work).hexdigest()}"
+    a, b = (v.decode(errors="surrogateescape") for v in (base, work))
+    diff = difflib.unified_diff(a.splitlines(), b.splitlines(),
+                                fromfile=f"baseline:{path}", tofile=f"worktree:{path}", lineterm="")
+    result = "\n".join(diff)
+    if not result or a.endswith("\n") != b.endswith("\n") or "\r" in a or "\r" in b:
+        result += f"\n换行差异：{hashlib.sha256(base).hexdigest()} → {hashlib.sha256(work).hexdigest()}"
+    return result
+
+
+def compare(baseline, ops, allow, scope="", upstream=False):
+    report = Audit()
+    modified = {p for code, p, _ in ops if code == "M"}
+    renamed = {new: old for code, old, new in ops if code == "R"}
+    expected = {}
+    for path in sorted(shared_files("exam/master")):
+        local = normalize(path)
+        if not any(within(p, scope) for p in (path, local, renamed.get(path, path))):
             continue
-        ep = norm_path(mapped)
-        if ep not in work_set or ep not in allow:
-            continue
-        base = baseline_content(baseline, path)
-        work = (REPO / ep).read_bytes()
-        if base == work or normalize(base) == normalize(work):
-            continue
-        out[ep] = diff_fingerprint(base, work, path)
-    return out
+        if local in expected:
+            die(f"多个上游路径对应 {local}：{expected[local]}、{path}")
+        expected[local] = path
+    work = worktree_files(scope)
+    work.update(p for p in expected if (REPO / p).is_file())
+    if scope and not work and not expected and not ops:
+        die(f"没有匹配文件：{scope}")
+    report.extra = work - expected.keys()
+    skip = {p for p, r in allow.items() if r.startswith("skip: ")}
+    hosts = {p.parent.name for p in (REPO / "hosts").glob("*/host.nix") if p.is_file()}
+    for p in sorted(report.extra):
+        if p.endswith(".nix"):
+            report.host_errors.extend(missing_hosts(p, (REPO / p).read_bytes(), hosts))
+    report.missing = sorted(expected.keys() - work - skip)
+    by_rev = {}
+    for local in sorted(work & expected.keys()):
+        path = expected[local]
+        pending = path in modified and not upstream and not path.startswith("helpers/_sources/")
+        by_rev.setdefault(baseline if pending else "exam/master", {})[path] = local
+    for ref, paths in by_rev.items():
+        for path, data in blobs(ref, paths):
+            local = paths[path]
+            work_data = (REPO / local).read_bytes()
+            report.host_errors.extend(missing_hosts(local, work_data, hosts))
+            base = normalized_bytes(data)
+            if base == work_data:
+                if data == work_data:
+                    report.same += 1
+                else:
+                    report.substituted += 1
+                continue
+            diff = change(path, base, work_data)
+            report.diffs[local] = diff
+            if local in allow and local not in skip:
+                report.known[local] = hashlib.sha256(diff.encode(errors="surrogateescape")).hexdigest()[:16]
+            else:
+                report.drift.append(local)
+    active = report.extra | report.diffs.keys() | {p for p in skip if normalize(p) in expected and p not in work}
+    report.stale = sorted(p for p in allow.keys() - active if shared(p) and within(p, scope))
+    report.sources = sorted(p for p in report.extra | report.diffs.keys() | (expected.keys() - work)
+                            if p.startswith("helpers/_sources/"))
+    return report
 
 
-def do_freeze(argv):
-    ap = argparse.ArgumentParser(
-        prog="tools/exam-check freeze",
-        description="重算 allowlist 的 diff 指纹（先 -v 核对 diff；bump baseline 后需整体重算）",
-    )
-    ap.add_argument("paths", nargs="*", help="只处理这些条目；省略则全部")
-    ap.add_argument("--dry-run", action="store_true", help="只打印将写入的指纹")
-    a = ap.parse_args(argv)
+def freeze(paths, dry_run):
+    entries = registry()
+    allow = {p: reason for p, (reason, _) in entries.items()}
     baseline = load_baseline()
-    allow = load_allowlist()
-    scope = {norm_path(p) for p in a.paths}
-    fp = allowlisted_fingerprints(baseline, allow)
+    result = compare(baseline, tree_ops(f"{baseline}..exam/master"), allow)
+    selected = set(paths) or result.known.keys()
+    invalid = selected - {p for p in result.known if not p.startswith(DERIVATION_SENSITIVE)}
+    if invalid:
+        die("不是已登记的内容偏移：" + ", ".join(sorted(invalid)))
+    if result.host_errors:
+        die("存在无效主机引用：" + "；".join(result.host_errors))
     lines = ALLOWLIST_FILE.read_text().splitlines(keepends=True)
-    out, touched = [], 0
-    for raw in lines:
-        parsed = allowlist_entry(raw)
-        if not parsed:
-            out.append(raw)
+    touched = 0
+    for i, line in enumerate(lines):
+        path = line.partition(" # ")[0].strip()
+        if path not in selected:
             continue
-        path, reason, old_fp = parsed
-        key = norm_path(path)
-        if scope and key not in scope:
-            out.append(raw)
-            continue
-        new_fp = fp.get(key)
-        if new_fp == old_fp:
-            out.append(raw)
-            continue
-        touched += 1
-        if new_fp is None:
-            print(f"移除指纹 {path}（已与基线一致）")
-            out.append(f"{path} # {reason}\n" if reason else f"{path}\n")
-            continue
-        print(f"{'将写入' if a.dry_run else '写入'} {path} [diff:{new_fp}]")
-        out.append(f"{path} # {reason} [diff:{new_fp}]\n")
-    if touched and not a.dry_run:
-        tmp = ALLOWLIST_FILE.with_name(ALLOWLIST_FILE.name + ".tmp")
-        tmp.write_text("".join(out))
+        reason, old = entries[path]
+        new = result.known[path]
+        if old != new:
+            print(f"{'将写入' if dry_run else '写入'} {path} [diff:{new}]")
+            lines[i] = f"{path} # {reason} [diff:{new}]\n"
+            touched += 1
+    if touched and not dry_run:
+        tmp = ALLOWLIST_FILE.with_suffix(".tmp")
+        tmp.write_text("".join(lines))
         os.replace(tmp, ALLOWLIST_FILE)
-    print(f"\n{touched} 条更新（{'dry-run' if a.dry_run else '已写入'}）")
+    print(f"{touched} 条更新")
 
 
-def main():
-    argv = sys.argv[1:]
-    if argv and argv[0] == "host-map":
-        do_host_map(argv[1:])
-        return
-    if argv and argv[0] == "upstream":
-        do_upstream(argv[1:])
-        return
-    if argv and argv[0] == "log":
-        do_log(argv[1:])
-        return
-    if argv and argv[0] == "diff":
-        do_diff(argv[1:])
-        return
-    if argv and argv[0] == "structure":
-        do_structure(argv[1:])
-        return
-    if argv and argv[0] == "host-keys":
-        do_host_keys(argv[1:])
-        return
-    if argv and argv[0] == "normalize":
-        do_normalize(argv[1:])
-        return
-    if argv and argv[0] == "freeze":
-        do_freeze(argv[1:])
-        return
-    if argv and argv[0] == "check":
-        argv = argv[1:]
-    ap = argparse.ArgumentParser(
-        prog="tools/exam-check",
-        description="共享路径与上游 exam 基线的漂移审计（agent 对齐工作流入口）",
-        epilog="常用工作流：\n"
-               "  git fetch exam\n"
-               "  tools/exam-check log          # 上游改了什么\n"
-               "  tools/exam-check host-map     # 查看按服务导入核定的主机映射\n"
-               "  tools/exam-check structure    # 上游新增/删除/改名是否已跟进（A/D/R）\n"
-               "  tools/exam-check              # 我们漂了多少（含结构审计、上游条目级变更、DNS 视图、生成物/derivation 源文件策略、baseline 同步与 CI 产物求值；exit 0=绿，1=有未登记漂移，2=配置错误）\n"
-               "  tools/exam-check normalize <path>...  # 验收替换表套用到工作树文件（checkout 上游后收尾）\n"
-               "  tools/exam-check freeze <path>...     # 核对 diff 后重算 allowlist 的 diff 指纹\n"
-               "  tools/exam-check -v           # 漂移文件的归一化 diff\n"
-               "同步完成后 bump tools/exam-check-baseline 的 baseline，再 tools/exam-check freeze 重算指纹。",
-    )
-    ap.add_argument("-v", "--verbose", action="store_true", help="打印漂移文件的归一化 diff")
-    ap.add_argument("--strict", action="store_true", help="忽略 allowlist，未清偿项按未登记漂移对待")
-    ap.add_argument(
-        "--pending-ok",
-        action="store_true",
-        help="上游条目级变更（M）不计入失败（同步进行中的临时放行；同步完成必须清零）",
-    )
-    ap.add_argument("--path", default="", help="只审计某子路径")
-    ap.add_argument("--print-paths", action="store_true", help="打印共享路径清单")
-    args = ap.parse_args(argv)
-    validate_shared_subpath(args.path)
-
-    if args.print_paths:
-        print(" ".join(SHARED_PATHS))
-        return
-
+def audit(args):
+    upstream = args.command == "upstream"
+    scope = checked_scope(args.path)
     baseline = load_baseline()
-    allow = load_allowlist()
+    tip = git("rev-parse", "--short", "exam/master").decode().strip()
+    entries = {} if args.strict else registry()
+    allow = {p: reason for p, (reason, _) in entries.items()}
+    ops = tree_ops(f"{baseline}..exam/master", scope)
+    result = compare(baseline, ops, allow, scope, upstream)
+    print(f"对比对象 {'exam/master' if upstream else 'baseline'} | baseline {baseline[:12]} | exam/master {tip}")
+    print(f"一致 {result.same} | 环境替换 {result.substituted} | 本仓独有 {len(result.extra)} | "
+          f"已登记 {len(result.known)} | 未登记漂移 {len(result.drift)}")
+    failures = []
 
-    try:
-        exam_tip = git("rev-parse", "--short", "exam/master").decode().strip()
-    except SystemExit:
-        exam_tip = "未 fetch（git fetch exam）"
+    def issue(title, lines, count=None):
+        if lines:
+            print(f"\n! {title}:")
+            for line in lines:
+                print(f"  {line}")
+            failures.append((count or title, len(lines)))
 
-    base_set = baseline_files(baseline, args.path)
-    work_set = worktree_files(args.path)
-
-    # 上游自 baseline 的结构变更：R 需把基线路径映射到工作树期望路径，D 不再比对，
-    # A 进入期望集。否则跟随改名后同路径比对全断，旧路径被误报为「上游独有」。
-    ops = tree_ops(f"{baseline}..exam/master", args.path)
-    rmap = {}
-    for code, old, new in ops:
-        if code == "R":
-            rmap[old] = new
-        elif code == "D":
-            rmap[old] = None
-
-    same, subst, fork_only, upstream_only = [], [], [], []
-    drift, known, known_fp = [], [], {}
-    expected = set()
-
-    for path in sorted(base_set):
-        mapped = rmap.get(path, path)
-        if mapped is None:
-            # 上游自基线删除该路径，本仓跟随删除后无从比对，不计入上游独有
-            continue
-        ep = norm_path(mapped)
-        expected.add(ep)
-        if ep not in work_set:
-            upstream_only.append(path)
-            continue
-        try:
-            base = baseline_content(baseline, path)
-        except SystemExit:
-            die(f"基线对象缺失（{baseline}:{path}），先 git fetch exam")
-        work = (REPO / ep).read_bytes()
-        if base == work:
-            same.append(ep)
-        elif normalized_equal(ep, base, work):
-            subst.append(ep)
-        elif not args.strict and ep in allow:
-            known.append(ep)
-            known_fp[ep] = diff_fingerprint(base, work, path)
-        else:
-            drift.append(ep)
-
-    for code, old, new in ops:
-        if code == "A":
-            expected.add(norm_path(old))
-
-    fork_only = sorted(work_set - expected)
-    retained = deleted_retained(fork_only, allow)
-
-    scoped = args.path
-    # 上游独有（base 有而 work 无）也可登记「确认不需要」：带 skip: 前缀的条目
-    # 表示 fork 有意不采纳该上游文件，审计时不再提示。
-    skipped_upstream = sorted(
-        p for p in allow
-        if allow[p].startswith("skip: ") and p in base_set and p not in work_set
-        and (not scoped or p == scoped or p.startswith(scoped.rstrip("/") + "/"))
-    )
-    # 上游删除但 fork 决定保留并登记 skip: 的路径同样不算失效条目。
-    kept_deleted = {
-        old
-        for code, old, _ in ops
-        if code == "D"
-        and allow.get(old, "").startswith("skip: ")
-        and (REPO / old).exists()
-    }
-    upstream_only = [p for p in upstream_only if p not in skipped_upstream]
-    stale_allow = [
-        p for p in allow
-        if p not in drift and p not in known and p not in skipped_upstream
-        and p not in kept_deleted
-        and (not scoped or p == scoped or p.startswith(scoped.rstrip("/") + "/"))
-        and (p in expected or p in base_set)
-    ]
-
-    # 指纹基于 baseline 侧内容：bump baseline 后需整体 freeze，上游改动本身另由
-    #「上游条目未同步」审计出示。
-    fps = {norm_path(k): v for k, v in load_allowlist_fingerprints().items()}
-    fp_missing = [p for p in known if p not in fps]
-    fp_stale = [(p, fps[p], known_fp[p]) for p in known if p in fps and fps[p] != known_fp[p]]
-
-    print(f"baseline {baseline[:12]} (tools/exam-check-baseline) | exam/master {exam_tip}")
-    content_changed = sorted(
-        norm_path(old) for code, old, _ in ops if code == "M" and not old.startswith(EXCLUDES)
-    )
-    print(f"统计: = 一致 {len(same)} | ≈ 认可替换 {len(subst)} | + fork独有 {len(fork_only)} | − 上游独有 {len(upstream_only)} | !known 已登记 {len(known)} | ! 未登记漂移 {len(drift)} | ! 上游条目未同步 {len(content_changed)}")
-
-    if retained:
-        print("\n! 上游已删除但本仓仍保留（未跟随删除：跟进删除，或登记 allowlist 保留理由）:")
-        for q, c in retained:
-            print(f"  {q}  # 上游删除于 {c}")
-    if drift:
-        print("\n! 未登记漂移（处理：对齐上游 / 主机级接管，然后登记 allowlist 或修掉）:")
-        for p in drift:
-            print(f"  {p}")
-    if known:
-        print("\n!known 已登记漂移（清债清单）:")
-        for p in known:
-            print(f"  {p}  # {allow.get(p, '')}")
-    if fp_missing:
-        print("\n! 已登记文件没有 diff 指纹（首轮启用或新登记：核对 -v 的 diff 后 tools/exam-check freeze <path>）:")
-        for p in fp_missing:
-            print(f"  {p}")
-    if fp_stale:
-        print("\n! 已登记文件的 diff 指纹不符（文件里长出了登记之外的内容：核对 -v 后 freeze 更新，或撤回改动）:")
-        for p, want, have in fp_stale:
-            print(f"  {p}  # 登记 {want} 现值 {have}")
-    if upstream_only:
-        print("\n− 上游独有（逐个决定：跟进来 / 确认不需要，登记 allowlist 写 'skip: 原因'）:")
-        for p in upstream_only:
-            print(f"  {p}")
-    if skipped_upstream:
-        print("\nskip 已确认不需要的上游文件:")
-        for p in skipped_upstream:
-            print(f"  {p}  # {allow.get(p, '')}")
-    if stale_allow:
-        print("\nallowlist 失效条目（漂移已消除，请删除）:")
-        for p in stale_allow:
-            print(f"  {p}")
-    stale_refs = [] if args.strict else stale_reason_references(allow, args.path)
-    if stale_refs:
-        print("\n! allowlist 理由引用失效（理由点名的 .nix 文件在本仓与上游都不存在，多为实现已换、理由没改）:")
-        for entry, token in stale_refs:
-            print(f"  {entry}  ->  {token}")
-    # 盲区修复（2026-10-13 obs-noise 漏跟事故）：A/D/R 之外，上游还会往既有文件里
-    # 塞内容 hunk（M）。基线快照不包含这些变更，仅靠 allowlist 整文件豁免会漏跟，
-    # 必须在每次审计时把 M 条目连 commit/hunk 一起出示（allowlisted 文件同样列）。
-    if content_changed:
-        print("\n! 上游条目未同步（M，自 baseline；逐 hunk 跟进后 bump baseline）:")
-        print_pending(baseline, content_changed, allow)
-    source_sync = [] if args.path else strict_source_sync_report()
-    if source_sync:
-        print("\n! 生成物未逐字跟随 exam（helpers/_sources 禁止本仓单独更新/allowlist 豁免）：")
-        for line in source_sync:
-            print(f"  {line}")
-    derivation_offsets = [] if args.path else derivation_policy_report(known)
-    if derivation_offsets:
-        print("\n! 共享 derivation 源文件存在 fork 覆盖（上游优先：移到 fork 独有 overlay/模块或上游化）：")
-        for p in derivation_offsets:
-            print(f"  {p}")
-    automation_issues = [] if args.path else automation_policy_report()
-    if automation_issues:
-        print("\n! 上游优先策略违规（fork 自动更新共享数据）：")
-        for line in automation_issues:
-            print(f"  {line}")
-    lock_drift = [] if args.path else lock_report()
-    if lock_drift:
-        print(f"\n! 锁世界脱离 exam（共享 inputs locked 值不一致；只许随 exam 同步移动，禁止裸 flake update）:")
-        for line in lock_drift:
-            print(line)
-    struct_unapplied = structure_report(baseline, allow, args.path)
-    if struct_unapplied:
-        print("\n! 上游结构变更未跟进（新增/删除/改名，逐个 checkout/mv 或登记 skip）:")
-        for code, old, new, msg in struct_unapplied:
-            print(f"  [{code}] {msg}")
-    residual = residual_report(args.path)
-    if residual:
-        print_residual(residual)
-    host_unacked, host_acked, host_stale = [], [], []
-    if not args.path:
-        _, _, host_unacked, host_acked, host_stale, host_accepted = host_keys_report(args.strict)
-        print_host_keys(host_unacked, host_acked, host_stale, host_accepted)
-    dns_drift, dns_known, dns_stale = [], [], []
-    if not args.path:
-        dns_drift, dns_known, dns_stale = dns_view_report(allow, args.strict)
-        print_dns_views(dns_drift, dns_known, dns_stale, allow)
-    eval_failure = [] if args.path else eval_report()
-    print_eval(eval_failure)
+    issue("未登记漂移", result.drift)
+    issue("上游独有", result.missing, "上游独有未处理")
+    issue("失效主机引用", result.host_errors)
+    issue("allowlist 失效条目", result.stale)
+    issue("allowlist 理由引用失效", list(stale_references(allow, scope)))
+    issue("已登记文件没有 diff 指纹", [p for p in result.known if not entries[p][1]], "diff 指纹缺失")
+    issue("diff 指纹不符", [f"{p}  登记 {entries[p][1]} 现值 {fp}" for p, fp in result.known.items()
+                         if entries[p][1] and entries[p][1] != fp])
+    issue("生成物未逐字跟随 exam", result.sources, "生成物脱离")
+    issue("共享 derivation 源文件存在 fork 覆盖", [p for p in result.known if p.startswith(DERIVATION_SENSITIVE)],
+          "derivation 覆盖")
+    structure = structure_report(ops, allow)
+    issue("上游结构变更未跟进", structure)
+    removed = {normalize(p) for code, p, _ in ops if code == "D"}
+    retained = upstream_deleted(sorted(result.extra - allow.keys() - removed))
+    issue("上游已删除但本仓仍保留", [f"{p}  {commit}" for p, commit in retained.items()], "未跟随删除")
+    if not upstream:
+        pending = [p for code, p, _ in ops if code == "M"]
+        if pending:
+            print("\n上游条目未同步（baseline..exam/master）：")
+            for p in pending:
+                print(f"  {p}" + ("  [allowlisted]" if normalize(p) in allow else ""))
+                if args.verbose:
+                    print(git("log", "--oneline", "-p", f"{baseline}..exam/master", "--", p).decode(errors="replace"))
+            if not args.pending_ok:
+                failures.append(("上游条目未同步", len(pending)))
+    if not scope:
+        issue("锁世界脱离 exam", lock_report())
+        issue("上游优先策略违规", automation_policy_report(), "自动化策略违规")
+        issue("host.nix 选项键未跟上", missing_host_keys())
+        drift, known, stale = dns_view_report(allow)
+        issue("DNS 视图与上游不一致", [f"{p}: {old} → {new}" for p, old, new in drift], "DNS 视图漂移")
+        issue("DNS 登记失效", stale)
+        if args.verbose:
+            for p, old, new in known:
+                print(f"{p}: {old} → {new}  {allow[p]}")
+        if not upstream:
+            issue("nix eval .#dnscontrol-config 失败", eval_report(), "产物求值失败")
     if args.verbose:
-        for p in drift + known:
-            base = normalize(baseline_content(baseline, p)).splitlines()
-            work = normalize((REPO / p).read_bytes()).splitlines()
-            diff = list(difflib.unified_diff(base, work, fromfile=f"baseline:{p}", tofile=f"worktree:{p}", lineterm=""))
-            print(f"\n{'=' * 20} {p}")
-            print("\n".join(diff[:120]) or "（无差异）")
-            if len(diff) > 120:
-                print(f"…（其余 {len(diff) - 120} 行省略）")
+        for p, diff in result.diffs.items():
+            print(f"\n==== {p}  {allow.get(p, '')}\n{diff}")
+    if any(n for _, n in failures):
+        units = {"产物求值失败": "行", "DNS 视图漂移": "条"}
+        summary = "、".join(f"{label} {n} {units.get(label, '个')}" for label, n in failures if n)
+        die(summary, 1)
+    print("exam-check: 通过")
 
-    pending = [] if args.pending_ok else content_changed
-    if (
-        drift
-        or fp_missing
-        or fp_stale
-        or struct_unapplied
-        or lock_drift
-        or source_sync
-        or derivation_offsets
-        or automation_issues
-        or residual
-        or pending
-        or host_unacked
-        or host_stale
-        or dns_drift
-        or dns_stale
-        or retained
-        or stale_allow
-        or stale_refs
-        or upstream_only
-        or eval_failure
-    ):
-        print(
-            f"\nexam-check: 未登记漂移 {len(drift)} 个、上游结构变更未跟进 {len(struct_unapplied)} 项、"
-            f"上游条目未同步 {len(pending)} 个、锁世界脱离 {len(lock_drift)} 项、未落实替换 {len(residual)} 处、"
-            f"host 选项键未跟上 {len(host_unacked)} 个、hostkeys allowlist 失效 {len(host_stale)} 个、"
-            f"DNS 视图漂移 {len(dns_drift)} 条、DNS 登记失效 {len(dns_stale)} 条、"
-            f"未跟随删除 {len(retained)} 个、allowlist 失效条目 {len(stale_allow)} 个、"
-            f"allowlist 理由引用失效 {len(stale_refs)} 处、"
-            f"上游独有未处理 {len(upstream_only)} 个、"
-            f"生成物脱离 {len(source_sync)} 个、derivation 覆盖 {len(derivation_offsets)} 个、"
-            f"自动化策略违规 {len(automation_issues)} 个、"
-            f"diff 指纹缺失 {len(fp_missing)} 个/不符 {len(fp_stale)} 个、"
-            f"产物求值失败 {len(eval_failure)} 行，exit 1",
-            file=sys.stderr,
-        )
-        sys.exit(1)
-    print("\nexam-check: 通过")
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="tools/exam-check", description="审计共享文件及已登记偏移；先 git fetch exam。")
+    commands = ap.add_subparsers(dest="command")
+    for parser in (ap, commands.add_parser("upstream", help="直接对比 exam/master")):
+        parser.add_argument("--path", default="")
+        parser.add_argument("-v", "--verbose", action="store_true")
+        parser.add_argument("--strict", action="store_true", help="忽略豁免")
+    ap.add_argument("--pending-ok", action="store_true", help="同步中暂时放行上游修改")
+    ap.add_argument("--print-paths", action="store_true")
+    commands.add_parser("structure").add_argument("--path", default="")
+    commands.add_parser("diff").add_argument("path")
+    commands.add_parser("log").add_argument("--no-stat", action="store_true")
+    for name in ("normalize", "freeze"):
+        parser = commands.add_parser(name)
+        parser.add_argument("paths", nargs="+" if name == "normalize" else "*")
+        parser.add_argument("--dry-run", action="store_true")
+    argv = sys.argv[1:] if argv is None else list(argv)
+    args = ap.parse_args(argv[1:] if argv[:1] == ["check"] else argv)
+    if args.print_paths:
+        print(*SHARED_PATHS)
+    elif args.command == "normalize":
+        apply_environment(args.paths, args.dry_run)
+    elif args.command == "freeze":
+        freeze(args.paths, args.dry_run)
+    elif args.command == "log":
+        stat = [] if args.no_stat else ["--stat"]
+        print(git("log", "--oneline", *stat, f"{load_baseline()}..exam/master", "--", *SHARED_PATHS).decode(), end="")
+    elif args.command in ("structure", "diff"):
+        scope = checked_scope(args.path)
+        base = load_baseline()
+        rev = f"{base}..exam/master"
+        ops = tree_ops(rev, scope)
+        if scope and not ops and not worktree_files(scope) and not any(within(p, scope) for p in shared_files(base)):
+            die(f"没有匹配文件：{scope}")
+        if args.command == "diff":
+            paths = {p for _, old, new in ops for p in (old, new) if p}
+            print(git("diff", "-M", rev, "--", *sorted(paths or {scope})).decode(errors="replace"), end="")
+        else:
+            errors = structure_report(ops, {p: reason for p, (reason, _) in registry().items()})
+            if errors:
+                print(*errors, sep="\n")
+                sys.exit(1)
+            print("上游结构变更已全部跟进")
+    else:
+        audit(args)
 
 
 if __name__ == "__main__":

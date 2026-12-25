@@ -1,977 +1,316 @@
 #!/usr/bin/env python3
-# tools/exam-check 的回归测试（纯 stdlib unittest，无外部依赖）。
-# 在临时 git 仓库上做端到端验证：main=工作树，exam/master=上游，覆盖 A/D/R/skip/
-# EXCLUDES/norm_path/改名配对/退出码/幂等。运行： tools/exam-check-test [-v]
 import contextlib
-import importlib.machinery
-import importlib.util
 import io
+import json
+import runpy
+import shutil
 import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
+from unittest.mock import patch
 
-TOOL = Path(__file__).resolve().parent / "exam-check"
-
-
-def _load():
-    loader = importlib.machinery.SourceFileLoader("exam_check_ut", str(TOOL))
-    spec = importlib.util.spec_from_loader(loader.name, loader)
-    mod = importlib.util.module_from_spec(spec)
-    loader.exec_module(mod)
-    return mod
+TOOLS = Path(__file__).resolve().parent
+A, B = "home/a.nix", "home/b.nix"
+DOMAIN = "lantian.pub"
+LOCAL = "zhyi.xin"
 
 
-M = _load()
-
-
-def run(fn, *args):
-    """调用会打印/退出的工具函数，返回 (stdout, stderr, exit_code)。"""
-    out, err, code = io.StringIO(), io.StringIO(), None
-    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-        try:
-            fn(*args)
-        except SystemExit as e:
-            code = e.code
-    return out.getvalue(), err.getvalue(), code
-
-
-def run_main(args=(), eval_failure=None):
-    with mock.patch.object(M, "eval_report", return_value=list(eval_failure or [])), mock.patch.object(
-        sys, "argv", ["exam-check", *args]
-    ):
-        return run(M.main)
-
-
-class Fixture:
-    """只含共享路径子集的临时 git 仓库。"""
-
-    def __init__(self, root):
-        self.root = Path(root)
+class Exam(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
         self.git("init", "-q", "-b", "main")
-        self.git("config", "user.email", "t@example.com")
-        self.git("config", "user.name", "t")
-        self.sha = None
+        self.git("config", "user.name", "Test")
+        self.git("config", "user.email", "test@example.org")
+        self.git("config", "commit.gpgSign", "false")
+        (self.root / "tools").mkdir()
+        for tool in ("exam-check", "setup-merge-driver", "post-merge-env", "merge-normalize.py"):
+            shutil.copy(TOOLS / tool, self.root / "tools")
+        shutil.copy(TOOLS.parent / ".gitattributes", self.root)
+        self.exam = runpy.run_path(str(self.root / "tools/exam-check"))
+        self.allow = self.root / "tools/exam-check-allowlist"
+        self.base = self.root / "tools/exam-check-baseline"
 
     def git(self, *args, check=True):
-        return subprocess.run(
-            ["git", "-C", str(self.root), *args], check=check, capture_output=True
-        )
+        return subprocess.run(["git", *args], cwd=self.root, check=check, capture_output=True, text=True).stdout.strip()
 
     def write(self, files):
-        for p, data in files.items():
-            fp = self.root / p
+        for path, data in files.items():
+            file = self.root / path
+            file.parent.mkdir(parents=True, exist_ok=True)
             if data is None:
-                fp.unlink(missing_ok=True)
-                continue
-            fp.parent.mkdir(parents=True, exist_ok=True)
-            fp.write_bytes(data)
+                file.unlink(missing_ok=True)
+            elif isinstance(data, bytes):
+                file.write_bytes(data)
+            else:
+                file.write_text(data)
 
-    def commit(self, files, msg):
+    def commit(self, files, name):
         self.write(files)
-        self.git("add", "-A")
-        self.git("commit", "-q", "--allow-empty", "-m", msg)
-        return self.git("rev-parse", "HEAD").stdout.decode().strip()
+        self.git("add", "-A", "--", ".", ":!tools")
+        self.git("commit", "-qm", name, "--allow-empty")
+        return self.git("rev-parse", "HEAD")
 
-    def bind(self, baseline, allow=(), shared=("home",)):
-        M.REPO = self.root
-        M.SHARED_PATHS = list(shared)
-        M.EXCLUDES = ("home/_sources/",)
-        M.BASELINE_FILE = self.root / "tools/exam-check-baseline"
-        M.BASELINE_FILE.parent.mkdir(parents=True, exist_ok=True)
-        M.BASELINE_FILE.write_text(f"baseline: {baseline}\n")
-        M.ALLOWLIST_FILE = self.root / "tools/exam-check-allowlist"
-        M.ALLOWLIST_FILE.parent.mkdir(parents=True, exist_ok=True)
-        M.ALLOWLIST_FILE.write_text("".join(f"{p} # {r}\n" for p, r in allow))
-        M.HOSTKEYS_ALLOWLIST_FILE = self.root / "tools/exam-check-hostkeys-allowlist"
-        M.HOSTKEYS_ALLOWLIST_FILE.write_text("")
-
-    def freeze(self, *paths):
-        """按当前工作树写入 diff 指纹（等价 tools/exam-check freeze）。"""
-        return run(M.do_freeze, list(paths))
-
-    def scenario(self, base, exam, work, allow=(), shared=("home",)):
-        self.sha = self.commit(base, "baseline")
-        self.git("checkout", "-q", "-b", "exam/master")
-        self.commit(exam, "exam")
+    def scenario(self, base, upstream=None, work=None, allow=""):
+        self.sha = self.commit(base, "base")
+        self.git("checkout", "-qb", "exam/master")
+        self.commit(upstream or {}, "upstream changes")
         self.git("checkout", "-q", "main")
-        self.write(work)
-        self.bind(self.sha, allow, shared)
-        return self.sha
-
-
-class Base(unittest.TestCase):
-    def setUp(self):
-        self._tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self._tmp.cleanup)
-        self.fx = Fixture(self._tmp.name)
-
-    def structure(self, subpath=""):
-        return M.structure_report(self.fx.sha, M.load_allowlist(), subpath)
-
-    def msgs(self, subpath=""):
-        return [r[3] for r in self.structure(subpath)]
-
-
-class UnitParse(unittest.TestCase):
-    def test_all_statuses(self):
-        raw = b"R100\x00o\x00n\x00A\x00a\x00D\x00d\x00M\x00m\x00C075\x00s\x00t\x00"
-        self.assertEqual(
-            M.parse_name_status(raw),
-            [("R", "o", "n"), ("A", "a", None), ("D", "d", None), ("M", "m", None), ("C", "s", "t")],
-        )
-
-    def test_empty(self):
-        self.assertEqual(M.parse_name_status(b""), [])
-
-    def test_binary_normalize_passthrough(self):
-        self.assertEqual(M.normalize(b"\x00\x01\x02"), b"\x00\x01\x02")
-
-
-class UnitNormPath(unittest.TestCase):
-    def test_recognized_replacements(self):
-        self.assertEqual(
-            M.norm_path("nixos/common-apps/nginx/vhosts-lantian.nix"),
-            "nixos/common-apps/nginx/vhosts-zhyi.nix",
-        )
-        self.assertEqual(
-            M.norm_path("home/client-apps/ssh/lantian.nix"), "home/client-apps/ssh/zhyi.nix"
-        )
-        self.assertEqual(
-            M.norm_path("home/non-client-apps/per-user/lantian/x"),
-            "home/non-client-apps/per-user/zhyi/x",
-        )
-
-    def test_noop(self):
-        self.assertEqual(
-            M.norm_path("home/client-apps/pi/default.nix"), "home/client-apps/pi/default.nix"
-        )
-
-
-class StructureAdded(Base):
-    def test_unapplied_then_applied(self):
-        self.fx.scenario({"home/a.nix": b"a\n"}, {"home/new.nix": b"n\n"}, {"home/a.nix": b"a\n"})
-        self.assertEqual(self.msgs(), ["未新增 home/new.nix"])
-        self.fx.write({"home/new.nix": b"n\n"})
-        self.assertEqual(self.msgs(), [])
-
-    def test_exit_code_and_message(self):
-        self.fx.scenario({"home/a.nix": b"a\n"}, {"home/new.nix": b"n\n"}, {})
-        out, _, code = run(M.do_structure, [])
-        self.assertEqual(code, 1)
-        self.assertIn("未新增 home/new.nix", out)
-
-    def test_skip_exempts(self):
-        self.fx.scenario(
-            {"home/a.nix": b"a\n"}, {"home/new.nix": b"n\n"}, {}, allow=[("home/new.nix", "skip: 不采纳")]
-        )
-        self.assertEqual(self.msgs(), [])
-
-
-class StaleReasonReference(Base):
-    """理由文本点名的 .nix 文件不存在时必报（2026-11-19 Loki 条目过期事故）。"""
-
-    def reason(self, reason):
-        self.fx.scenario(
-            {"home/a.nix": b"a\n"},
-            {"home/a.nix": b"b\n"},
-            {"home/a.nix": b"a\n"},
-            allow=[("home/a.nix", reason)],
-        )
-        return run_main()
-
-    def test_missing_path_flagged(self):
-        out, err, _ = self.reason("skip: 日志走自建 Loki（home/logging-loki.nix）")
-        self.assertIn("! allowlist 理由引用失效", out)
-        self.assertIn("home/logging-loki.nix", out)
-        self.assertIn("allowlist 理由引用失效 1 处", err)
-
-    def test_existing_path_is_fresh(self):
-        out, err, _ = self.reason("skip: 日志走自建（home/a.nix）")
-        self.assertNotIn("! allowlist 理由引用失效", out)
-        self.assertIn("理由引用失效 0 处", err)
-
-    def test_retired_wording_exempt(self):
-        out, err, _ = self.reason("skip: 旧实现 home/logging-loki.nix 已删")
-        self.assertNotIn("! allowlist 理由引用失效", out)
-        self.assertIn("理由引用失效 0 处", err)
-
-
-class StructureDeleted(Base):
-    def test_unapplied_then_applied(self):
-        self.fx.scenario({"home/old.nix": b"x\n"}, {"home/old.nix": None}, {})
-        self.assertEqual(self.msgs(), ["未删除 home/old.nix"])
-        self.fx.write({"home/old.nix": None})
-        self.assertEqual(self.msgs(), [])
-
-
-class StructureRenamed(Base):
-    def test_unapplied_then_applied(self):
-        self.fx.scenario(
-            {"home/old.nix": b"x\n"}, {"home/old.nix": None, "home/new.nix": b"x\n"}, {"home/old.nix": b"x\n"}
-        )
-        self.assertEqual(self.msgs(), ["未改名 home/old.nix -> home/new.nix"])
-        self.fx.write({"home/old.nix": None, "home/new.nix": b"x\n"})
-        self.assertEqual(self.msgs(), [])
-
-    def test_partial_new_missing(self):
-        self.fx.scenario(
-            {"home/old.nix": b"x\n"}, {"home/old.nix": None, "home/new.nix": b"x\n"}, {"home/old.nix": None}
-        )
-        self.assertEqual(self.msgs(), ["未改名 home/old.nix -> home/new.nix"])
-
-    def test_low_similarity_degrades_to_add_delete(self):
-        content = b"a" * 200 + b"\n"
-        self.fx.scenario(
-            {"home/x.nix": content},
-            {"home/x.nix": None, "home/y.nix": b"b" * 5000 + b"\n"},
-            {"home/x.nix": content},
-        )
-        self.assertEqual(sorted(self.msgs()), sorted(["未删除 home/x.nix", "未新增 home/y.nix"]))
-
-
-class StructureNormPath(Base):
-    def test_recognized_path_replacement(self):
-        self.fx.scenario(
-            {"home/a.nix": b"a\n"}, {"home/vhosts-lantian.nix": b"v\n"}, {"home/vhosts-zhyi.nix": b"v\n"}
-        )
-        self.assertEqual(self.msgs(), [])
-
-
-class StructureExcludes(Base):
-    def test_excluded_path_ignored(self):
-        self.fx.scenario({"home/_sources/s.json": b"{}\n"}, {"home/_sources/s.json": None}, {})
-        self.assertEqual(self.msgs(), [])
-
-
-class StructureScoping(Base):
-    def test_subpath_limits_scope(self):
-        self.fx.scenario(
-            {"home/a.nix": b"a\n", "helpers/b.nix": b"b\n"},
-            {"home/new.nix": b"n\n", "helpers/new2.nix": b"n\n"},
-            {},
-            shared=("home", "helpers"),
-        )
-        self.assertEqual(self.msgs("home"), ["未新增 home/new.nix"])
-        self.assertEqual(self.msgs("helpers"), ["未新增 helpers/new2.nix"])
-
-
-class DiffCmd(Base):
-    def test_rename_paired_from_either_side(self):
-        self.fx.scenario(
-            {"home/old.nix": b"x\n"}, {"home/old.nix": None, "home/new.nix": b"x\ny\n"}, {"home/old.nix": b"x\n"}
-        )
-        out, _, _ = run(M.do_diff, ["home/old.nix"])
-        self.assertIn("rename from home/old.nix", out)
-        self.assertIn("rename to home/new.nix", out)
-        out2, _, _ = run(M.do_diff, ["home/new.nix"])
-        self.assertIn("rename from home/old.nix", out2)
-
-    def test_plain_modify(self):
-        self.fx.scenario({"home/a.nix": b"x\n"}, {"home/a.nix": b"x\ny\n"}, {"home/a.nix": b"x\n"})
-        out, _, _ = run(M.do_diff, ["home/a.nix"])
-        self.assertIn("+y", out)
-
-
-class BaselineMode(Base):
-    def test_followed_rename_not_reported_as_upstream_only(self):
-        self.fx.scenario(
-            {"home/old.nix": b"x\n"},
-            {"home/old.nix": None, "home/new.nix": b"x\n"},
-            {"home/old.nix": None, "home/new.nix": b"x\n"},
-        )
-        out, err, code = run_main()
-        self.assertIsNone(code, f"unexpected exit {code}: {err}")
-        self.assertNotIn("home/old.nix", out)
-        self.assertIn("= 一致 1", out)
-
-    def test_content_drift_detected_across_rename(self):
-        self.fx.scenario(
-            {"home/old.nix": b"x\n"},
-            {"home/old.nix": None, "home/new.nix": b"x\nY\n"},
-            {"home/old.nix": None, "home/new.nix": b"x\nZ\n"},
-        )
-        out, _, code = run_main()
-        self.assertEqual(code, 1)
-        self.assertIn("home/new.nix", out)
-
-    def test_upstream_deleted_file_retained_reported(self):
-        """baseline 模式同样要点名「上游删过、本仓仍留」的路径（历史删除，非本批 D）。"""
-        fx = self.fx
-        sha = fx.commit({"home/a.nix": b"a\n"}, "baseline")
-        fx.git("checkout", "-q", "-b", "exam/master")
-        fx.commit({"home/gone.nix": b"g\n"}, "add module")
-        fx.commit({"home/gone.nix": None}, "treewide: remove unused modules")
-        fx.git("checkout", "-q", "main")
-        fx.write({"home/a.nix": b"a\n", "home/gone.nix": b"g\n"})
-        fx.bind(sha)
-        out, err, code = run_main()
-        self.assertEqual(code, 1)
-        self.assertIn("未跟随删除", err)
-        self.assertIn("home/gone.nix", out)
-
-    def test_upstream_only_file_missing_is_fatal(self):
-        """删掉一个上游仍存在的共享文件必须报错，不能只统计 + 通过。"""
-        self.fx.scenario({"home/a.nix": b"a\n", "home/b.nix": b"b\n"}, {"home/a.nix": b"a\n", "home/b.nix": b"b\n"},
-                         {"home/a.nix": b"a\n", "home/b.nix": None})
-        out, err, code = run_main()
-        self.assertEqual(code, 1)
-        self.assertIn("上游独有", out)
-        self.assertIn("home/b.nix", out)
-        self.assertIn("上游独有未处理 1 个", err)
-
-    def test_stale_allowlist_entry_is_fatal(self):
-        """登记了漂移但漂移已消除（文件与上游一致）时必须报错，禁止留假条目。"""
-        self.fx.scenario({"home/a.nix": b"a\n"}, {"home/a.nix": b"a\n"}, {"home/a.nix": b"a\n"},
-                         allow=(("home/a.nix", "曾经的漂移"),))
-        out, err, code = run_main()
-        self.assertEqual(code, 1)
-        self.assertIn("allowlist 失效条目", out)
-        self.assertIn("home/a.nix", out)
-        self.assertIn("allowlist 失效条目 1 个", err)
-
-    def test_allowlisted_drift_is_known(self):
-        self.fx.scenario(
-            {"home/old.nix": b"x\n"},
-            {"home/old.nix": None, "home/new.nix": b"x\nY\n"},
-            {"home/old.nix": None, "home/new.nix": b"x\nZ\n"},
-            allow=[("home/new.nix", "登记差异")],
-        )
-        self.fx.freeze()
-        out, _, code = run_main()
-        self.assertIsNone(code)
-        self.assertIn("!known", out)
-
-    def test_strict_ignores_allowlist(self):
-        self.fx.scenario(
-            {"home/old.nix": b"x\n"},
-            {"home/old.nix": None, "home/new.nix": b"x\nY\n"},
-            {"home/old.nix": None, "home/new.nix": b"x\nZ\n"},
-            allow=[("home/new.nix", "登记差异")],
-        )
-        _, _, code = run_main(["--strict"])
-        self.assertEqual(code, 1)
-
-
-class UpstreamMode(Base):
-    def test_upstream_deleted_file_retained_reported(self):
-        """上游删过的模块（换实现/裁未用）若 fork 没跟着删，不能静默算作 fork 独有。"""
-        fx = self.fx
-        sha = fx.commit({"home/a.nix": b"a\n"}, "baseline")
-        fx.git("checkout", "-q", "-b", "exam/master")
-        fx.commit({"home/gone.nix": b"g\n"}, "add module")
-        fx.commit({"home/gone.nix": None}, "treewide: remove unused modules")
-        fx.git("checkout", "-q", "main")
-        fx.write({"home/gone.nix": b"g\n"})
-        fx.bind(sha)
-        out, err, code = run(M.do_upstream, [])
-        self.assertEqual(code, 1)
-        self.assertIn("上游已删除但本仓仍保留", out)
-        self.assertIn("home/gone.nix", out)
-        self.assertIn("remove unused modules", out)
-        fx.bind(sha, allow=(("home/gone.nix", "fork 主机仍在用"),))
-        out, err, code = run(M.do_upstream, [])
-        self.assertIsNone(code, f"unexpected exit {code}: {out}{err}")
-
-    def test_rename_not_followed_reported(self):
-        self.fx.scenario(
-            {"home/old.nix": b"x\n"}, {"home/old.nix": None, "home/new.nix": b"x\n"}, {"home/old.nix": b"x\n"}
-        )
-        out, _, code = run(M.do_upstream, [])
-        self.assertEqual(code, 1)
-        self.assertIn("改名未跟进", out)
-        self.assertIn("home/new.nix -> home/old.nix", out)
-
-    def test_rename_followed_clean(self):
-        self.fx.scenario(
-            {"home/old.nix": b"x\n"},
-            {"home/old.nix": None, "home/new.nix": b"x\n"},
-            {"home/old.nix": None, "home/new.nix": b"x\n"},
-        )
-        out, err, code = run(M.do_upstream, [])
-        self.assertIsNone(code, f"unexpected exit {code}: {out}{err}")
-
-
-class Stability(Base):
-    def test_repeated_structure_runs_identical(self):
-        self.fx.scenario({"home/a.nix": b"a\n"}, {"home/a.nix": b"a2\n", "home/new.nix": b"n\n"}, {})
-        first = self.msgs()
-        self.assertTrue(first)
-        for _ in range(3):
-            self.assertEqual(self.msgs(), first)
-
-    def test_idempotent_main_output(self):
-        self.fx.scenario({"home/a.nix": b"a\n"}, {"home/new.nix": b"n\n"}, {})
-        outs = {run_main()[0] for _ in range(3)}
-        self.assertEqual(len(outs), 1)
-
-
-class CliDispatch(Base):
-    def setUp(self):
-        super().setUp()
-        self.fx.scenario({"home/a.nix": b"a\n"}, {"home/a.nix": b"a2\n"}, {"home/a.nix": b"a3\n"})
-
-    def test_print_paths(self):
-        out, _, _ = run_main(["--print-paths"])
-        self.assertEqual(out.strip(), "home")
-
-    def test_structure_subcommand(self):
-        out, _, code = run_main(["structure"])
-        self.assertIsNone(code)
-        self.assertIn("已全部跟进", out)
-
-    def test_diff_subcommand(self):
-        out, _, _ = run_main(["diff", "home/a.nix"])
-        self.assertIn("+a2", out)
-
-    def test_upstream_subcommand(self):
-        out, _, _ = run_main(["upstream"])
-        self.assertIn("对比对象", out)
-
-    def test_verbose(self):
-        out, _, code = run_main(["-v"])
-        self.assertEqual(code, 1)
-        self.assertIn("====", out)
-
-    def test_log_no_stat(self):
-        out, _, code = run(M.do_log, ["--no-stat"])
-        self.assertIsNone(code)
-        self.assertIn("exam", out)
-
-    def test_log_missing_exam_ref(self):
-        self.fx.git("branch", "-D", "exam/master")
-        _, err, code = run(M.do_log, [])
-        self.assertEqual(code, 2)
-        self.assertIn("exam/master 不存在", err)
-
-
-class Errors(Base):
-    def test_missing_baseline_exits_2(self):
-        orig_repo, orig_base = M.REPO, M.BASELINE_FILE
-        self.addCleanup(
-            lambda: (setattr(M, "REPO", orig_repo), setattr(M, "BASELINE_FILE", orig_base))
-        )
-        M.REPO = self.fx.root
-        M.BASELINE_FILE = self.fx.root / "tools/exam-check-baseline"
-        _, err, code = run(M.load_baseline)
-        self.assertEqual(code, 2)
-        self.assertIn("缺少", err)
-
-
-class Residual(Base):
-    """认可替换只保证两侧归一化等价，不保证 fork 落实；反查必须抓出残留。"""
-
-    BASE = b'x = "gopher\\\\.lantian\\\\.";\n'
-    EXAM = b'x = "gopher\\\\.lantian\\\\.";\n# upstream\n'
-    FIXED = b'x = "gopher\\\\.zhyi\\\\.";\n'
-
-    def test_residual_reported_and_fails_check(self):
-        self.fx.scenario(
-            {"home/a.nix": self.BASE},
-            {"home/a.nix": self.EXAM},
-            {"home/a.nix": self.BASE},
-        )
-        hits = M.residual_report()
-        self.assertEqual([h[0] for h in hits], ["home/a.nix"])
-        self.assertEqual(hits[0][2], r"gopher\\.lantian\\.")
-        out, _, code = run_main()
-        self.assertEqual(code, 1)
-        self.assertIn("未落实的认可替换", out)
-
-    def test_substituted_is_clean(self):
-        self.fx.scenario(
-            {"home/a.nix": self.BASE},
-            {"home/a.nix": self.EXAM},
-            {"home/a.nix": self.FIXED},
-        )
-        self.assertEqual(M.residual_report(), [])
-        _, _, code = run_main(["--pending-ok"])
-        self.assertIsNone(code)
-
-    def test_option_namespace_context_exempt(self):
-        text = b'lib.attrByPath [ "lantian" "nginxVhosts" ] { } v\n'
-        exam = text + b"# upstream\n"
-        self.fx.scenario({"home/a.nix": text}, {"home/a.nix": exam}, {"home/a.nix": text})
-        self.assertEqual(M.residual_report(), [])
-
-    def test_upper_dn42_identity_detected(self):
-        text = b'name = "LANTIAN-DN42";\n'
-        exam = text + b"# upstream\n"
-        self.fx.scenario({"home/a.nix": text}, {"home/a.nix": exam}, {"home/a.nix": text})
-        self.assertEqual([h[2] for h in M.residual_report()], ["LANTIAN-DN42"])
-
-    def test_allowlisted_file_exempt(self):
-        self.fx.scenario(
-            {"home/a.nix": self.BASE},
-            {"home/a.nix": self.EXAM},
-            {"home/a.nix": self.BASE},
-            allow=[("home/a.nix", "登记差异")],
-        )
-        self.assertEqual(M.residual_report(), [])
-
-    def test_diff_pairs_rename_from_new_path(self):
-        # 改名后的新路径在 baseline/工作树都不存在，仍应能查上游 diff
-        self.fx.scenario(
-            {"home/old.nix": b"x\n"},
-            {"home/old.nix": None, "home/new.nix": b"x\ny\n"},
-            {"home/old.nix": b"x\n"},
-        )
-        out, _, _ = run(M.do_diff, ["home/new.nix"])
-        self.assertIn("rename from home/old.nix", out)
-
-
-class PendingEntries(Base):
-    """allowlisted 文件里的上游条目变更必须逐条出示，不能整文件豁免吞掉。"""
-
-    def _scenario(self, allow=()):
-        self.fx.scenario(
-            {"home/a.nix": b"x = 1;\n"},
-            {"home/a.nix": b"x = 1;\ny = 2;\n"},
-            {"home/a.nix": b"x = 1;\nz = 3;\n"},
-            allow=allow,
-        )
-
-    def test_allowlisted_file_shows_commit_and_hunk(self):
-        self._scenario(allow=[("home/a.nix", "登记差异")])
-        out, _, code = run_main()
-        self.assertEqual(code, 1)
-        self.assertIn("上游条目未同步", out)
-        self.assertIn("home/a.nix  [allowlisted]", out)
-        self.assertIn(" exam", out)
-        self.assertIn("+y = 2;", out)
-
-    def test_pending_fails_by_default_allowed_with_flag(self):
-        self._scenario(allow=[("home/a.nix", "登记差异")])
-        self.fx.freeze()
-        _, err, code = run_main()
-        self.assertEqual(code, 1)
-        self.assertIn("上游条目未同步 1 个", err)
-        _, _, ok = run_main(["--pending-ok"])
-        self.assertIsNone(ok)
-
-
-class FingerprintGate(Base):
-    """已登记文件的 diff 指纹：文件里长出登记之外的内容必须重新登记才放行。"""
-
-    def given(self, allow=()):
-        self.fx.scenario(
-            {"home/a.nix": b"a\n"},
-            {"home/a.nix": b"a\n"},
-            {"home/a.nix": b"b\n"},
-            allow=allow,
-        )
-
-    def test_missing_fingerprint_is_fatal(self):
-        self.given((("home/a.nix", "登记差异"),))
-        out, err, code = run_main()
-        self.assertEqual(code, 1)
-        self.assertIn("没有 diff 指纹", out)
-        self.assertIn("diff 指纹缺失 1 个", err)
-
-    def test_stale_fingerprint_is_fatal(self):
-        self.given((("home/a.nix", "登记差异 [diff:0000000000000000]"),))
-        out, _, code = run_main()
-        self.assertEqual(code, 1)
-        self.assertIn("指纹不符", out)
-
-    def test_freeze_then_passes(self):
-        self.given((("home/a.nix", "登记差异"),))
-        self.assertIn("写入 home/a.nix", self.fx.freeze()[0])
-        self.assertIn("[diff:", M.ALLOWLIST_FILE.read_text())
-        self.assertEqual(M.load_allowlist()["home/a.nix"], "登记差异")
-        _, _, code = run_main()
-        self.assertIsNone(code)
-
-    def test_new_content_in_frozen_file_is_fatal(self):
-        self.given((("home/a.nix", "登记差异"),))
-        self.fx.freeze()
-        (self.fx.root / "home/a.nix").write_bytes(b"b\nc\n")
-        out, _, code = run_main()
-        self.assertEqual(code, 1)
-        self.assertIn("指纹不符", out)
-
-
-class NormalizeCmd(Base):
-    def test_applies_recognized_replacements(self):
-        self.fx.scenario({"home/a.nix": b"a\n"}, {"home/a.nix": b"a\n"}, {"home/a.nix": b'a\n'})
-        (self.fx.root / "home/a.nix").write_bytes(b'x = "lantian";\ny = "lantian.pub";\n')
-        out, _, code = run(M.do_normalize, ["home/a.nix"])
-        self.assertIsNone(code)
-        self.assertIn("已替换", out)
-        self.assertEqual(
-            (self.fx.root / "home/a.nix").read_bytes(),
-            b'x = "zhyi";\ny = "zhyi.xin";\n',
-        )
-
-    def test_dry_run_keeps_file(self):
-        self.fx.scenario({"home/a.nix": b"a\n"}, {"home/a.nix": b"a\n"}, {"home/a.nix": b'a\n'})
-        (self.fx.root / "home/a.nix").write_bytes(b'x = "lantian";\n')
-        out, _, _ = run(M.do_normalize, ["--dry-run", "home/a.nix"])
-        self.assertIn("命中", out)
-        self.assertEqual((self.fx.root / "home/a.nix").read_bytes(), b'x = "lantian";\n')
-
-
-class HostKeys(unittest.TestCase):
-    """host.nix 选项键审计：上游显式设置、fork 从不设置 → 报缺。"""
-
-    _UP = b"{\n  tags,\n  ...\n}:\n{\n  index = 1;\n  firewalled = true;\n}\n"
-    _MISSING = b"{\n  tags,\n  ...\n}:\n{\n  index = 1;\n}\n"
-    HOST_UP = {"hosts/a/host.nix": _UP}
-    HOST_FORK_MISSING = {"hosts/a/host.nix": _MISSING}
-    HOST_FORK_OK = {"hosts/a/host.nix": _UP}
-
-    def setUp(self):
-        self._tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self._tmp.cleanup)
-        self.fx = Fixture(self._tmp.name)
-
-    def report(self, work_hosts):
-        self.fx.sha = self.fx.commit({}, "baseline")
-        self.fx.git("checkout", "-q", "-b", "exam/master")
-        self.fx.commit(self.HOST_UP, "exam")
-        self.fx.git("checkout", "-q", "main")
-        self.fx.write(work_hosts)
-        self.fx.bind(self.fx.sha)
-        return M.host_keys_report()
-
-    def test_missing_key_reported(self):
-        _, _, unacked, acked, stale, _ = self.report(self.HOST_FORK_MISSING)
-        self.assertEqual(unacked, ["firewalled"])
-        self.assertEqual((acked, stale), ([], []))
-
-    def test_followed_key_clean(self):
-        _, _, unacked, _, _, _ = self.report(self.HOST_FORK_OK)
-        self.assertEqual(unacked, [])
-
-    def test_allowlisted_key_accepted(self):
-        self.fx.sha = self.fx.commit({}, "baseline")
-        self.fx.git("checkout", "-q", "-b", "exam/master")
-        self.fx.commit(self.HOST_UP, "exam")
-        self.fx.git("checkout", "-q", "main")
-        self.fx.write(self.HOST_FORK_MISSING)
-        self.fx.bind(self.fx.sha)
-        M.HOSTKEYS_ALLOWLIST_FILE.write_text("firewalled # 有意不跟\n")
-        _, _, unacked, acked, stale, accepted = M.host_keys_report()
-        self.assertEqual((unacked, acked, stale), ([], ["firewalled"], []))
-        self.assertIn("有意不跟", accepted["firewalled"])
-
-    def test_strict_ignores_allowlist(self):
-        self.fx.sha = self.fx.commit({}, "baseline")
-        self.fx.git("checkout", "-q", "-b", "exam/master")
-        self.fx.commit(self.HOST_UP, "exam")
-        self.fx.git("checkout", "-q", "main")
-        self.fx.write(self.HOST_FORK_MISSING)
-        self.fx.bind(self.fx.sha)
-        M.HOSTKEYS_ALLOWLIST_FILE.write_text("firewalled # 有意不跟\n")
-        _, _, unacked, _, _, _ = M.host_keys_report(strict=True)
-        self.assertEqual(unacked, ["firewalled"])
-
-    def test_stale_entry_flagged(self):
-        self.fx.sha = self.fx.commit({}, "baseline")
-        self.fx.git("checkout", "-q", "-b", "exam/master")
-        self.fx.commit(self.HOST_UP, "exam")
-        self.fx.git("checkout", "-q", "main")
-        self.fx.write(self.HOST_FORK_OK)
-        self.fx.bind(self.fx.sha)
-        M.HOSTKEYS_ALLOWLIST_FILE.write_text("firewalled # 已跟上了\n")
-        _, _, unacked, _, stale, _ = M.host_keys_report()
-        self.assertEqual((unacked, stale), ([], ["firewalled"]))
-
-
-def dns_file(records, extra=""):
-    """拼一份最小 DNS 域名文件；records 为 (name, target) 或 (name, None) 表示无 target。"""
-    lines = ["{", "  records = ["]
-    for name, target in records:
-        lines += ["    {", '      recordType = "CNAME";', f'      name = "{name}";']
-        if target is not None:
-            lines.append(f'      target = "{target}";')
-        lines += ['      ttl = "1h";', "    }"]
-    lines += ["  ];", extra, "}", ""]
-    return "\n".join(lines).encode()
-
-
-class EvalGate(Base):
-    """CI 产物求值是唯一能看穿文本层的门禁（2026-11-23 undefined lib 事故）。"""
-
-    def fake(self, returncode=0, stderr=""):
-        return mock.Mock(returncode=returncode, stderr=stderr, stdout="")
-
-    def test_pass_is_silent(self):
-        with mock.patch.object(M.subprocess, "run", return_value=self.fake()):
-            self.assertEqual(M.eval_report(), [])
-            out = io.StringIO()
-            with contextlib.redirect_stdout(out):
-                M.print_eval([])
-            self.assertEqual(out.getvalue(), "")
-
-    def test_failure_keeps_tail_and_names_error(self):
-        stderr = "\n".join(f"line{i}" for i in range(40)) + "\n\nerror: undefined variable 'lib'\n"
-        with mock.patch.object(M.subprocess, "run", return_value=self.fake(1, stderr)):
-            failure = M.eval_report()
-        self.assertEqual(len(failure), 15)
-        self.assertEqual(failure[-1], "error: undefined variable 'lib'")
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            M.print_eval(failure)
-        self.assertIn("nix eval .#dnscontrol-config 失败", out.getvalue())
-
-    def test_nix_missing_is_reported(self):
-        with mock.patch.object(M.subprocess, "run", side_effect=FileNotFoundError):
-            self.assertIn("nix 不在 PATH", " ".join(M.eval_report()))
-
-    def test_green_when_eval_passes(self):
-        self.fx.scenario({"home/a.nix": b"a\n"}, {"home/a.nix": b"a\n"}, {"home/a.nix": b"a\n"})
-        out, _, code = run_main()
-        self.assertEqual(code, None)
-        self.assertIn("exam-check: 通过", out)
-
-    def test_exit_1_when_eval_fails(self):
-        self.fx.scenario({"home/a.nix": b"a\n"}, {"home/a.nix": b"a\n"}, {"home/a.nix": b"a\n"})
-        out, err, code = run_main(eval_failure=["error: undefined variable 'lib'"])
-        self.assertEqual(code, 1)
-        self.assertIn("! nix eval .#dnscontrol-config 失败", out)
-        self.assertIn("undefined variable 'lib'", out)
-        self.assertIn("产物求值失败 1 行", err)
-
-
-class DnsRecordParse(unittest.TestCase):
-    """dns_records 只认自家风格的 recordType/name/target，不能跨记录串值。"""
-
-    def test_target_not_inherited_across_records(self):
-        raw = '\n'.join(
-            [
-                "{",
-                '  recordType = "CNAME";',
-                '  name = "no-target";',
-                '  ttl = "1h";',
-                "}",
-                "{",
-                '  recordType = "CNAME";',
-                '  name = "next";',
-                '  target = "colocrossing";',
-                "}",
-            ]
-        )
-        self.assertEqual(
-            M.dns_records(raw),
-            [("CNAME", "no-target", None), ("CNAME", "next", "colocrossing")],
-        )
-
-    def test_expression_name_and_target_are_unknown(self):
-        raw = '\n'.join(
-            [
-                "{",
-                '  recordType = "CNAME";',
-                '  name = "${dyn}";',
-                '  target = "colocrossing";',
-                "}",
-                "{",
-                '  recordType = "CNAME";',
-                '  name = "dav";',
-                '  target = "${homeDdnsTarget}";',
-                "}",
-            ]
-        )
-        views = M.dns_zone_views(raw)
-        self.assertEqual(views, {})
-
-
-class DnsViews(Base):
-    """DNS 视图审计：同一条记录公网/LTNET 是否跟随上游。fork 侧单域名文件 vs 上游多域名文件。"""
-
-    FORK = "dns/domains/zhyi.xin.nix"
-    UP = "dns/domains/xuyh0120.win.nix"
-    UP2 = "dns/domains/lantian.pub.nix"
-
-    def scenario(self, up, fork, up2=None, allow=()):
-        exam = {self.UP: dns_file(up)}
-        if up2 is not None:
-            exam[self.UP2] = dns_file(up2)
-        self.fx.scenario({}, exam, {self.FORK: dns_file(fork)}, allow=allow)
-
-    def report(self, strict=False):
-        return M.dns_view_report(M.load_allowlist(), strict)
-
-    def test_public_to_internal_flagged(self):
-        self.scenario([("ai-api", "colocrossing")], [("ai-api", "colocrossing.ltnet.zhyi.xin.")])
-        drift, known, stale = self.report()
-        self.assertEqual([d[0] for d in drift], [f"{self.FORK}#ai-api"])
-        self.assertEqual((drift[0][1], drift[0][2]), (["public"], ["internal"]))
-        self.assertEqual((known, stale), ([], []))
-
-    def test_internal_to_public_flagged(self):
-        self.scenario([("oidc-tester", "colocrossing.ltnet.xuyh0120.win.")], [("oidc-tester", "greencloud")])
-        drift, _, _ = self.report()
-        self.assertEqual([d[0] for d in drift], [f"{self.FORK}#oidc-tester"])
-        self.assertEqual((drift[0][1], drift[0][2]), (["internal"], ["public"]))
-
-    def test_same_view_different_host_clean(self):
-        self.scenario([("api", "colocrossing")], [("api", "greencloud")])
-        self.assertEqual(self.report()[0], [])
-
-    def test_ltnet_host_change_clean(self):
-        self.scenario([("cal", "colocrossing.ltnet.xuyh0120.win.")], [("cal", "greencloud.ltnet.zhyi.xin.")])
-        self.assertEqual(self.report()[0], [])
-
-    def test_interpolated_target_skipped(self):
-        self.scenario([("dav", "colocrossing")], [("dav", "${homeDdnsTarget}")])
-        self.assertEqual(self.report()[0], [])
-
-    def test_upstream_interpolated_skipped(self):
-        self.scenario([("dav", "${homeDdnsTarget}")], [("dav", "greencloud.ltnet.zhyi.xin.")])
-        self.assertEqual(self.report()[0], [])
-
-    def test_interpolated_name_skipped(self):
-        self.scenario([("${dyn}", "colocrossing")], [("${dyn}", "greencloud.ltnet.zhyi.xin.")])
-        self.assertEqual(self.report()[0], [])
-
-    def test_non_cname_ignored(self):
-        exam = {
-            self.UP: dns_file([("ai-api", "greencloud.ltnet.zhyi.xin.")],)
-        }
-        # 上游只有 A 记录（无 CNAME）时不参与视图比较
-        self.fx.scenario(
-            {},
-            {self.UP: b'{\n  records = [\n    {\n      recordType = "A";\n      name = "ai-api";\n      target = "colocrossing";\n    }\n  ];\n}\n'},
-            {self.FORK: dns_file([("ai-api", "greencloud.ltnet.zhyi.xin.")])},
-        )
-        self.assertEqual(self.report()[0], [])
-
-    def test_label_case_insensitive(self):
-        self.scenario([("AI-API", "colocrossing")], [("ai-api", "greencloud.ltnet.zhyi.xin.")])
-        drift, _, _ = self.report()
-        self.assertEqual([d[0] for d in drift], [f"{self.FORK}#ai-api"])
-
-    def test_ltnet_substring_not_confused(self):
-        # 只有 ".ltnet." 才算内网视图；裸词 ltnet 不是
-        self.scenario([("a", "myltnet.example.com")], [("a", "x.ltnet.example.com")])
-        drift, _, _ = self.report()
-        self.assertEqual([d[0] for d in drift], [f"{self.FORK}#a"])
-
-    def test_multi_zone_union_flags_conflict(self):
-        self.scenario(
-            [("foo", "colocrossing.ltnet.xuyh0120.win.")],
-            [("foo", "colocrossing")],
-            up2=[("foo", "colocrossing")],
-        )
-        drift, _, _ = self.report()
-        self.assertEqual([d[0] for d in drift], [f"{self.FORK}#foo"])
-        self.assertEqual(drift[0][1], ["internal", "public"])
-
-    def test_multi_zone_agreement_clean(self):
-        self.scenario([("foo", "colocrossing")], [("foo", "greencloud")], up2=[("foo", "colocrossing")])
-        self.assertEqual(self.report()[0], [])
-
-    def test_duplicate_fork_label_flags(self):
-        self.scenario(
-            [("foo", "colocrossing")],
-            [("foo", "greencloud"), ("foo", "greencloud.ltnet.zhyi.xin.")],
-        )
-        drift, _, _ = self.report()
-        self.assertEqual(drift[0][2], ["internal", "public"])
-
-    def test_wildcard_label_compared(self):
-        self.scenario([("*.at", "colocrossing")], [("*.at", "greencloud.ltnet.zhyi.xin.")])
-        self.assertEqual([d[0] for d in self.report()[0]], [f"{self.FORK}#*.at"])
-
-    def test_allowlist_registers_known(self):
-        key = f"{self.FORK}#ai-api"
-        self.scenario([("ai-api", "colocrossing")], [("ai-api", "x.ltnet.zhyi.xin.")], allow=[(key, "已接受")])
-        drift, known, stale = self.report()
-        self.assertEqual(([d[0] for d in drift], [k[0] for k in known], stale), ([], [key], []))
-
-    def test_strict_ignores_allowlist(self):
-        key = f"{self.FORK}#ai-api"
-        self.scenario([("ai-api", "colocrossing")], [("ai-api", "x.ltnet.zhyi.xin.")], allow=[(key, "已接受")])
-        self.assertEqual([d[0] for d in self.report(strict=True)[0]], [key])
-
-    def test_stale_registration_flagged(self):
-        key = f"{self.FORK}#gone"
-        self.scenario([("ai-api", "colocrossing")], [("ai-api", "colocrossing")], allow=[(key, "已接受")])
-        self.assertEqual(self.report()[2], [key])
-
-    def test_missing_fork_file_no_crash(self):
-        self.fx.scenario({}, {self.UP: dns_file([("ai-api", "colocrossing")])}, {},)
-        self.assertEqual(self.report(), ([], [], []))
-
-    def test_no_upstream_dns_no_crash(self):
-        self.fx.scenario({}, {}, {self.FORK: dns_file([("ai-api", "greencloud")])})
-        self.assertEqual(self.report(), ([], [], []))
-
-    def test_scoped_run_skips_dns_section(self):
-        self.fx.scenario(
-            {},
-            {"home/a.nix": b"a\n", self.UP: dns_file([("ai-api", "colocrossing")])},
-            {"home/a.nix": b"a\n", self.FORK: dns_file([("ai-api", "x.ltnet.zhyi.xin.")])},
-        )
-        out, _, code = run_main(["--path", "home"])
-        self.assertIsNone(code)
-        self.assertNotIn("DNS 视图", out)
-
-    def test_main_reports_and_fails(self):
-        self.scenario([("ai-api", "colocrossing")], [("ai-api", "x.ltnet.zhyi.xin.")])
-        out, err, code = run_main()
-        self.assertEqual(code, 1)
-        self.assertIn("DNS 视图与上游不一致", out)
-        self.assertIn(f"{self.FORK}#ai-api", out)
-        self.assertIn("DNS 视图漂移 1 条", err)
-
-    def test_main_clean_passes(self):
-        self.scenario([("ai-api", "colocrossing")], [("ai-api", "greencloud")])
-        out, err, code = run_main()
-        self.assertIsNone(code, err)
-        self.assertIn("通过", out)
-
-    def test_idempotent(self):
-        self.scenario([("ai-api", "colocrossing")], [("ai-api", "x.ltnet.zhyi.xin.")])
-        self.assertEqual(self.report(), self.report())
-
-
-class UpstreamFirstPolicy(Base):
-    """生成物/共享 derivation 源码/自动更新策略的上游优先审计。"""
-
-    def test_generated_source_drift_is_fatal(self):
-        self.fx.scenario(
-            {"helpers/_sources/generated.nix": b"v1\n"},
-            {"helpers/_sources/generated.nix": b"v1\n"},
-            {"helpers/_sources/generated.nix": b"v0\n"},
-            shared=("helpers",),
-        )
-        out, err, code = run_main()
-        self.assertEqual(code, 1)
-        self.assertIn("生成物未逐字跟随 exam", out)
-        self.assertIn("生成物脱离 1 个", err)
-
-    def test_allowlisted_derivation_override_is_fatal(self):
-        self.fx.scenario(
-            {"overlays/50-general.nix": b"a\n"},
-            {"overlays/50-general.nix": b"a\n"},
-            {"overlays/50-general.nix": b"b\n"},
-            allow=[("overlays/50-general.nix", "改包")],
-            shared=("overlays",),
-        )
-        self.fx.freeze()
-        out, err, code = run_main()
-        self.assertEqual(code, 1)
-        self.assertIn("共享 derivation 源文件存在 fork 覆盖", out)
-        self.assertIn("derivation 覆盖 1 个", err)
-
-    def test_shared_auto_update_workflow_is_fatal(self):
-        self.fx.scenario(
-            {"home/a.nix": b"a\n"},
-            {"home/a.nix": b"a\n"},
-            {"home/a.nix": b"a\n"},
-        )
-        wf = self.fx.root / ".github/workflows/auto-update-data.yml"
-        wf.parent.mkdir(parents=True, exist_ok=True)
-        wf.write_text("on:\n  schedule:\n    - cron: '0 0 * * *'\n")
-        out, err, code = run_main()
-        self.assertEqual(code, 1)
-        self.assertIn("上游优先策略违规", out)
-        self.assertIn("自动化策略违规 1 个", err)
+        self.base.write_text(f"baseline: {self.sha}\n")
+        self.allow.write_text(allow)
+        self.write(work or {})
+
+    def cli(self, *args, code=0, errors=()):
+        stream = io.StringIO()
+        status = 0
+        main = self.exam["main"]
+        with patch.dict(main.__globals__, eval_report=lambda: errors), \
+                contextlib.redirect_stdout(stream), contextlib.redirect_stderr(stream):
+            try:
+                main(args)
+            except SystemExit as e:
+                status = e.code
+        self.assertEqual(status, code, (args, stream.getvalue()))
+        return stream.getvalue()
+
+    def test_cli(self):
+        self.cli(code=2)
+        self.scenario({A: "x\n"}, {A: "y\n"})
+        self.assertIn("home", self.cli("--print-paths").split())
+        self.assertIn("upstream changes", self.cli("log", "--no-stat"))
+        self.assertIn("+y", self.cli("diff", A))
+        self.assertIn("上游条目未同步", self.cli(code=1))
+        self.assertEqual(self.cli(code=1), self.cli("check", code=1))
+        self.cli("--pending-ok")
+        self.cli("upstream", code=1)
+        for scope in ("hosts", "home/../tools", "home/missing"):
+            for cmd in ([], ["structure"], ["upstream"]):
+                self.cli(*cmd, "--path", scope, code=2)
+            self.cli("diff", scope, code=2)
+        self.git("branch", "-D", "exam/master")
+        self.cli("log", code=2)
+
+    def test_structure(self):
+        self.scenario({A: "old"}, {A: None, B: "new", "helpers/c": "data", "home/__pycache__/x": "x"})
+        first = self.cli("structure", code=1)
+        self.assertEqual(first, self.cli("structure", code=1))
+        for line in (f"[D] 未删除 {A}", f"[A] 未新增 {B}", "helpers/c"):
+            self.assertIn(line, first)
+        self.assertNotIn("__pycache__", first)
+        self.assertNotIn("helpers/c", self.cli("structure", "--path", "home", code=1))
+        self.write({A: None, B: "wrong"})
+        self.cli("structure", "--path", "home")
+        self.cli("--path", "home", code=1)
+        self.write({B: "new", "helpers/c": "data"})
+        self.cli()
+
+    def test_rename(self):
+        self.scenario({A: "one\ntwo\n"}, {A: None, B: "one\ntwo\nthree\n"})
+        for path in (A, B):
+            self.assertIn(f"rename from {A}", self.cli("diff", path))
+            self.assertIn(f"{A} -> {B}", self.cli("structure", "--path", path, code=1))
+        self.write({A: None})
+        self.cli("structure", code=1)
+        self.write({B: "other"})
+        self.cli("structure")
+        for args in ([], ["upstream"]):
+            self.assertIn(B, self.cli(*args, code=1))
+        self.allow.write_text(f"{B} # local\n")
+        self.cli("freeze", B)
+        self.cli()
+        self.write({B: "one\ntwo\nthree\n"})
+        self.assertIn("失效条目", self.cli(code=1))
+        self.allow.write_text("")
+        self.cli("upstream")
+
+    def test_skip(self):
+        self.scenario({A: "removed"}, {A: None, B: "added"}, allow=f"{A} # ordinary\n")
+        self.assertIn(A, self.cli("structure", code=1))
+        self.allow.write_text(f"{A} # skip: keep\n{B} # skip: omit\n")
+        self.cli("structure")
+        self.cli()
+        self.cli("--strict", code=1)
+        self.cli("upstream", "--strict", code=1)
+
+    def test_deleted_before_baseline(self):
+        self.commit({A: "old"}, "old")
+        self.scenario({A: None}, work={A: "kept"})
+        for args in ([], ["upstream"]):
+            self.assertIn("上游已删除", self.cli(*args, code=1))
+        self.allow.write_text(f"{A} # retained\n")
+        self.cli()
+        self.write({A: None})
+        self.assertIn("失效条目", self.cli(code=1))
+
+    def test_allowlist(self):
+        self.scenario({A: "x"}, work={A: None})
+        self.assertIn("上游独有", self.cli(code=1))
+        self.write({A: "x"})
+        for line in (A, f"{A} # ", f"{A} # x [diff:bad]", f"{A} # x\n{A} # y"):
+            self.allow.write_text(line)
+            self.cli(code=2)
+        self.allow.write_text(f"{A} # see {B}\n")
+        self.assertIn("理由引用失效", self.cli(code=1))
+        self.write({B: "extra"})
+        self.assertNotIn("理由引用失效", self.cli(code=1))
+
+    def test_freeze(self):
+        lines = f"{A} # local\n{B} # binary\n"
+        self.scenario({A: DOMAIN, B: b"\0a"}, work={A: LOCAL + "!", B: b"\0b"}, allow=lines)
+        self.assertIn("指纹缺失", self.cli(code=1))
+        self.cli("freeze", "--dry-run")
+        self.cli("freeze", A, "home/other", code=2)
+        self.assertEqual(self.allow.read_text(), lines)
+        self.cli("freeze", A)
+        self.assertEqual(self.allow.read_text().count("[diff:"), 1)
+        self.cli("freeze")
+        self.assertIn("0 条更新", self.cli("freeze"))
+        self.cli()
+        self.cli("--strict", code=1)
+        for patch in ({A: DOMAIN + "!"}, {A: LOCAL + "!\n"}, {A: LOCAL + "!", B: b"\0c"}):
+            self.write(patch)
+            for args in ([], ["upstream"]):
+                self.assertIn("指纹不符", self.cli(*args, code=1))
+
+    def test_pending_known(self):
+        self.scenario({A: "x\n"}, {A: "x\ny\n"}, {A: "z\n"}, f"{A} # local\n")
+        self.cli("freeze")
+        out = self.cli("-v", code=1)
+        for fragment in ("[allowlisted]", "upstream changes", "+y", "+z"):
+            self.assertIn(fragment, out)
+        self.cli("--pending-ok")
+        self.cli("upstream", code=1)
+
+    def test_environment(self):
+        normal = self.exam["normalized_bytes"]
+        for text in ('[ "lantian" "nginxVhosts" ]', 'wg-lantian = { };', '["alice"]',
+                     'LT.hosts.alice', 'config.networking.hostName == "lt-hp-omen"', "\0lantian.pub"):
+            self.assertEqual(normal(text.encode()), text.encode())
+        for path in ("home/ssh/lantian.nix", "home/vhosts-lantian.nix", "home/per-user/lantian/x"):
+            self.assertEqual(self.exam["normalize"](path), path.replace("lantian", LOCAL.split(".")[0]))
+        self.scenario({A: DOMAIN, "home/data.json": '["alice"]'}, work={"home/data.json": '["volcengine"]'})
+        for cmd in ([], ["upstream"]):
+            self.assertIn("home/data.json", self.cli(*cmd, code=1))
+        self.cli("normalize", "--dry-run", A)
+        self.assertEqual((self.root / A).read_text(), DOMAIN)
+        self.cli("normalize", A)
+        self.assertEqual((self.root / A).read_text(), LOCAL)
+        self.cli("--path", A)
+        self.cli("normalize", "tools/../.git/config", code=2)
+        self.cli("normalize", "tools/exam-check", code=2)
+        (self.root / "home/link").symlink_to(self.root / A)
+        self.cli("normalize", "home/link", code=2)
+
+    def test_hosts(self):
+        host = "hosts/local/host.nix"
+        self.scenario({A: "LT.hosts.remote"}, {"hosts/up/host.nix": "  firewalled = true;"},
+                      {A: 'LT.hosts."local"', host: "{}"}, f"{A} # local\n")
+        self.cli("freeze")
+        self.assertIn("firewalled", self.cli(code=1))
+        self.write({host: "  firewalled = false;"})
+        self.cli()
+        self.write({host: None})
+        for args in ([], ["upstream"], ["--path", A]):
+            self.assertIn(host, self.cli(*args, code=1))
+        self.cli("freeze", code=2)
+        self.write({B: 'LT.hosts.one LT.nixosConfigurations.two LT.publicIPv4For "three"\n'
+                       'config.networking.hostName == "four"\n# LT.hosts.skip\nLT.hosts."${n}"'})
+        self.assertEqual(self.cli("--path", B, code=1).count("host.nix 不存在"), 4)
+
+    def test_dns(self):
+        def record(name, target, kind="CNAME"):
+            return f'recordType = "{kind}";\nname = "{name}";\ntarget = "{target}";\n'
+
+        up, up2 = "dns/domains/lantian.pub.nix", "dns/domains/xuyh0120.win.nix"
+        fork = f"dns/domains/{LOCAL}.nix"
+        public, private = "myltnet.example", "b.ltnet.example"
+        key = f"{fork}#*.api"
+        self.scenario({A: "x", up: record("*.API", public)}, work={fork: record("*.api", private)})
+        self.cli("--path", A)
+        self.assertIn(key, self.cli(code=1))
+        self.allow.write_text(f"{key} # view\n")
+        self.cli()
+        self.cli("--strict", code=1)
+        self.write({fork: record("*.api", "other")})
+        self.assertIn("DNS 登记失效", self.cli(code=1))
+        self.allow.write_text("")
+        self.cli()
+        self.write({fork: None})
+        self.cli()
+        self.write({fork: record("*.api", public) + record("*.api", private)})
+        self.cli(code=1)
+        self.git("checkout", "-q", "exam/master")
+        self.commit({up2: record("*.api", private)}, "second zone")
+        self.git("checkout", "-q", "main")
+        self.write({fork: record("*.api", private)})
+        self.assertIn("['internal', 'public']", self.cli(code=1))
+        text = record("a", private) + record("a", public) + record("x", public, "A")
+        text += record("y", "${dynamic}") + record("${dynamic}", private)
+        text += 'recordType = "CNAME";\nname = "absent";\n' + record("b", public)
+        self.assertEqual(self.exam["dns_zone_views"](text), {"a": {"internal", "public"}, "b": {"public"}})
+
+    def test_policy(self):
+        source = "helpers/_sources/generated.json"
+        overlay = "overlays/mod.nix"
+        self.scenario({source: "{}", overlay: "a"}, work={source: "{}\n", overlay: "b"}, allow=f"{overlay} # override\n")
+        self.cli("freeze", overlay, code=2)
+        self.write({".github/workflows/auto-update-data.yml": "on: schedule"})
+        out = self.cli(code=1)
+        for msg in ("生成物未逐字", "derivation 覆盖", "自动化策略违规"):
+            self.assertIn(msg, out)
+
+    def test_lock(self):
+        def lock(rev):
+            return json.dumps({"root": "r", "nodes": {"r": {"inputs": {"nixpkgs": "n2", "dep": ["nixpkgs"]}},
+                                                       "n2": {"locked": {"rev": rev}}}})
+        self.scenario({"flake.lock": lock(1)})
+        self.cli()
+        self.write({"flake.lock": lock(2)})
+        self.assertIn("nixpkgs", self.cli(code=1))
+        self.write({"flake.lock": "invalid"})
+        self.cli(code=2)
+
+    def test_eval(self):
+        self.scenario({A: "x"})
+        self.assertIn("undefined variable", self.cli(code=1, errors=["undefined variable"]))
+        with patch.object(subprocess, "run", side_effect=FileNotFoundError):
+            self.assertIn("nix 不在 PATH", self.exam["eval_report"]()[0])
+        with patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], 1, stderr="err\n" * 40)):
+            self.assertEqual(len(self.exam["eval_report"]()), 15)
+
+    def test_merge_driver(self):
+        path = "home/with space.nix"
+        binary = "home/data.bin"
+        host = "hosts/x/host.nix"
+        self.scenario({A: DOMAIN, B: DOMAIN, path: "x", binary: b"\0x", host: DOMAIN},
+                      {A: DOMAIN + "/new", B: DOMAIN + "/new", path: "up", binary: b"\0up", host: DOMAIN + "/new"},
+                      allow=f"{B} # local\n")
+        subprocess.run(["tools/setup-merge-driver"], cwd=self.root, check=True)
+        self.commit({A: LOCAL, B: LOCAL, path: "ours", binary: b"\0ours", host: LOCAL}, "ours")
+        self.git("merge", "--no-commit", "exam/master", check=False)
+        self.assertEqual((self.root / A).read_text(), LOCAL + "/new")
+        self.assertEqual(set(self.git("diff", "--name-only", "--diff-filter=U").splitlines()), {B, path, binary, host})
+        self.assertEqual((self.root / binary).read_bytes(), b"\0ours")
+        self.assertIn("<<<<<<< ours", (self.root / path).read_text())
+
+    def test_post_merge(self):
+        protected = [B, "home/local.nix", "home/unchanged.nix", "hosts/other/host.nix", "dns/domains/new.nix"]
+        data = {path: DOMAIN for path in [A, *protected]}
+        self.scenario({"home/unchanged.nix": DOMAIN}, data, allow=f"{B} # skip: omitted\n")
+        self.git("merge", "--ff-only", "exam/master")
+        self.write({"home/local.nix": "local " + DOMAIN})
+        index = self.git("write-tree")
+        cmd = ["tools/post-merge-env", self.sha]
+        subprocess.run([*cmd, "--dry-run"], cwd=self.root, check=True, capture_output=True)
+        self.assertEqual((self.root / A).read_text(), DOMAIN)
+        subprocess.run(cmd, cwd=self.root, check=True, capture_output=True)
+        self.assertEqual((self.root / A).read_text(), LOCAL)
+        self.assertEqual(index, self.git("write-tree"))
+        for path in protected:
+            self.assertEqual((self.root / path).read_text(), ("local " if path == "home/local.nix" else "") + DOMAIN)
 
 
 if __name__ == "__main__":
-    unittest.main(verbosity=2)
+    unittest.main()
