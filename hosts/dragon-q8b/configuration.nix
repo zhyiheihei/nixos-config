@@ -11,7 +11,7 @@
     ./hardware-configuration.nix
 
     ../../nixos/optional-apps/ncps-client.nix
-    ../../nixos/optional-apps/redroid-qualcomm.nix
+    ../../nixos/optional-apps/redroid.nix
   ];
 
   lantian.backup.enable = true;
