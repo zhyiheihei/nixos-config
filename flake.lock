@@ -1673,11 +1673,11 @@
         "treefmt-nix": "treefmt-nix_3"
       },
       "locked": {
-        "lastModified": 1798071753,
-        "narHash": "sha256-s+FaPAjIqw9nvak2Ivq+5KSeASfrukwuTZxWgZvQLSY=",
+        "lastModified": 1798157808,
+        "narHash": "sha256-eWdv2VLfOIEP6lFJXsAnNm4MIgpgLv6h+vm/Z4g+2cM=",
         "owner": "zhyiheihei",
         "repo": "zhyi-packages",
-        "rev": "8ad5cb4fd09fadd733cc3c4f611a5adb540c565c",
+        "rev": "b9b8c86b2576d1b917ffc9a187ca7fc60db89d0d",
         "type": "github"
       },
       "original": {
