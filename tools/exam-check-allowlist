@@ -21,7 +21,7 @@ home/client-apps/firefox/anti-fingerprinting.nix # Firefox 162 要求完整的�
 home/client-apps/git.nix # 本人的 Git 签名密钥 [diff:379fd9ef3d6254d0]
 home/client-apps/mpv.nix # 本仓 anime4K 画质档按实际主机 ml-laptop 判断 [diff:2e87a9e2164d0550]
 home/client-apps/noctalia/default.nix # 本机触控板灵敏度与滚动速度；状态栏保留歌词、内存和按渠道显示的额度，桌面使用 NextTodo 插件 [diff:5b8bd08e3a6ea5c0]
-home/client-apps/packages.nix # 本机使用 SiYuan 桌面客户端和 NextTodo CLI [diff:f2e5356a9aa57f52]
+home/client-apps/packages.nix # 本机使用 SiYuan 桌面客户端和 NextTodo CLI；GUI qbittorrent 直接使用本机路由，不使用 tnl-buyvm netns [diff:260aa17ef6bd010b]
 home/common-apps/tunings.nix # Git 作者名与显示名不同 [diff:05f3ce75358171f8]
 hosts/ml-builder/configuration.nix # Hydra 两条构建车道和 Nix daemon 走 chromebox 代理，超时由 ncps-client 统一管理
 hosts/opi5p/configuration.nix # Hydra 和 Nix daemon 走 chromebox 代理，局域网直连；queue runner 使用 Hydra PR #1988，超时由 ncps-client 统一管理
@@ -63,9 +63,11 @@ nixos/optional-apps/dae.nix # 本仓 dae 的 zgocloud 节点指向实际在用�
 nixos/optional-apps/dex.nix # tencent-cn 的 OIDC 客户端和主域回调；Home Assistant 是不带密钥的 public client [diff:05589db07787b9cd]
 nixos/optional-apps/homepage.nix # 本仓单域匹配；聚合 vhost 必须保留模块命名空间 lantian [diff:447844d9e861529f]
 nixos/optional-apps/hydra/default.nix # 本仓 Attic 登录与推送；LTNET 队列器用共享 sops token，求值器用 SSH 读取私有输入，单 worker 控制内存 [diff:116308b6fe2dafd5]
+nixos/optional-apps/kubo.nix # 本仓 IPFS（kubo）直接使用本机网络，不使用 tnl-buyvm netns [diff:e34848ac74e0cc96]
 nixos/optional-apps/mysql.nix # Galera 副本按本仓节点配置 [diff:7381683f5a434133]
 nixos/optional-apps/ncps-client.nix # 本仓 ncps 地址；低带宽链路并发 6、连接超时 300 秒，避免慢预热禁用缓存 [diff:79d65d03f05d89de]
 nixos/optional-apps/ncps.nix # 本仓监听地址；放宽拨号、上游健康检查和响应头超时，避免低带宽下反复重试 [diff:2f6978d994c7603e]
+nixos/optional-apps/netns-tnl-buyvm.nix # skip: 本仓不使用 tnl-buyvm netns
 nixos/optional-apps/nix-distributed.nix # 无 nixbuild.net 账号；保留带 client 标签的构建机，广播 aarch64-cross，按主机限制并发 [diff:5d9141b48343956c]
 nixos/optional-apps/palworld.nix # skip: 上游 3691671e4 已删除，chromebox 保留 Palworld
 nixos/optional-apps/plausible.nix # greencloud 使用的 Plausible 模块只设 GEONAMES_SOURCE_FILE，需补 geonames.csv 软链 [diff:bd6c7f6e8d3254be]

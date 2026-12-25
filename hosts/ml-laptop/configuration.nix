@@ -18,7 +18,6 @@
     # ../../nixos/optional-apps/clamav.nix
     ../../nixos/optional-apps/homepage.nix
     ../../nixos/optional-apps/libvirt
-    ../../nixos/optional-apps/netns-tnl-buyvm.nix
     ../../nixos/optional-apps/nix-distributed.nix
     ../../nixos/optional-apps/obs-studio.nix
     ../../nixos/optional-apps/opencl.nix

@@ -1,12 +1,10 @@
 {
   lib,
   pkgs,
-  config,
   LT,
   ...
 }:
 let
-  netns = config.lantian.netns.tnl-buyvm;
   activationMarker = "/nix/persistent/var/lib/media-automation/ready";
   gatedServices = [
     "peerbanhelper"
@@ -139,11 +137,6 @@ in
         environment = LT.proxyEnvironment;
       })
     )
-    (lib.genAttrs [
-      "bitmagnet-dht"
-      "bitmagnet-http"
-      "bitmagnet-queue"
-    ] (_: netns.bind { }))
   ];
 
   systemd.targets.media-automation = {
@@ -176,7 +169,7 @@ in
   };
 
   lantian.localVhosts = {
-    bitmagnet.locations."/".proxyPass = lib.mkForce "http://${netns.ipv4}:${LT.portStr.Bitmagnet}";
+    bitmagnet.locations."/".proxyPass = lib.mkForce "http://127.0.0.1:${LT.portStr.Bitmagnet}";
   };
 
   hardware.graphics = {

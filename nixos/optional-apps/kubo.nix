@@ -9,8 +9,6 @@ let
   port = LT.forwardPortStr.IPFS;
 in
 {
-  imports = [ ./netns-tnl-buyvm.nix ];
-
   environment.systemPackages = [
     (lib.hiPrio (
       pkgs.runCommand "ipfs-cli" { nativeBuildInputs = [ pkgs.makeWrapper ]; } ''
@@ -48,13 +46,11 @@ in
     };
   };
 
-  systemd.services.ipfs = config.lantian.netns.tnl-buyvm.bind {
-    serviceConfig = {
-      Restart = "on-failure";
-      RestartSec = "5s";
-      # chroot's tmpfs root is ephemeral; bind host data dir through
-      BindPaths = [ "/var/lib/ipfs" ];
-    };
+  systemd.services.ipfs.serviceConfig = {
+    Restart = "on-failure";
+    RestartSec = "5s";
+    # chroot's tmpfs root is ephemeral; bind host data dir through
+    BindPaths = [ "/var/lib/ipfs" ];
   };
   lantian.harden.ipfs.enable = true;
   # 上游 pre-start 脚本通过 PATH 调用 rm，不能使用诱饵。

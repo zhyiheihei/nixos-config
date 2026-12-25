@@ -16,7 +16,6 @@
     ../../nixos/optional-apps/home-assistant.nix
     ../../nixos/optional-apps/i2pd.nix
     ../../nixos/optional-apps/ncps.nix
-    ../../nixos/optional-apps/netns-tnl-buyvm.nix
     ../../nixos/optional-apps/nexttodo.nix
     ../../nixos/optional-apps/openlist.nix
     ../../nixos/optional-apps/resin.nix
