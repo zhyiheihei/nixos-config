@@ -8,7 +8,23 @@
   ...
 }:
 {
-  disabledModules = [ "${self.outPath}/nixos/client-components/cups.nix" ];
+  disabledModules = [
+    "${self.outPath}/nixos/client-components/cups.nix"
+    ../../nixos/client-apps/thunderbird.nix
+    ../../nixos/client-apps/steam.nix
+    ../../nixos/client-components/tlp.nix
+  ];
+
+  home-manager.sharedModules = [
+    {
+      disabledModules = [
+        ../../home/client-apps/thunderbird
+        ../../home/client-apps/wine.nix
+        ../../home/client-apps/force-x11.nix
+        ../../home/client-apps/discord.nix
+      ];
+    }
+  ];
 
   imports = [
     ../../nixos/client.nix
@@ -22,6 +38,10 @@
     group = "users";
     mode = "0400";
   };
+
+  hardware.intel-gpu-tools.enable = lib.mkForce false;
+  hardware.graphics.enable32Bit = lib.mkForce false;
+  hardware.graphics.extraPackages = lib.mkForce [ ];
 
   lantian.kernel = lib.mkForce tbKernel;
   boot.kernelPackages = lib.mkForce (pkgs.linuxPackagesFor tbKernel);
