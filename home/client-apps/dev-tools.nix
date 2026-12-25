@@ -35,11 +35,13 @@ let
   linkzoneAdb = pkgs.writeShellScriptBin "linkzone-adb" ''
     exec ${lib.getExe' pkgs.sg3_utils "sg_raw"} "$1" 16 f9 00 00 00 00 00 00 00 00 00 00 00 00 00 00 -v
   '';
+  x86 = pkgs.stdenv.hostPlatform.isx86_64;
+  available = pkg: x86 || (builtins.tryEval pkg.drvPath).success;
 in
 {
-  home.packages =
+  home.packages = lib.filter available (
     with pkgs;
-    [
+    lib.flatten [
       # Android
       android-studio
 
@@ -116,7 +118,7 @@ in
       nix-profiling
       nix-search-cli
       nix-store-add
-      nix-tree-rs
+      (lib.optional x86 nix-tree-rs)
       nixd
       nixfmt-rs
       nixpkgs-fmt
@@ -177,7 +179,8 @@ in
       fuc
       fzf
       ripgrep
-    ];
+    ]
+  );
 
   home.sessionVariables = {
     # keep-sorted start

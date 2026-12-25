@@ -22,18 +22,25 @@ let
       done
     ''
   );
+  x86 = pkgs.stdenv.hostPlatform.isx86_64;
+  available = pkg: x86 || (builtins.tryEval pkg.drvPath).success;
 in
 {
   imports = [ inputs.nix-index-database.homeModules.nix-index ];
 
-  home.packages =
+  home.packages = lib.filter available (
     with pkgs;
-    (
+    lib.flatten (
       [
         # keep-sorted start
         (hashcat.override { cudaSupport = true; })
         # error: collision between `/nix/store/2vkk2dnf693fzhlx7v2wn2kcvflgkih9-qqmusic-1.1.5/opt/LICENSE.electron.txt' and `/nix/store/zwgihw847calnxy6ff341l1qkilmn8hm-qq-3.2.2-18394/opt/LICENSE.electron.txt'
         (lib.hiPrio nur-xddxdd.qq)
+        (lib.optional x86 crychic)
+        (lib.optional x86 inputs.zhyi-packages.packages.${pkgs.stdenv.hostPlatform.system}.lceda-pro-bin)
+        (lib.optional x86 inputs.zhyi-packages.packages.${pkgs.stdenv.hostPlatform.system}.nexttodo)
+        (lib.optional x86 picoforge)
+        (lib.optional x86 sable-next)
         (nur-xddxdd.folia-major-bin.override { renderNode = null; }) # RenderNode override only needed on KDE
         _86box-with-roms
         apache-directory-studio
@@ -42,7 +49,6 @@ in
         brotli
         bzip2
         colmena
-        crychic
         exiftool
         ffmpeg-full
         file-roller
@@ -54,8 +60,6 @@ in
         handbrake
         imagemagick
         immich-cli
-        inputs.zhyi-packages.packages.${pkgs.stdenv.hostPlatform.system}.lceda-pro-bin
-        inputs.zhyi-packages.packages.${pkgs.stdenv.hostPlatform.system}.nexttodo
         jpegoptim
         kicad
         lbzip2
@@ -93,14 +97,12 @@ in
         parallel
         parsec-bin
         payload-dumper-go
-        picoforge
         piliplus
         powertop
         pwgen
         qbittorrent-enhanced
         qrcp
         rar
-        sable-next
         siyuan
         steam-run
         synadm
@@ -123,7 +125,8 @@ in
         nur-xddxdd.bambu-studio-bin
         nur-xddxdd.svp_4_6
       ]
-    );
+    )
+  );
 
   programs.nix-index = {
     enable = true;
