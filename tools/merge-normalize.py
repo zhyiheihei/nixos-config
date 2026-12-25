@@ -1,70 +1,40 @@
 #!/usr/bin/env python3
-# git merge driver：把环境层（tools/exam-check 的 NORMALIZE 表）喂给 git，
-# 让「上游值 vs 我的环境值」在 merge 时不算冲突。
-# 接线：tools/setup-merge-driver（写 git config）+ .gitattributes 的 `* merge=normalize`。
-import importlib.machinery
-import importlib.util
+import runpy
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-TOOL = Path(__file__).resolve().parent / "exam-check"
-
-
-def load():
-    loader = importlib.machinery.SourceFileLoader("exam_check_merge", str(TOOL))
-    spec = importlib.util.spec_from_loader(loader.name, loader)
-    mod = importlib.util.module_from_spec(spec)
-    loader.exec_module(mod)
-    return mod
-
-
-M = load()
-
-
-def norm(data):
-    if b"\x00" in data:
-        return data
-    text = data.decode("utf-8", errors="surrogateescape")
-    for old, new in M.NORMALIZE:
-        text = text.replace(old, new)
-    return text.encode("utf-8", errors="surrogateescape")
-
-
-def main():
-    base, ours, theirs = sys.argv[1], sys.argv[2], sys.argv[3]
-    blobs = [Path(p).read_bytes() for p in (base, ours, theirs)]
-    if any(b"\x00" in b for b in blobs):
-        r = subprocess.run(
-            ["git", "merge-file", "-p", ours, base, theirs], capture_output=True
-        )
-    else:
-        with tempfile.TemporaryDirectory() as tmp:
-            d = Path(tmp)
-            (d / "base").write_bytes(norm(blobs[0]))
-            (d / "ours").write_bytes(norm(blobs[1]))
-            (d / "theirs").write_bytes(norm(blobs[2]))
-            r = subprocess.run(
-                [
-                    "git",
-                    "merge-file",
-                    "-p",
-                    "-L",
-                    "ours",
-                    "-L",
-                    "base",
-                    "-L",
-                    "theirs",
-                    str(d / "ours"),
-                    str(d / "base"),
-                    str(d / "theirs"),
-                ],
-                capture_output=True,
+base, ours, theirs = map(Path, sys.argv[1:4])
+size, path = sys.argv[4:6]
+for source in (base, ours, theirs):
+    with source.open("rb") as f:
+        if b"\0" in f.read(8000):
+            sys.exit(1)
+exam = runpy.run_path(str(Path(__file__).with_name("exam-check")))
+with tempfile.TemporaryDirectory() as tmp:
+    if exam["replaceable"](path) and path not in exam["registry"]():
+        for source, name in ((base, "base"), (theirs, "theirs")):
+            (Path(tmp) / name).write_bytes(
+                exam["normalized_bytes"](source.read_bytes())
             )
-    Path(ours).write_bytes(r.stdout)
-    return 0 if r.returncode == 0 else 1
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+        base, theirs = Path(tmp) / "base", Path(tmp) / "theirs"
+    result = subprocess.run(
+        [
+            "git",
+            "merge-file",
+            "--marker-size",
+            size,
+            "-L",
+            "ours",
+            "-L",
+            "base",
+            "-L",
+            "theirs",
+            "--",
+            ours,
+            base,
+            theirs,
+        ]
+    )
+sys.exit(result.returncode)

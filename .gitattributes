@@ -1,1 +1,14 @@
-* merge=normalize
+/flake.nix merge=normalize
+/nvfetcher.toml merge=normalize
+/flake-modules/** merge=normalize
+/helpers/** merge=normalize
+/home/** merge=normalize
+/nixos/** merge=normalize
+/overlays/** merge=normalize
+/patches/** merge=normalize
+/pkgs/** merge=normalize
+/tools/** merge=normalize
+/tools/exam-check* !merge
+/tools/merge-normalize.py !merge
+/tools/post-merge-env !merge
+/tools/setup-merge-driver !merge
