@@ -62,7 +62,10 @@
   virtualisation.oci-containers.containers.moviepilot.image =
     lib.mkForce "docker.io/jxxghp/moviepilot-v3:latest";
 
-  virtualisation.oci-containers.containers.moviepilot.environment.AUTO_UPDATE_RESOURCE = "true";
+  virtualisation.oci-containers.containers.moviepilot.environment = {
+    AUTO_UPDATE_RESOURCE = "true";
+    DEFAULT_SUB = "none";
+  };
 
   virtualisation.oci-containers.containers.moviepilot.extraOptions = [
     "--add-host=jellyfin-api.chromebox.zhyi.xin:${LT.this.interconnect.IPv4}"
