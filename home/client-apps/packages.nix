@@ -45,6 +45,7 @@ in
         colmena
         crychic
         exiftool
+        faugus-launcher
         ffmpeg-full
         file-roller
         filezilla
