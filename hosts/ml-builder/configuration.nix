@@ -165,37 +165,15 @@ in
 
   lantian.qemu-user-static-binfmt.enable = true;
 
-  sops.secrets.hydra-queue-runner-token = {
-    sopsFile = LT.secret "hydra.yaml";
-    mode = "0440";
-    owner = "hydra-builder";
-    group = "hydra";
-  };
-
   systemd.services.hydra-evaluator.environment = hydraProxy;
   systemd.services.hydra-queue-runner.environment = hydraProxy;
   systemd.services.hydra-builder.environment = hydraProxy;
 
-  services.hydra-builder = {
-    enable = true;
-    authorizationFile = config.sops.secrets.hydra-queue-runner-token.path;
-  };
-
-  systemd.timers.hydra-check-kernel-jobsets.enable = false;
-
   services.hydra.evaluatorSettings = {
     allow_import_from_derivation = true;
-    evaluator_workers = 1;
+    evaluator_workers = 16;
     evaluator_max_memory_size = 8192;
-    eval_timeout = 7200;
   };
-  services.hydra.queueRunner.package =
-    (pkgs.hydra-queue-runner.override {
-      withOtel = config.services.hydra.queueRunner.otel.enable;
-    }).overrideAttrs
-      (old: {
-        patches = (old.patches or [ ]) ++ [ ../../patches/hydra-queue-runner-resolve-inputs.patch ];
-      });
 
   services.hydra-builder.settings = {
     maxJobs = 2;
@@ -259,7 +237,7 @@ in
         "--config-path"
         "/etc/hydra/builder-big.toml"
         "--authorization-file"
-        config.sops.secrets.hydra-queue-runner-token.path
+        config.lantian.secrets.hydra-queue-runner-token.path
       ];
 
       User = "hydra-builder";
@@ -343,11 +321,7 @@ in
   };
 
   nix.settings = {
-
     builders-use-substitutes = lib.mkForce false;
-
-    max-jobs = 2;
-    cores = 8;
   };
 
   services.openssh.settings.MaxStartups = "64:30:128";

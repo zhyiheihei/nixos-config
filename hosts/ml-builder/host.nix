@@ -13,7 +13,6 @@
   ];
 
   cpuThreads = 28;
-  nixBuilder.maxJobs = 2;
 
   vramGB = 24;
 

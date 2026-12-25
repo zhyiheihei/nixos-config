@@ -24,7 +24,7 @@ let
     "hydra-ws"
   ];
   hydraConf = pkgs.writeScript "hydra.conf" config.services.hydra.extraConfig;
-  queueRunnerToken = config.sops.secrets.hydra-queue-runner-token.path;
+  queueRunnerToken = config.lantian.secrets.hydra-queue-runner-token.path;
   py = pkgs.python3.withPackages (
     ps: with ps; [
       pydantic
@@ -68,8 +68,8 @@ in
     group = "hydra";
   };
 
-  sops.secrets.hydra-queue-runner-token = {
-    sopsFile = LT.secret "hydra.yaml";
+  # Only the local builder connects to the loopback queue runner.
+  lantian.secrets.hydra-queue-runner-token = {
     mode = "0440";
     group = "hydra";
   };
@@ -157,7 +157,7 @@ in
       # Read by hydra-eval-jobset; passed to nix-eval-jobs as --workers and
       # --max-memory-size. Enforced budget is workers * max-memory-size per
       # jobset eval, in MiB.
-      evaluator_workers = 1
+      evaluator_workers = 16
       evaluator_max_memory_size = 8192
     '';
   };

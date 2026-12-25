@@ -62,7 +62,7 @@ nixos/optional-apps/crowdsec.nix # CrowdSec 和 VictoriaLogs 同在 chromebox；
 nixos/optional-apps/dae.nix # 本仓 dae 的 zgocloud 节点指向实际在用的 volcengine [diff:b65cfdd79165199d]
 nixos/optional-apps/dex.nix # tencent-cn 的 OIDC 客户端和主域回调；Home Assistant 是不带密钥的 public client [diff:05589db07787b9cd]
 nixos/optional-apps/homepage.nix # 本仓单域匹配；聚合 vhost 必须保留模块命名空间 lantian [diff:447844d9e861529f]
-nixos/optional-apps/hydra/default.nix # 本仓 Attic 登录与推送；LTNET 队列器用共享 sops token，求值器用 SSH 读取私有输入，单 worker 控制内存 [diff:116308b6fe2dafd5]
+nixos/optional-apps/hydra/default.nix # 本仓 Attic 缓存名使用 zhyi [diff:d4f87917886b40ce]
 nixos/optional-apps/kubo.nix # 本仓 IPFS（kubo）直接使用本机网络，不使用 tnl-buyvm netns [diff:e34848ac74e0cc96]
 nixos/optional-apps/mysql.nix # Galera 副本按本仓节点配置 [diff:7381683f5a434133]
 nixos/optional-apps/ncps-client.nix # 本仓 ncps 地址；低带宽链路并发 6、连接超时 300 秒，避免慢预热禁用缓存 [diff:79d65d03f05d89de]
