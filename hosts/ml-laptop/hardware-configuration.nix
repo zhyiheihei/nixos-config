@@ -15,7 +15,7 @@
   boot.loader.grub = {
     efiSupport = true;
     device = "nodev";
-    configurationLimit = 4;
+    configurationLimit = 2;
     gfxmodeBios = "2880x1800x32,auto";
     gfxmodeEfi = "2880x1800x32,auto";
     useOSProber = true;
