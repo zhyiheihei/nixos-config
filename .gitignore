@@ -262,3 +262,9 @@ poetry.toml
 pyrightconfig.json
 
 # End of https://www.toptal.com/developers/gitignore/api/python
+
+# reDroid hardware overlay vendor libraries
+!nixos/optional-apps/redroid-hw/vendor/lib/
+!nixos/optional-apps/redroid-hw/vendor/lib/**
+!nixos/optional-apps/redroid-hw/vendor/lib64/
+!nixos/optional-apps/redroid-hw/vendor/lib64/**
