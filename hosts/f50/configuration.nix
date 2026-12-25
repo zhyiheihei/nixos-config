@@ -294,6 +294,7 @@ in
 
   imports = [
     ../../nixos/server.nix
+    ./wg-mesh-endpoints.nix
 
     inputs.f50-mu300.nixosModules.fleet
     "${inputs.f50-mu300}/hosts/f50/configuration.nix"
