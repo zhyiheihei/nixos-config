@@ -42,7 +42,6 @@ SLUGS = [
     "tweaks-for-youtube",
     "ublacklist",
     "wappalyzer",
-    "zeroomega",
 ]
 
 API = "https://addons.mozilla.org/api/v5/addons/addon/{}?lang=en-US"

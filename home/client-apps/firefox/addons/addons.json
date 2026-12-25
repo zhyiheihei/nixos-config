@@ -229,12 +229,5 @@
     "url": "https://addons.mozilla.org/firefox/downloads/file/5465323/wappalyzer-6.12.16.xpi",
     "hash": "sha256-/fIbBk7UWXcAJasBN+HrltqZCG3yVmypYT5XGe+8TpA=",
     "addonId": "wappalyzer@crunchlabz.com"
-  },
-  {
-    "pname": "zeroomega",
-    "version": "3.5.2",
-    "url": "https://addons.mozilla.org/firefox/downloads/file/5017630/zeroomega-3.5.2.xpi",
-    "hash": "sha256-plCYt2vK61MrpqrxA8ObPeCg2aT32IVeO6h/tAUuAe8=",
-    "addonId": "suziwen1@gmail.com"
   }
 ]
