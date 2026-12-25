@@ -39,6 +39,12 @@ in
 
       general.show_cheatsheet = false;
 
+      general.autostart = [
+        "${
+          inputs.umbriel.packages.${pkgs.stdenv.hostPlatform.system}.default
+        }/bin/umbriel output-create base 1920x1080@60"
+      ];
+
       appearance.blur.radius = 3;
 
       appearance.corner_radius = 0;
@@ -76,6 +82,9 @@ in
             (-380)
             (-1440)
           ];
+        };
+        "sunshine" = {
+          scale = 1.6;
         };
       };
 
@@ -294,6 +303,19 @@ in
           };
           default_focused = false;
           default_pinned = true;
+        }
+        {
+          match.app_id = "^steam$";
+          match.title = "[Bb]ig [Pp]icture";
+          default_output = "sunshine";
+          default_fullscreen = true;
+        }
+        {
+          match.app_id = "^steam_app_";
+          default_output = "sunshine";
+        }
+        {
+          default_output = "sunshine";
         }
       ];
 
