@@ -12,8 +12,8 @@ let
   );
 
   llamaSwapModels = lib.filterAttrs (
-    _: m: m.mode == "chat" && m._cmd != null
-  ) LT.nixosConfigurations."ml-laptop".config.lantian.llama-swap.models;
+    _: m: m.mode == "chat"
+  ) LT.nixosConfigurations."ml-builder".config.lantian.llama-swap.models;
 in
 {
   programs.pi-coding-agent = {
@@ -113,8 +113,8 @@ in
   programs.pi-coding-agent.models = {
     "$schema" = "https://pi.dev/schemas/models.schema.json";
     providers.llama-swap = {
-      name = "llama-swap (ml-laptop)";
-      baseUrl = "https://llama-swap.ml-laptop.zhyi.xin/v1";
+      name = "llama-swap (ml-builder)";
+      baseUrl = "https://llama-swap.ml-builder.zhyi.xin/v1";
       api = "openai-completions";
       apiKey = "llama-swap";
       models = lib.mapAttrsToList (

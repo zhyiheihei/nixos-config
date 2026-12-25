@@ -15,6 +15,8 @@
   cpuThreads = 28;
   nixBuilder.maxJobs = 2;
 
+  vramGB = 24;
+
   hostname = "ml-builder.zhyi.xin";
 
   city = geo.cities."CN Ningbo";

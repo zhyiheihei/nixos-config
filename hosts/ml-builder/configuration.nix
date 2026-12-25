@@ -22,6 +22,8 @@ in
     ../../nixos/optional-apps/clash-verge.nix
     ../../nixos/optional-apps/hydra
     ../../nixos/optional-apps/krig-miner.nix
+    ../../nixos/optional-apps/llama-cpp.nix
+    ../../nixos/optional-apps/llama-swap
     ../../nixos/optional-apps/ncps-client.nix
     ../../nixos/optional-apps/obs-studio.nix
     ../../nixos/optional-apps/pterodactyl-wings.nix
@@ -29,6 +31,11 @@ in
     ../../nixos/optional-apps/virtualbox.nix
     ../../nixos/optional-apps/frp-client.nix
   ];
+
+  lantian.llama-swap.models."glm-5.3-flash" = {
+    mayaModel = "glm-maya-s24";
+    mayaConfig = "maya-maya-s24";
+  };
 
   # 两台测试线在本机（25566 / 25568）；远程端口跟本地一致，两个 frps 都给同一组。
   lantian.frp.client = {

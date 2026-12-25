@@ -18,8 +18,6 @@
     # ../../nixos/optional-apps/clamav.nix
     ../../nixos/optional-apps/homepage.nix
     ../../nixos/optional-apps/libvirt
-    ../../nixos/optional-apps/llama-cpp.nix
-    ../../nixos/optional-apps/llama-swap
     ../../nixos/optional-apps/netns-tnl-buyvm.nix
     ../../nixos/optional-apps/nix-distributed.nix
     ../../nixos/optional-apps/obs-studio.nix
@@ -83,7 +81,6 @@
 
   lantian.localVhosts = {
     lab.locations."/".enableOAuth = true;
-    llama-swap.locations."/".enableOAuth = true;
     pi.locations."/".enableOAuth = true;
   };
 
