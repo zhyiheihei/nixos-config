@@ -8,7 +8,10 @@
   ...
 }:
 {
-  imports = [ inputs.zhyi-packages.nixosModules.food-dashboard ];
+  imports = [
+    ./postgresql.nix
+    inputs.zhyi-packages.nixosModules.food-dashboard
+  ];
 
   # 受限根目录没有宿主机 /etc/passwd，libpq 无法从 UID 推导 peer 用户名。
   systemd.services.epd-food-server.environment.EPD_FOOD_DSN =
