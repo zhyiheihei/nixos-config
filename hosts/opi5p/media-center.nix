@@ -79,7 +79,6 @@ in
         user = "postgres";
         group = "postgres";
       };
-      h.argument = "+C";
     };
   };
 
