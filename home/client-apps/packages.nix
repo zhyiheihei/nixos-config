@@ -45,7 +45,6 @@ in
         colmena
         crychic
         exiftool
-        faugus-launcher
         ffmpeg-full
         file-roller
         filezilla
@@ -54,7 +53,6 @@ in
         gimp
         gopher
         handbrake
-        heroic
         imagemagick
         immich-cli
         inputs.zhyi-packages.packages.${pkgs.stdenv.hostPlatform.system}.lceda-pro-bin
