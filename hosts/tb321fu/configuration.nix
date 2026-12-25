@@ -2,15 +2,16 @@
   lib,
   LT,
   inputs,
+  self,
   pkgs,
   tbKernel,
   ...
 }:
 {
-  disabledModules = [ "${inputs.srvos}/nixos/mixins/terminfo.nix" ];
+  disabledModules = [ "${self.outPath}/nixos/client-components/cups.nix" ];
 
   imports = [
-    ../../nixos/minimal.nix
+    ../../nixos/client.nix
     ./hardware-configuration.nix
   ];
 
@@ -49,42 +50,5 @@
     "http://192.168.0.56:${LT.portStr.Ncps}"
   ];
 
-  hardware.wirelessRegulatoryDatabase = true;
-  networking.networkmanager = {
-    enable = true;
-    wifi = {
-      backend = "iwd";
-      powersave = true;
-    };
-    settings.main.rc-manager = "resolvconf";
-  };
-  systemd.services.NetworkManager-wait-online.enable = false;
-  users.users.zhyi.extraGroups = [ "networkmanager" ];
-  lantian.preservation.directories = [
-    {
-      directory = "/etc/NetworkManager/system-connections";
-      mode = "0700";
-    }
-  ];
-
-  services.pipewire = {
-    enable = true;
-    alsa.enable = true;
-    pulse.enable = true;
-    wireplumber.enable = true;
-  };
   services.upower.enable = true;
-  stylix.autoEnable = lib.mkForce false;
-  system.disableInstallerTools = lib.mkForce true;
-  location.provider = lib.mkForce "manual";
-  services.geoclue2.enable = lib.mkForce false;
-  tb321fu.hardware.camera.enable = lib.mkForce false;
-
-  documentation = {
-    enable = lib.mkForce false;
-    man.enable = lib.mkForce false;
-    doc.enable = lib.mkForce false;
-    info.enable = lib.mkForce false;
-    nixos.enable = lib.mkForce false;
-  };
 }
