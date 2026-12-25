@@ -14,8 +14,8 @@ let
       pkgs.fetchFromGitHub {
         owner = "radxa-pkg";
         repo = "radxa-firmware";
-        rev = "e1761009df008adfd62c77f2c5584e3067449013";
-        hash = "sha256-W7SLEGWRhnnSO0Rk1v002BNymId22imEWaYKBAOgs6Y=";
+        rev = "11ce94cd3c889c53e7cd681a39cdf6a10bef8daf";
+        hash = "sha256-YwSNXjXnUcQh9hg5m2uxloEZG8YWpQAgeJ6P5Rmefp4=";
       }
     }/radxa-firmware-sc8280xp/lib/firmware/* $out/lib/firmware/
     # Audioreach topology, required by qcom-apm (dmesg otherwise:

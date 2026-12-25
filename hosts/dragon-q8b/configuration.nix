@@ -16,6 +16,8 @@
 
   lantian.backup.enable = true;
 
+  hardware.deviceTree.name = "qcom/sc8280xp-radxa-dragon-q8b.dtb";
+
   boot.loader.grub.enable = lib.mkForce false;
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = lib.mkForce true;
