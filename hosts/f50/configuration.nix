@@ -294,7 +294,6 @@ in
 
   imports = [
     ../../nixos/server.nix
-    ../../nixos/optional-apps/wgmesh-zerotier-fallback.nix
 
     inputs.f50-mu300.nixosModules.fleet
     "${inputs.f50-mu300}/hosts/f50/configuration.nix"

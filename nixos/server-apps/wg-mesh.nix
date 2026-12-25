@@ -8,12 +8,20 @@
 let
   wg-pubkey = import (inputs.secrets + "/wg-pubkey.nix");
   targetHosts = lib.filterAttrs (n: v: v.hasTag "server") LT.otherHosts;
+  homeLanServerHosts = lib.filterAttrs (
+    n: v: v.hasTag "server" && v.interconnect.name == "home-lan"
+  ) LT.otherHosts;
+  outsideHomeLanOverrides = lib.optionalAttrs (
+    LT.this.interconnect.name == null && LT.this.public.IPv4 == null && LT.this.public.IPv6 == null
+  ) (lib.genAttrs (lib.attrNames homeLanServerHosts) (_: "home-ddns.zhyi.xin"));
 
-  wgEndpointOverrides = lib.optionalAttrs (LT.this.interconnect.name == "home-lan") (
-    lib.filterAttrs (_: v: v != null) {
-      greencloud-jp = LT.publicIPv6For "greencloud-jp";
-    }
-  );
+  wgEndpointOverrides =
+    lib.optionalAttrs (LT.this.interconnect.name == "home-lan") (
+      lib.filterAttrs (_: v: v != null) {
+        greencloud-jp = LT.publicIPv6For "greencloud-jp";
+      }
+    )
+    // outsideHomeLanOverrides;
   wgEndpointFor =
     name: host:
     if builtins.hasAttr name wgEndpointOverrides then

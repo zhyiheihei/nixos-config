@@ -6,7 +6,6 @@
 {
   imports = [
     ../../nixos/server.nix
-    ../../nixos/optional-apps/wgmesh-zerotier-fallback.nix
 
     ../../nixos/client-components/multicast-dns.nix
 

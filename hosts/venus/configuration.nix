@@ -11,7 +11,6 @@ in
 {
   imports = [
     ../../nixos/server.nix
-    ../../nixos/optional-apps/wgmesh-zerotier-fallback.nix
 
     ./hardware-configuration.nix
 
