@@ -156,11 +156,6 @@ in
 
   lantian.hidpi = 1.6;
 
-  # Turing 卡空闲时掉总线（Xid 79）：关掉驱动的运行时电源管理
-  boot.extraModprobeConfig = ''
-    options nvidia NVreg_DynamicPowerManagement=0x00
-  '';
-
   nix.settings.extra-system-features = [ "aarch64-cross" ];
 
   lantian.qemu-user-static-binfmt.enable = true;
@@ -176,7 +171,6 @@ in
   };
 
   services.hydra-builder.settings = {
-    maxJobs = 2;
     memPsiThreshold = 65.0;
     ioPsiThreshold = 60.0;
     supportedFeatures = [
