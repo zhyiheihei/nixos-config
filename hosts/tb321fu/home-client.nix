@@ -26,11 +26,12 @@ let
     "qqmusic"
     "witch-weapon"
   ];
+  skip = pkgs.runCommandLocal "skip-unsupported" { } "mkdir -p $out";
   patchedPkgs =
     pkgs
     // lib.genAttrs unsupported (_: null)
     // {
-      nur-xddxdd = pkgs.nur-xddxdd // lib.genAttrs unsupportedNur (_: null);
+      nur-xddxdd = pkgs.nur-xddxdd // lib.genAttrs unsupportedNur (_: null) // { qq = skip; };
     };
   patchedInputs = inputs // {
     zhyi-packages = inputs.zhyi-packages // {
@@ -58,7 +59,9 @@ let
     module
     // {
       home = (module.home or { }) // {
-        packages = lib.filter (p: p != null) (module.home.packages or [ ]);
+        packages = lib.filter (p: p != null && (p.name or "") != "skip-unsupported") (
+          module.home.packages or [ ]
+        );
       };
     };
 in
