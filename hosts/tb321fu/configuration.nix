@@ -13,6 +13,7 @@
     ../../nixos/client-apps/thunderbird.nix
     ../../nixos/client-apps/steam.nix
     ../../nixos/client-components/tlp.nix
+    ../../nixos/client-apps/fcitx
   ];
 
   home-manager.sharedModules = [
@@ -31,6 +32,7 @@
 
   imports = [
     ../../nixos/client.nix
+    ./fcitx.nix
     ./hardware-configuration.nix
   ];
 
