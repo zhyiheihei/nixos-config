@@ -2,6 +2,7 @@
   lib,
   LT,
   pkgs,
+  inputs,
   ...
 }:
 {
@@ -10,9 +11,15 @@
 
     ./hardware-configuration.nix
 
+    inputs.venus-mainline.nixosModules.reDroid
+
     ../../nixos/optional-apps/ncps-client.nix
     ../../nixos/optional-apps/redroid.nix
   ];
+
+  # Same reDroid hardware overlay as venus (Codec2 HAL, gralloc NV12, custom lmkd),
+  # and the venus config for the container itself (cmd, 120fps, Mesa, spoof).
+  lantian.redroid.hardwareDir = inputs.venus-mainline + "/nixos/venus-redroid-hw";
 
   lantian.backup.enable = true;
 
