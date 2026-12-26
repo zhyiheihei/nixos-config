@@ -16,12 +16,12 @@ home/client-apps/ai-coding/pi-local-extensions.nix # 本地 WorkBuddy 扩展从�
 home/client-apps/ai-coding/pi.nix # 本仓默认模型、ml-builder 的 llama-swap 模型、secrets 的 modelOverrides；WorkBuddy 直连 chromebox，运行时发现模型并读取密钥 [diff:c0143f45dad58636]
 home/client-apps/autostart.nix # 本仓自动启动项按实际主机 ml-laptop 启用 [diff:82ed10bf1346b8ee]
 home/client-apps/ccusage.nix # 按本仓 pi 会话中的模型 ID 和 CPA 别名配置价格 [diff:25099d9c746ca019]
-home/client-apps/dev-tools.nix # 本机不使用 FPGA 工具，不安装需要手工导入的 Vivado 和大体积 Quartus 套件 [diff:749848b299dcefa9]
+home/client-apps/dev-tools.nix # 本机不使用 FPGA 工具，不安装需要手工导入的 Vivado 和大体积 Quartus 套件 [diff:db78021a52843add]
 home/client-apps/firefox/anti-fingerprinting.nix # Firefox 162 要求完整的反指纹声明；使用生成的 baseline、本机屏幕及字体参数，不覆盖证书设置。上游修复后移除 [diff:4eb8ea0df885ee15]
 home/client-apps/git.nix # 本人的 Git 签名密钥 [diff:379fd9ef3d6254d0]
 home/client-apps/mpv.nix # 本仓 anime4K 画质档按实际主机 ml-laptop 判断 [diff:2e87a9e2164d0550]
 home/client-apps/noctalia/default.nix # 本机触控板灵敏度与滚动速度；状态栏保留歌词、内存和按渠道显示的额度，桌面使用 NextTodo 插件 [diff:5b8bd08e3a6ea5c0]
-home/client-apps/packages.nix # 本机使用 SiYuan 桌面客户端和 NextTodo CLI；GUI qbittorrent 直接使用本机路由，不使用 tnl-buyvm netns [diff:98ca14b5102e9894]
+home/client-apps/packages.nix # 本机使用 SiYuan 桌面客户端和 NextTodo CLI；GUI qbittorrent 直接使用本机路由，不使用 tnl-buyvm netns [diff:260aa17ef6bd010b]
 home/common-apps/tunings.nix # Git 作者名与显示名不同 [diff:05f3ce75358171f8]
 hosts/ml-builder/configuration.nix # Hydra 两条构建车道和 Nix daemon 走 chromebox 代理，超时由 ncps-client 统一管理
 hosts/opi5p/configuration.nix # Hydra 和 Nix daemon 走 chromebox 代理，局域网直连；queue runner 使用 Hydra PR #1988，超时由 ncps-client 统一管理
