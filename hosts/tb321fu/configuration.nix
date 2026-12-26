@@ -22,8 +22,11 @@
         ../../home/client-apps/wine.nix
         ../../home/client-apps/force-x11.nix
         ../../home/client-apps/discord.nix
+        ../../home/client-apps/packages.nix
+        ../../home/client-apps/dev-tools.nix
       ];
     }
+    ./home-client.nix
   ];
 
   imports = [
