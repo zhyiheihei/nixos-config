@@ -168,7 +168,7 @@ in
   services.hydra-builder = {
     enable = true;
     authorizationFile = queueRunnerToken;
-    queueRunnerAddr = "http://127.0.0.1:${LT.portStr.Hydra.QueueRunnerGRPC}";
+    queueRunnerAddr = "http://${LT.this.ltnet.IPv4}:${LT.portStr.Hydra.QueueRunnerGRPC}";
   };
 
   lantian.harden = lib.mkMerge [
