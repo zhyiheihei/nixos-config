@@ -84,21 +84,6 @@ in
             path: /lumine
             host: greencloud-jp.zhyi.xin
             mode: stream-up
-        - name: 🇺🇸 美国 Google
-          type: vless
-          server: google.zhyi.xin
-          port: 443
-          uuid: "${config.sops.placeholder.v2ray-key}"
-          network: xhttp
-          tls: true
-          udp: true
-          servername: google.zhyi.xin
-          client-fingerprint: chrome
-          encryption: ""
-          xhttp-opts:
-            path: /lumine
-            host: google.zhyi.xin
-            mode: stream-up
         - name: 🇸🇬 新加坡 GreenCloud
           type: vless
           server: greencloud.zhyi.xin
@@ -136,7 +121,6 @@ in
           proxies:
             - 🇯🇵 日本 HostDare
             - 🇯🇵 日本 GreenCloud JP
-            - 🇺🇸 美国 Google
             - 🇸🇬 新加坡 GreenCloud
             - 🇰🇷 韩国 Tencent
             - DIRECT
@@ -331,15 +315,14 @@ in
 
       # Remove stale node names from earlier host renames (jpvm/usvm/colocrossing).
       stale_ids=$(curl_auth "$api/api/v1/nodes/get" \
-        | ${pkgs.jq}/bin/jq -r '[.data[] | select(.LinkName=="jpvm" or .LinkName=="usvm" or .LinkName=="greencloud") | .ID] | join(" ")')
+        | ${pkgs.jq}/bin/jq -r '[.data[] | select(.LinkName=="jpvm" or .LinkName=="usvm" or .LinkName=="greencloud" or .LinkName=="🇺🇸 美国 Google" or .Name=="🇺🇸 美国 Google") | .ID] | join(" ")')
       for stale_id in $stale_ids; do
         curl_auth -X DELETE "$api/api/v1/nodes/delete?id=$stale_id" || true
       done
 
-      for node in hostdare google greencloud tencent greencloud-jp; do
+      for node in hostdare greencloud tencent greencloud-jp; do
         case "$node" in
           hostdare) server=hostdare.zhyi.xin; display="🇯🇵 日本 HostDare" ;;
-          google) server=google.zhyi.xin; display="🇺🇸 美国 Google" ;;
           greencloud) server=greencloud.zhyi.xin; display="🇸🇬 新加坡 GreenCloud" ;;
           tencent) server=tencent.zhyi.xin; display="🇰🇷 韩国 Tencent" ;;
           greencloud-jp) server=greencloud-jp.zhyi.xin; display="🇯🇵 日本 GreenCloud JP" ;;
@@ -373,7 +356,7 @@ in
       done
 
       ids=$(curl_auth "$api/api/v1/nodes/get" \
-        | ${pkgs.jq}/bin/jq -r '[.data[] | select(.LinkName=="🇯🇵 日本 HostDare" or .LinkName=="🇺🇸 美国 Google" or .LinkName=="🇸🇬 新加坡 GreenCloud" or .LinkName=="🇰🇷 韩国 Tencent" or .LinkName=="🇯🇵 日本 GreenCloud JP") | .ID] | join(",")')
+        | ${pkgs.jq}/bin/jq -r '[.data[] | select(.LinkName=="🇯🇵 日本 HostDare" or .LinkName=="🇸🇬 新加坡 GreenCloud" or .LinkName=="🇰🇷 韩国 Tencent" or .LinkName=="🇯🇵 日本 GreenCloud JP") | .ID] | join(",")')
       if [ -z "$ids" ]; then
         echo "No overseas Xray nodes found after seeding" >&2
         exit 1

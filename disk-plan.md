@@ -44,7 +44,6 @@
 | tencent | 3909 MiB | virtio | 60 GiB | 云盘 |
 | tencent-cn | 1961 MiB | virtio | 50 GiB | 云盘 |
 | tencent-zcc | 3908 MiB | virtio | 40 GiB | 云盘 |
-| google | 951 MiB | Google PersistentDisk | 30 GiB | 云盘（网络存储） |
 | hostdare | 702 MiB | virtio | 10 GiB | 云盘 |
 | volcengine | 1958 MiB | virtio | 40 GiB | 云盘 |
 | router | 3914 MiB | eMMC mmcblk1 | 28.9 GiB | eMMC |
@@ -66,7 +65,6 @@
 | tencent | 2230 IOPS | 4753 IOPS | 35087 IOPS | 350 MB/s | 393 MB/s | 26.3k IOPS |
 | tencent-cn | 2152 IOPS | 5074 IOPS | 33394 IOPS | 312 MB/s | 390 MB/s | 未测 |
 | tencent-zcc | 2744 IOPS | 2711 IOPS | 34839 IOPS | 288 MB/s | 375 MB/s | 未测 |
-| google | **1696 IOPS** | **1183 IOPS** | 20568 IOPS | **94 MB/s** | **77 MB/s** | 未测 |
 | hostdare | 9372 IOPS | 10298 IOPS | 172274 IOPS | 1372 MB/s | 1120 MB/s | 未测 |
 | volcengine | 2270 IOPS | 2244 IOPS | 29864 IOPS | 104 MB/s | 119 MB/s | 未测 |
 | router | 4511 IOPS | 5845 IOPS | 18051 IOPS | 110 MB/s | 109 MB/s | 未测 |
@@ -75,7 +73,7 @@
 ### 2.3 硬件事实归纳
 
 - 介质分四档：本地 NVMe 4K 随机写 2.6万~4.6万 IOPS；SATA/UFS/eMMC 4.5千~1万；
-  云盘 1.7千~5.3千；最慢的 google PersistentDisk 只有 1696 IOPS / 94 MB/s。
+  云盘 2.1千~5.3千。
 - 云盘全部上报 `rotational=1`（虚拟块设备），不代表机械盘；eMMC / UFS 上报 `rotational=0`。
 - zram 的标称容量等于 RAM 的一半，压缩比不影响标称值；磁盘 swap 不占 RAM。
 - 单板机的启动介质是 SD/eMMC 时，换页写入会直接消耗闪存寿命；UFS 与 NVMe/SATA 不在此列。
@@ -182,13 +180,6 @@
 | vda3 | 2G | swap | swap | randomEncryption |
 | vda4 | 37G | `/nix` | btrfs | — |
 
-**google**（951 MiB RAM → 50% ≈ 0.5G，取下限 1G）
-| 分区 | 大小 | 用途 | 文件系统 | 加密 |
-|---|---|---|---|---|
-| sda1 | 512M | ESP → `/boot` | vfat | — |
-| sda2 | 1G | swap | swap | randomEncryption |
-| sda3 | 28.5G | `/nix` | btrfs | — |
-
 **hostdare**（702 MiB RAM → 50% ≈ 0.35G，取下限 1G；磁盘容量 10G 也够）
 | 分区 | 大小 | 用途 | 文件系统 | 加密 |
 |---|---|---|---|---|
@@ -226,7 +217,7 @@
   按下面 1–10 步走，可拿 ram 安装器一步到位。
 - **就地迁移**：现有布局已经是 `bios_grub/ESP + /boot + /nix`，**只缺 swap 分区**。
   `btrfs filesystem resize` 在线缩后跟尾追加 swap，`hardware-configuration.nix` 只加
-  `swapDevices`，`colmena apply` + 重启即可。已经用这条路完成 hostdare、google、
+  `swapDevices`，`colmena apply` + 重启即可。已经用这条路完成 hostdare、
   greencloud-jp、greencloud。好处：不动数据、不需 RAM 安装器（小内存机只能这么干）、
   需传的新 store 路径只有几十 MB。代价：swap 分区落到盘尾，编号与“全新安装”相反。
   步骤：
@@ -302,13 +293,12 @@
 | tencent | 3909 MiB | 60G 云盘 | 57G | — | 2G 加密 | 50% = 1.9 → 2 |
 | tencent-cn | 1961 MiB | 50G 云盘 | 48G | — | 1G 加密 | 50% = 0.96 → 1 |
 | tencent-zcc | 3908 MiB | 40G 云盘 | 37G | — | 2G 加密 | 50% = 1.9 → 2 |
-| google | 951 MiB | 30G 云盘 | 28.5G | — | 1G 加密 | 50% = 0.46 → 下限 1 |
 | hostdare | 702 MiB | 10G 云盘 | 8.5G | — | 1G 加密 | 50% = 0.34 → 下限 1 |
 | volcengine | 1958 MiB | 40G 云盘 | 38.5G | — | 1G 加密 | 50% = 0.96 → 1 |
 | venus | 11106 MiB | 235G UFS | 228G | — | 6G 加密 | 50% = 5.4 → 6 |
 | router | 3914 MiB | 28.9G eMMC | 28.4G | — | zram | eMMC 不放磁盘 swap |
 
-磁盘 swap 合计：**88G**（14 台）；1 台（router）用 zram。
+磁盘 swap 合计：**87G**（13 台）；1 台（router）用 zram。
 
 ### 3.5 落地进度（2026-12-10）
 
@@ -319,7 +309,6 @@
 | tencent-cn | 全新安装 | vda1 2M / vda2 1G /boot / vda3 1G swap / vda4 48G /nix | 完成 |
 | tencent-zcc | 全新安装 | vda1 2M / vda2 1G /boot / vda3 2G swap / vda4 37G /nix | 完成 |
 | hostdare | 就地迁移 | vda3 8.5G /nix + vda4 1G swap（vda2 512M vfat /boot 原样保留） | 完成 |
-| google | 就地迁移 | sda2 28.5G /nix + sda3 1G swap | 完成 |
 | greencloud-jp | 就地迁移 | vda3 37G /nix + vda4 2G swap；vdb 1T /data 未动 | 完成 |
 | greencloud | 就地迁移 | vda3 55G /nix + vda4 4G swap | 完成 |
 | chromebox | 就地迁移 | nvme0n1p2 453G /nix + nvme0n1p3 12G swap（4K 扇区，p1 ESP 原样） | 完成 |
@@ -349,7 +338,6 @@
 | chromebox | 459 MiB/天 | 0 | 3.25× |
 | tencent-cn | 73 MiB/天 | 0 | 2.72× |
 | opi5p | 62 MiB/天 | 0 | — |
-| google | 52 MiB/天 | 0 | 4.43× |
 | volcengine | 2 MiB/天 | 0 | — |
 | pve-5700u | 1 MiB/天 | 0 | — |
 | ml-laptop / ml-builder / tencent-zcc / venus | 0 | 0 | 未用 |

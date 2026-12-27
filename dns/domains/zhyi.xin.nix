@@ -121,12 +121,6 @@ let
     }
     {
       recordType = "CNAME";
-      name = "cliproxyapi.google";
-      target = "google.ltnet.zhyi.xin.";
-      ttl = "1h";
-    }
-    {
-      recordType = "CNAME";
       name = "comments";
       target = "greencloud";
       ttl = "1h";
@@ -233,12 +227,6 @@ let
       recordType = "CNAME";
       name = "lab";
       target = "tencent";
-      ttl = "1h";
-    }
-    {
-      recordType = "CNAME";
-      name = "lab.google";
-      target = "google.ltnet.zhyi.xin.";
       ttl = "1h";
     }
     {

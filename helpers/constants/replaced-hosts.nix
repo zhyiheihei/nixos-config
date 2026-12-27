@@ -17,7 +17,6 @@ _: {
     virmach-ny1g = "greencloud";
     virmach-ny3ip = "greencloud";
     virmach-ny6g = "greencloud";
-    virtono = "google";
     # keep-sorted end
   };
 }

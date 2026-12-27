@@ -87,7 +87,6 @@
   "bas.pve-epyc.zhyi.xin"
   "bsb.colocrossing.zhyi.xin"
   "flapalerted.zhyi.xin"
-  "google.zhyi.xin"
   "greencloud-jp.zhyi.xin"
   "greencloud.zhyi.xin"
   "hostdare.zhyi.xin"

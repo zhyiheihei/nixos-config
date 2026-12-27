@@ -81,7 +81,6 @@ let
         - 45.159.48.76/32              # greencloud-jp
         - 2403:71c0:2000:1253::/64     # greencloud-jp v6
         - 36.50.85.113/32              # hostdare
-        - 35.212.152.140/32            # google
         - 84.17.53.155/32              # ZeroTier PLANET root
         - 185.152.67.145/32            # ZeroTier PLANET root
         - 2605:9880:400:c3::/64        # ZeroTier PLANET root

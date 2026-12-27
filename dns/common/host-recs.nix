@@ -22,9 +22,6 @@ let
     v-ps-sjc = LT.hosts.hostdare;
     virmach-ny3ip = LT.hosts.hostdare;
     # keep-sorted end
-  }
-  // lib.optionalAttrs (LT.hosts ? google) {
-    virtono = LT.hosts."google";
   };
 
   forEachActiveHost = mapFunc: (lib.mapAttrsToList mapFunc LT.hosts);
