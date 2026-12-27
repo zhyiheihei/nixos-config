@@ -15,6 +15,7 @@
     ../../nixos/optional-apps/dlx.nix
     ../../nixos/optional-apps/home-assistant.nix
     ../../nixos/optional-apps/i2pd.nix
+    ../../nixos/optional-apps/magpie.nix
     ../../nixos/optional-apps/ncps.nix
     ../../nixos/optional-apps/nexttodo.nix
     ../../nixos/optional-apps/openlist.nix

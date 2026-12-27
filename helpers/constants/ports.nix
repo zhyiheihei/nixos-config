@@ -38,6 +38,10 @@ rec {
     VictoriaLogs = 3100;
     SpiceProxy = 3128; # Proxmox VE SPICE web proxy
     Bitmagnet = 3333;
+    Magpie = {
+      Gateway = 3425;
+      Web = 3430;
+    };
     Stun = 3478;
     NFS.StatD = 4000;
     Asterisk.UDPTL.Start = 4000;
