@@ -19,26 +19,26 @@ done
 rc=0
 
 # 地址即 nixos/optional-apps/ncps-client.nix 的 mkForce 值，改 NCPS 地址时同步改这里
-echo "== 1/2 ncps substituter（dragon-q8b 192.168.0.66:13851）"
-if info=$(curl -fsS -m 5 http://192.168.0.66:13851/nix-cache-info 2>&1); then
+echo "== 1/2 ncps substituter（chromebox 192.168.0.56:13851）"
+if info=$(curl -fsS -m 5 http://192.168.0.56:13851/nix-cache-info 2>&1); then
   echo "  ✓ $(echo "$info" | tr '\n' ' ')"
 else
   echo "  ✗ ncps 不可达/服务断开: $info"
-  echo "    排查: ssh -p 2222 root@dragon-q8b.zhyi.xin systemctl status ncps"
+  echo "    排查: ssh -p 2222 root@chromebox.zhyi.xin systemctl status ncps"
   rc=1
 fi
 case $(nix show-config 2>/dev/null | awk '$1 == "substituters" { print $3 }') in
-  *192.168.0.66:13851*) echo "  ✓ 本机 substituters 指向 ncps" ;;
+  *192.168.0.56:13851*) echo "  ✓ 本机 substituters 指向 ncps" ;;
   *) echo "  ✗ 本机 substituters 未指向 ncps，检查 ncps-client 接入"; rc=1 ;;
 esac
 
-echo "== 2/2 ml-builder 远程构建（/etc/nix/machines + ssh nix-builder@ml-builder.zhyi.xin）"
+echo "== 2/2 ml-builder 远程构建（/etc/nix/machines + ssh nix-ssh@ml-builder.zhyi.xin）"
 if [ ! -e /etc/nix/machines ] || ! grep -q ml-builder /etc/nix/machines; then
   echo "  ✗ /etc/nix/machines 缺失或无 ml-builder 条目（跑过 nix-remote-build-off，远程派发关闭）"
   rc=1
 else
   echo "  ✓ /etc/nix/machines 派发在位"
-  if timeout 15 ssh -o BatchMode=yes -o ConnectTimeout=5 -p 2222 nix-builder@ml-builder.zhyi.xin true 2>/dev/null; then
+  if timeout 15 ssh -o BatchMode=yes -o ConnectTimeout=5 -p 2222 nix-ssh@ml-builder.zhyi.xin true 2>/dev/null; then
     echo "  ✓ ml-builder 在线"
   else
     echo "  ✗ ml-builder 离线（该机空闲时人工关机，先物理开机）"

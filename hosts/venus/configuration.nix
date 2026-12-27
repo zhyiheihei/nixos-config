@@ -16,6 +16,7 @@ in
 
     inputs.venus-mainline.nixosModules.venus
 
+    ../../nixos/optional-apps/ncps-client.nix
     ../../nixos/optional-apps/pterodactyl.nix
     ../../nixos/optional-apps/frp-client.nix
     ../../nixos/optional-apps/redroid.nix

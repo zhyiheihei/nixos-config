@@ -1,10 +1,11 @@
 # 与上游 Makefile 逐字对齐。一个登记偏移：
-# ① 部署目标（servers/all/all-all）按 host.nix 的 geo.cities."CN 分两组顺序部署，
-#    各组都是原版 colmena apply（终端内原生 spinner、每台实时时间）：CN 组加
-#    --no-substitute，闭包全量由部署端推送（CN 机自拉缓存网络不稳）；非 CN 组
-#    保持原版行为，目标机自拉缓存补齐。分组不经过 colmena，直接读
-#    hosts/<名>/host.nix 的 tags 与 city。并行度由 commands/colmena.nix wrapper
-#    的 --parallel 0（不设限）决定，Makefile 不另传。
+# ① 部署目标（servers/all/all-all）按 host.nix 的 geo.cities."CN 与 interconnect.name
+#    分两组顺序部署，各组都是原版 colmena apply（终端内原生 spinner、每台实时时间）：
+#    CN 云主机（非 home-lan）加 --no-substitute，闭包全量由部署端推送（CN 机自拉
+#    缓存网络不稳）；home-lan 主机（自带 ncps-client，直连本机 ncps）与其它非 CN
+#    主机保持原版行为，目标机自拉缓存补齐。分组不经过 colmena，直接读
+#    hosts/<名>/host.nix 的 tags、city 与 interconnect。并行度由 commands/colmena.nix
+#    wrapper 的 --parallel 0（不设限）决定，Makefile 不另传。
 #    all(=@default) 对应 colmena 内置 default 标签的语义：除 manualDeploy 主机
 #    以外的全部节点；all-all(@all) 才含 manualDeploy（ml-laptop/ml-builder/router）。
 
@@ -66,26 +67,27 @@ _deploy-tag: FORCE
 			nodes="$$nodes $$h"; \
 		fi; \
 	done; \
-	cn=""; noncn=""; \
+	cn=""; other=""; \
 	for h in $$nodes; do \
-		if grep -q 'geo.cities."CN' hosts/$$h/host.nix; then \
+		if grep -q 'geo.cities."CN' hosts/$$h/host.nix \
+			&& ! grep -q 'name = "home-lan"' hosts/$$h/host.nix; then \
 			cn="$$cn,$$h"; \
 		else \
-			noncn="$$noncn,$$h"; \
+			other="$$other,$$h"; \
 		fi; \
 	done; \
-	cn=$${cn#,}; noncn=$${noncn#,}; \
-	if [ -z "$$cn" ] && [ -z "$$noncn" ]; then \
+	cn=$${cn#,}; other=$${other#,}; \
+	if [ -z "$$cn" ] && [ -z "$$other" ]; then \
 		echo "no nodes match $(TAG)"; exit 1; \
 	fi; \
 	status=0; \
 	if [ -n "$$cn" ]; then \
-		echo "=== CN (full push): $${cn#,} ==="; \
+		echo "=== CN cloud (full push): $$cn ==="; \
 		nix run .#colmena -- apply --no-substitute --on "$$cn" || status=1; \
 	fi; \
-	if [ -n "$$noncn" ]; then \
-		echo "=== non-CN (substitute): $${noncn#,} ==="; \
-		nix run .#colmena -- apply --on "$$noncn" || status=1; \
+	if [ -n "$$other" ]; then \
+		echo "=== home-lan and non-CN (substitute): $$other ==="; \
+		nix run .#colmena -- apply --on "$$other" || status=1; \
 	fi; \
 	exit $$status
 
