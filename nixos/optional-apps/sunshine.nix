@@ -4,7 +4,37 @@
   LT,
   ...
 }:
+let
+  localPorts =
+    ports:
+    builtins.listToAttrs (
+      map (p: {
+        name = toString p;
+        value.type = "local";
+      }) ports
+    );
+  tcpPorts = localPorts [
+    47984 # HTTPS control
+    47989 # HTTP control
+    47990 # Web UI
+    48010 # RTSP
+  ];
+  udpPorts = localPorts [
+    47998 # Video
+    47999 # Control
+    48000 # Audio
+    48002 # Microphone
+    48010 # RTSP
+  ];
+in
 {
+  lantian.firewall.zones = {
+    LAN.tcpPorts = tcpPorts;
+    LAN.udpPorts = udpPorts;
+    LTNET.tcpPorts = tcpPorts;
+    LTNET.udpPorts = udpPorts;
+  };
+
   services.sunshine = {
     enable = true;
     package = pkgs.sunshine.override {

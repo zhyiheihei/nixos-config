@@ -31,7 +31,7 @@
     ../../nixos/optional-apps/vlmcsd.nix
     ../../nixos/optional-apps/whisper-cpp.nix
 
-    # ../../nixos/optional-apps/sunshine.nix
+    ../../nixos/optional-apps/sunshine.nix
     ../../nixos/optional-apps/ncps-client.nix
     ../../nixos/client-apps/zcode.nix
     ../../nixos/optional-apps/leigod-accelerator.nix
