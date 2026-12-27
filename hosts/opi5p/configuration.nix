@@ -187,11 +187,19 @@ in
     ../../nixos/optional-apps/ws-scrcpy.nix
   ];
 
-  sops.secrets = lib.genAttrs [ "v2ray-key" ] (_: {
-    sopsFile = LT.secret "common/v2ray.yaml";
-    owner = "v2ray";
-    group = "v2ray";
-  });
+  sops.secrets =
+    lib.genAttrs [ "v2ray-key" ] (_: {
+      sopsFile = LT.secret "common/v2ray.yaml";
+      owner = "v2ray";
+      group = "v2ray";
+    })
+    // {
+      hydra-queue-runner-token = {
+        sopsFile = LT.secret "hydra.yaml";
+        mode = "0440";
+        group = "hydra";
+      };
+    };
 
   systemd.services.v2ray = {
     description = "v2ray Daemon";
@@ -273,6 +281,24 @@ in
         "aarch64-cross"
       ])
     ];
+
+  services.hydra-builder = {
+    enable = true;
+    authorizationFile = config.sops.secrets.hydra-queue-runner-token.path;
+    queueRunnerAddr = "http://${LT.hosts.ml-builder.ltnet.IPv4}:${LT.portStr.Hydra.QueueRunnerGRPC}";
+    settings = {
+      maxJobs = 8;
+      buildCores = 8;
+      speedFactor = 10;
+      systems = [ "aarch64-linux" ];
+      supportedFeatures = [ "big-parallel" ];
+    };
+  };
+
+  systemd.services.hydra-builder = {
+    requires = [ "sops-install-secrets.service" ];
+    after = [ "sops-install-secrets.service" ];
+  };
 
   lantian.qemu-user-static-binfmt.enable = lib.mkForce false;
 

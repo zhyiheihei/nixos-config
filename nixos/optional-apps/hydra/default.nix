@@ -7,6 +7,8 @@
 }:
 let
   hydraPorts = {
+    "${LT.portStr.Hydra.QueueRunnerGRPC}".type = "local";
+    "${LT.portStr.Hydra.QueueRunnerREST}".type = "local";
     "${LT.portStr.Hydra.WebUI}".type = "local";
     "${LT.portStr.Hydra.WebSocket}".type = "local";
   };
@@ -24,7 +26,7 @@ let
     "hydra-ws"
   ];
   hydraConf = pkgs.writeScript "hydra.conf" config.services.hydra.extraConfig;
-  queueRunnerToken = config.lantian.secrets.hydra-queue-runner-token.path;
+  queueRunnerToken = config.sops.secrets.hydra-queue-runner-token.path;
   py = pkgs.python3.withPackages (
     ps: with ps; [
       pydantic
@@ -68,8 +70,9 @@ in
     group = "hydra";
   };
 
-  # Only the local builder connects to the loopback queue runner.
-  lantian.secrets.hydra-queue-runner-token = {
+  # Shared with the remote builders, which authenticate against the queue runner.
+  sops.secrets.hydra-queue-runner-token = {
+    sopsFile = LT.secret "hydra.yaml";
     mode = "0440";
     group = "hydra";
   };
@@ -96,11 +99,11 @@ in
 
     queueRunner = {
       grpc = {
-        address = "127.0.0.1";
+        address = LT.this.ltnet.IPv4;
         port = LT.port.Hydra.QueueRunnerGRPC;
       };
       rest = {
-        address = "127.0.0.1";
+        address = LT.this.ltnet.IPv4;
         port = LT.port.Hydra.QueueRunnerREST;
       };
       settings = {
@@ -303,8 +306,8 @@ in
       };
 
       hydra-queue-runner = {
-        requires = [ "lantian-secrets.service" ];
-        after = [ "lantian-secrets.service" ];
+        requires = [ "sops-install-secrets.service" ];
+        after = [ "sops-install-secrets.service" ];
         serviceConfig = {
           OOMScoreAdjust = "1000";
           BindPaths = [
@@ -321,11 +324,11 @@ in
 
       hydra-builder = {
         requires = [
-          "lantian-secrets.service"
+          "sops-install-secrets.service"
           "nix-daemon.service"
         ];
         after = [
-          "lantian-secrets.service"
+          "sops-install-secrets.service"
           "nix-daemon.service"
         ];
         serviceConfig = {

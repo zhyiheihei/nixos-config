@@ -205,8 +205,14 @@ in
 
   systemd.services.hydra-builder-big = {
     description = "Hydra build agent (big-parallel lane)";
-    requires = [ "nix-daemon.socket" ];
-    after = [ "network.target" ];
+    requires = [
+      "nix-daemon.socket"
+      "sops-install-secrets.service"
+    ];
+    after = [
+      "network.target"
+      "sops-install-secrets.service"
+    ];
     wantedBy = [ "multi-user.target" ];
 
     environment = hydraProxy // {
@@ -231,7 +237,7 @@ in
         "--config-path"
         "/etc/hydra/builder-big.toml"
         "--authorization-file"
-        config.lantian.secrets.hydra-queue-runner-token.path
+        config.sops.secrets.hydra-queue-runner-token.path
       ];
 
       User = "hydra-builder";
