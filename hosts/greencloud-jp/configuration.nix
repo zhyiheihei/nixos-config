@@ -73,10 +73,10 @@ in
   lantian.nginxVhosts."greencloud-jp.zhyi.xin".sslCertificate = "lets-encrypt-zhyi.xin";
 
   services.gitea.settings.storage = {
-    MINIO_ENDPOINT = "s3.zhyi.xin:443";
+    MINIO_ENDPOINT = "127.0.0.1:9000";
     MINIO_BUCKET = "gitea";
     MINIO_LOCATION = "east-1";
-    MINIO_USE_SSL = true;
+    MINIO_USE_SSL = false;
     SERVE_DIRECT = false;
   };
 
@@ -170,7 +170,7 @@ in
       type = "s3";
       region = "us-east-1";
       bucket = "nix-cache";
-      endpoint = "https://s3.zhyi.xin";
+      endpoint = "http://127.0.0.1:9000";
     };
     chunking = {
       nar-size-threshold = 0;
