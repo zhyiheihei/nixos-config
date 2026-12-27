@@ -1,7 +1,8 @@
-baseline: aa4b4127395c1ef8a13cc2c78e0128a59d09b616
+baseline: 45fbacd4b49224a926159aaac80f8b588013c01b
 
 | 日期 | baseline | 同步摘要 |
 | --- | --- | --- |
+| 2026-12-27 | 45fbacd4b | 同步上游两个 auto-update：flake.lock llm-agents 与 firefox pt-depiler 插件；上游 nixos-secrets 更版不适用（本仓 secrets 为私有输入）。18 台求值、审计通过。未部署。 |
 | 2026-12-26 | aa4b41273 | 同步 cliproxyapi 插件安装拦截与 OCR 权重、删除旧补丁、更新 strata 补丁；移除本仓 tnl-buyvm netns 使用；exam-check 通过。 |
 | 2026-12-25 | 0ee8055e6 | 同步 llm-agents 和生成物，保留本仓扩展。17 台求值、审计通过。 |
 | 2026-12-23 | 1df221674 | 新增 adblock-proxy，同步生成物和 ZeroTier；保留本仓端口。17 台求值、审计通过。 |
