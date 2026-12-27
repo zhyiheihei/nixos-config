@@ -47,7 +47,6 @@
 
   nix.settings = {
     max-jobs = lib.mkForce 1;
-    cores = lib.mkForce 4;
     extra-system-features = [ "aarch64-cross" ];
   };
 
