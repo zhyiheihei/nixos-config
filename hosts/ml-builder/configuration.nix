@@ -163,6 +163,9 @@ in
   systemd.services.hydra-evaluator.environment = hydraProxy;
   systemd.services.hydra-queue-runner.environment = hydraProxy;
   systemd.services.hydra-builder.environment = hydraProxy;
+  systemd.services.hydra-builder-big.restartTriggers = [
+    config.environment.etc."hydra/builder-big.toml".source
+  ];
 
   services.hydra.evaluatorSettings = {
     allow_import_from_derivation = true;
@@ -170,9 +173,13 @@ in
     evaluator_max_memory_size = 8192;
   };
 
+  # The scheduler spreads steps across every machine that has capacity, so an
+  # idle emulated lane always wins over a loaded opi5p. aarch64 is therefore
+  # advertised by neither lane; qemu-user binfmt stays enabled for manual builds.
   services.hydra-builder.settings = {
     memPsiThreshold = 65.0;
     ioPsiThreshold = 60.0;
+    systems = [ "x86_64-linux" ];
     supportedFeatures = [
       "aarch64-cross"
       "benchmark"
@@ -189,6 +196,7 @@ in
           lib.recursiveUpdate config.services.hydra-builder.settings {
             maxJobs = 1;
             buildCores = 8;
+            systems = [ "x86_64-linux" ];
             mandatoryFeatures = [ "big-parallel" ];
             supportedFeatures = [
               "aarch64-cross"
