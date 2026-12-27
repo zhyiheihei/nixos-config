@@ -287,11 +287,12 @@ in
     authorizationFile = config.sops.secrets.hydra-queue-runner-token.path;
     queueRunnerAddr = "http://${LT.hosts.ml-builder.ltnet.IPv4}:${LT.portStr.Hydra.QueueRunnerGRPC}";
     settings = {
-      maxJobs = 8;
-      buildCores = 8;
+      # 16 GiB total: firefox-sized builds OOM-killed the whole host at 8x8.
+      maxJobs = 2;
+      buildCores = 4;
       speedFactor = 10;
       systems = [ "aarch64-linux" ];
-      supportedFeatures = [ "big-parallel" ];
+      supportedFeatures = [ "kvm" ];
     };
   };
 

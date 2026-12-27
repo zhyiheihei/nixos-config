@@ -174,8 +174,9 @@ in
   };
 
   # The scheduler spreads steps across every machine that has capacity, so an
-  # idle emulated lane always wins over a loaded opi5p. aarch64 is therefore
-  # advertised by neither lane; qemu-user binfmt stays enabled for manual builds.
+  # idle emulated lane always wins over a loaded opi5p. aarch64 therefore stays
+  # on the big-parallel lane only, which opi5p does not advertise: big aarch64
+  # packages build here emulated, everything else builds natively on opi5p.
   services.hydra-builder.settings = {
     memPsiThreshold = 65.0;
     ioPsiThreshold = 60.0;
@@ -196,7 +197,7 @@ in
           lib.recursiveUpdate config.services.hydra-builder.settings {
             maxJobs = 1;
             buildCores = 8;
-            systems = [ "x86_64-linux" ];
+            systems = null;
             mandatoryFeatures = [ "big-parallel" ];
             supportedFeatures = [
               "aarch64-cross"
