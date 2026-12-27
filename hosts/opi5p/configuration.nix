@@ -241,6 +241,11 @@ in
       BindReadOnlyPaths = [ "/run" ];
     };
   };
+  lantian.backup = {
+    enable = true;
+    resticRepos = [ "home" ];
+  };
+
   lantian.harden.v2ray.enable = true;
 
   users.users.v2ray = {
@@ -285,7 +290,7 @@ in
   services.hydra-builder = {
     enable = true;
     authorizationFile = config.sops.secrets.hydra-queue-runner-token.path;
-    queueRunnerAddr = "http://${LT.hosts.ml-builder.ltnet.IPv4}:${LT.portStr.Hydra.QueueRunnerGRPC}";
+    queueRunnerAddr = "http://${LT.hosts.ml-builder.interconnect.IPv4}:${LT.portStr.Hydra.QueueRunnerGRPC}";
     settings = {
       # 16 GiB total: firefox-sized builds OOM-killed the whole host at 8x8.
       maxJobs = 2;

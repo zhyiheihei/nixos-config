@@ -7,10 +7,16 @@
 }:
 let
   hydraPorts = {
-    "${LT.portStr.Hydra.QueueRunnerGRPC}".type = "local";
-    "${LT.portStr.Hydra.QueueRunnerREST}".type = "local";
     "${LT.portStr.Hydra.WebUI}".type = "local";
     "${LT.portStr.Hydra.WebSocket}".type = "local";
+  };
+
+  # The queue runner talks to its builders over the local interconnect: routing
+  # the input/output traffic over the overlay mesh costs an order of magnitude
+  # in throughput, and every builder here is on the same LAN.
+  builderPorts = {
+    "${LT.portStr.Hydra.QueueRunnerGRPC}".type = "local";
+    "${LT.portStr.Hydra.QueueRunnerREST}".type = "local";
   };
 
   hydraServices = [
@@ -82,6 +88,7 @@ in
 
   # Allow proxy access through LTNET
   lantian.firewall.zones = {
+    LAN.tcpPorts = builderPorts;
     LTNET.tcpPorts = hydraPorts;
   };
 
@@ -99,11 +106,11 @@ in
 
     queueRunner = {
       grpc = {
-        address = LT.this.ltnet.IPv4;
+        address = LT.this.interconnect.IPv4;
         port = LT.port.Hydra.QueueRunnerGRPC;
       };
       rest = {
-        address = LT.this.ltnet.IPv4;
+        address = LT.this.interconnect.IPv4;
         port = LT.port.Hydra.QueueRunnerREST;
       };
       settings = {
@@ -168,7 +175,7 @@ in
   services.hydra-builder = {
     enable = true;
     authorizationFile = queueRunnerToken;
-    queueRunnerAddr = "http://${LT.this.ltnet.IPv4}:${LT.portStr.Hydra.QueueRunnerGRPC}";
+    queueRunnerAddr = "http://${LT.this.interconnect.IPv4}:${LT.portStr.Hydra.QueueRunnerGRPC}";
   };
 
   lantian.harden = lib.mkMerge [
