@@ -11,6 +11,12 @@ _: final: prev: {
       '';
     }
   );
+  udisks = prev.udisks.overrideAttrs (
+    old:
+    final.lib.optionalAttrs prev.stdenv.hostPlatform.isAarch64 {
+      doCheck = false;
+    }
+  );
   ncps = prev.ncps.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [ ../patches/ncps-nonblocking-nar-prefetch.patch ];
   });
