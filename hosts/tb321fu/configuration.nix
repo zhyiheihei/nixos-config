@@ -44,9 +44,9 @@
     mode = "0400";
   };
 
-  # Source firefox/librewolf need hours of aarch64 compilation; the official
-  # binaries are the same version and fetch in minutes.
-  programs.firefox.package = lib.mkForce pkgs.firefox-bin;
+  # The fork's patched firefox/librewolf are never cached, so aarch64 would
+  # compile them for hours. The plain nixpkgs builds come straight from ncps.
+  programs.firefox.package = lib.mkForce pkgs.firefox;
 
   hardware.intel-gpu-tools.enable = lib.mkForce false;
   hardware.graphics.enable32Bit = lib.mkForce false;

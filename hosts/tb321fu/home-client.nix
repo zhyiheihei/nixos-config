@@ -71,5 +71,5 @@ in
     (patch ../../home/client-apps/dev-tools.nix)
   ];
 
-  programs.librewolf.package = lib.mkForce pkgs.librewolf-bin;
+  programs.librewolf.package = lib.mkForce pkgs.librewolf;
 }
