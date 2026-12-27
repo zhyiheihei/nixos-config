@@ -247,6 +247,16 @@ in
   services.nginx.enable = lib.mkForce false;
   environment.etc."nginx/nginx.conf".enable = lib.mkForce false;
 
+  # The board kernel ships without CONFIG_AUDIT (`# CONFIG_AUDIT is not set` in
+  # its /proc/config.gz): auditd's netlink socket never opens, so the daemon
+  # restart-loops forever (12k cycles in a day) and auditctl fails the same way.
+  # Keep the audit options on - the fleet asserts auditd wherever a service
+  # enables its tripwire - and take the unit out instead: the daemon, and the
+  # rules loader that hard-`requires` it, never start on this host. The tripwires
+  # lose their audit trail; on a kernel with no audit they had none to begin with.
+  systemd.services.auditd.enable = lib.mkForce false;
+  systemd.services.audit-rules-nixos.enable = lib.mkForce false;
+
   # The fleet's podman setup (nftables firewall driver, autoPrune, registry
   # mirrors, docker socket) rather than turning the board option on alone.
   lantian.enablePodman = true;
