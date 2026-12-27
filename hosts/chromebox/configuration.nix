@@ -35,7 +35,10 @@
     ./home-edge.nix
   ];
 
-  lantian.backup.enable = true;
+  lantian.backup = {
+    enable = true;
+    resticRepos = [ "home" ];
+  };
 
   lantian.openlist.enable = true;
   systemd.services.podman-openlist.environment = LT.proxyEnvironment // {

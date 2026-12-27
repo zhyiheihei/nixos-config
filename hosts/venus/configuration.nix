@@ -41,6 +41,11 @@ in
     };
   };
 
+  lantian.backup = {
+    enable = true;
+    resticRepos = [ "home" ];
+  };
+
   lantian.pterodactyl.enable = true;
 
   lantian.pterodactyl.containerHosts."ml-builder.ltnet.zhyi.xin" =

@@ -52,6 +52,11 @@
   hardware.graphics.enable32Bit = lib.mkForce false;
   hardware.graphics.extraPackages = lib.mkForce [ ];
 
+  lantian.backup = {
+    enable = true;
+    resticRepos = [ "home" ];
+  };
+
   lantian.kernel = lib.mkForce tbKernel;
   boot.kernelPackages = lib.mkForce (pkgs.linuxPackagesFor tbKernel);
   boot.extraModulePackages = lib.mkForce [ ];

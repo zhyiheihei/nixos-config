@@ -152,7 +152,10 @@ in
     };
   };
 
-  lantian.backup.enable = true;
+  lantian.backup = {
+    enable = true;
+    resticRepos = [ "home" ];
+  };
 
   lantian.hidpi = 1.6;
 

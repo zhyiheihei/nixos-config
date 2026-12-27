@@ -402,6 +402,11 @@ in
     };
   };
 
+  lantian.backup = {
+    enable = true;
+    resticRepos = [ "home" ];
+  };
+
   lantian.harden.vaults3 = {
     enable = true;
     enableConfinement = false;

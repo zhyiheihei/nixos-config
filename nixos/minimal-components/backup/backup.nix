@@ -98,7 +98,7 @@ in
           };
         }
       );
-      default = [ ];
+      default = { };
     };
   };
 

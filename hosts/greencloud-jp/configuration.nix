@@ -36,7 +36,10 @@ in
     "console=tty0"
   ];
 
-  lantian.backup.schedule = null;
+  lantian.backup = {
+    enable = true;
+    resticRepos = [ "home" ];
+  };
 
   users.users.sftp = {
     home = lib.mkForce "/data/sftp-server";

@@ -26,5 +26,5 @@
 
   lantian.nginxVhosts."hostdare.zhyi.xin".sslCertificate = "lets-encrypt-zhyi.xin";
 
-  lantian.backup.schedule = null;
+  lantian.backup.enable = false;
 }

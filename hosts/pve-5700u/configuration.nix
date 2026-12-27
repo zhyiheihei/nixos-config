@@ -40,7 +40,10 @@
     device = "nodev";
   };
 
-  lantian.backup.enable = true;
+  lantian.backup = {
+    enable = true;
+    resticRepos = [ "home" ];
+  };
 
   nix.settings = {
     max-jobs = lib.mkForce 1;

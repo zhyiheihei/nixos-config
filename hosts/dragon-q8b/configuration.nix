@@ -21,7 +21,10 @@
   # and the venus config for the container itself (cmd, 120fps, Mesa, spoof).
   lantian.redroid.hardwareDir = inputs.venus-mainline + "/nixos/venus-redroid-hw";
 
-  lantian.backup.enable = true;
+  lantian.backup = {
+    enable = true;
+    resticRepos = [ "home" ];
+  };
 
   hardware.deviceTree.name = "qcom/sc8280xp-radxa-dragon-q8b.dtb";
 
