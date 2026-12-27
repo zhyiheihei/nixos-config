@@ -237,11 +237,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797592014,
-        "narHash": "sha256-4L2KgyGyShpKd0HlMW64brOFWTOMsNZpFWBGH0rCkS0=",
+        "lastModified": 1798384650,
+        "narHash": "sha256-lmdecOe6clhYl37B4fNr+K+NQQOyxSknYceeY9MSpMY=",
         "owner": "zhyiheihei",
         "repo": "mu300-nixos",
-        "rev": "6ae247367ec95bd0e2e24f5cf679315eb82feeee",
+        "rev": "3aaadec3f85b0d14714a40d0355f412e1f758be5",
         "type": "github"
       },
       "original": {
@@ -563,29 +563,29 @@
     "mu300-kernel": {
       "flake": false,
       "locked": {
-        "lastModified": 1796803518,
-        "narHash": "sha256-K2u1ll2ky7zBVM702Q2lQq8fi9v7/elM9yorJMG23pQ=",
+        "lastModified": 1797812524,
+        "narHash": "sha256-bm3eWVIRY0zFcKPb5XT6HBEcgQYWYmEQ0uJdhY+ZdL0=",
         "type": "tarball",
-        "url": "https://github.com/dikeckaan/mu300-linux/releases/download/v2026.12.09.1/mu300-kernel-7.3.tar.gz"
+        "url": "https://github.com/dikeckaan/mu300-linux/releases/download/v2026.12.21.1/mu300-kernel-7.3.tar.gz"
       },
       "original": {
         "type": "tarball",
-        "url": "https://github.com/dikeckaan/mu300-linux/releases/download/v2026.12.09.1/mu300-kernel-7.3.tar.gz"
+        "url": "https://github.com/dikeckaan/mu300-linux/releases/download/v2026.12.21.1/mu300-kernel-7.3.tar.gz"
       }
     },
     "mu300-linux": {
       "flake": false,
       "locked": {
-        "lastModified": 1796803129,
-        "narHash": "sha256-ZuAI8BMENIgr+z0tEVI8fPN+UZox8SJupcwjJ0Qjy7s=",
+        "lastModified": 1797809858,
+        "narHash": "sha256-4E86ARb1RSalpFB7pYNpuR7l7M+0OQAAdi4MrfDhhPY=",
         "owner": "dikeckaan",
         "repo": "mu300-linux",
-        "rev": "8fb6350518c6b49b983f6bff511704a2bc166488",
+        "rev": "52716de46b7a7cf5e19692d2b3d108d48471346b",
         "type": "github"
       },
       "original": {
         "owner": "dikeckaan",
-        "ref": "v2026.12.09.1",
+        "ref": "v2026.12.21.1",
         "repo": "mu300-linux",
         "type": "github"
       }
@@ -1274,11 +1274,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798220382,
-        "narHash": "sha256-HPO8GN6rgUyU/Lzhterqa4CabpAlSZeKERwb3YqVWPk=",
+        "lastModified": 1798384373,
+        "narHash": "sha256-WU9aysMTY5KgfU1ZfdugObhIcF29EIpvoAt7Fibn81s=",
         "owner": "zhyiheihei",
         "repo": "nixos-secrets",
-        "rev": "60ffef6232732a75e218abb8a9f1baa7b59b5f74",
+        "rev": "b97da33397c652676848973f9ddcce018bc4cb59",
         "type": "github"
       },
       "original": {
@@ -1387,11 +1387,11 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1798204258,
-        "narHash": "sha256-pU7afFyPFf3o9S5j6/hJYLItskdEATXK8O7xYqiBIko=",
+        "lastModified": 1798370022,
+        "narHash": "sha256-nyTLBGQXMutiaXOg9ltDi+ux9y/oV67PwLfaXpiX99I=",
         "owner": "Aohgga",
         "repo": "tb321fu-nixos",
-        "rev": "340edda91545cc3fe1de0427da849273ce762071",
+        "rev": "10a17a17cbd99d7575bb9bd186c528715ee70d45",
         "type": "github"
       },
       "original": {
@@ -1559,11 +1559,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798299951,
-        "narHash": "sha256-7aeYCxrv/pIFyXpJ+uBStOLXatqcDq54SviZT6XBi9I=",
+        "lastModified": 1798376702,
+        "narHash": "sha256-ZZHY0O69G3fXL399RdY4WUi8jslNsD067UF9/f8PtNs=",
         "ref": "main",
-        "rev": "5de2591b2da387c5106dce9f6c685e565e93b41c",
-        "revCount": 213,
+        "rev": "5ab87eff42192f4c3d475b53455c5b8a00b012bc",
+        "revCount": 214,
         "type": "git",
         "url": "https://github.com/zhyiheihei/venus-mainline"
       },
