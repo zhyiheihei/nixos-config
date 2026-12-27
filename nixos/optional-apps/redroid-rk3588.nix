@@ -57,6 +57,11 @@
         # Keep ADB bound to the LAN address; do not expose this host publicly.
         boot.kernel.sysctl."kernel.unprivileged_bpf_disabled" = lib.mkForce 0;
 
+        # Android init loads the container's precompiled SELinux policy through
+        # /sys/fs/selinux/load and aborts when selinuxfs is unavailable. The stock
+        # NixOS lsm list omits selinux, so selinuxfs never gets registered.
+        security.lsm = [ "selinux" ];
+
         virtualisation.oci-containers.containers.redroid = {
           image = config.lantian.redroid.image;
           labels."io.containers.autoupdate" = "registry";
