@@ -44,6 +44,10 @@
     mode = "0400";
   };
 
+  # Source firefox/librewolf need hours of aarch64 compilation; the official
+  # binaries are the same version and fetch in minutes.
+  programs.firefox.package = lib.mkForce pkgs.firefox-bin;
+
   hardware.intel-gpu-tools.enable = lib.mkForce false;
   hardware.graphics.enable32Bit = lib.mkForce false;
   hardware.graphics.extraPackages = lib.mkForce [ ];
