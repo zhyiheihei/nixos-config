@@ -193,6 +193,19 @@ in
     enableConfinement = false;
   };
 
+  services.nginx.commonHttpConfig = ''
+    map $upstream_http_location $attic_download_location {
+      default $upstream_http_location;
+      ~^http://127\.0\.0\.1:9000/nix-cache/(.*)$ https://s3.zhyi.xin/nix-cache/$1;
+    }
+  '';
+
+  lantian.nginxVhosts."cache.zhyi.xin".locations."/".extraConfig = ''
+    proxy_hide_header Location;
+    add_header_inherit merge;
+    add_header Location $attic_download_location always;
+  '';
+
   lantian.nginxVhosts."s3.zhyi.xin" = {
     locations."/" = {
       proxyPass = "http://127.0.0.1:9000";
