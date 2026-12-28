@@ -20,7 +20,7 @@ jobs:
             experimental-features = nix-command flakes
 
       - name: Update fork inputs
-        run: nix flake update venus-mainline zhyi-packages
+        run: nix flake update venus-nixos zhyi-packages
 
       - name: Check fork packages
         run: |

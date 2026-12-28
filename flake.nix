@@ -203,8 +203,8 @@
       url = "github:noctalia-dev/umbriel/main";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    venus-mainline = {
-      url = "git+https://github.com/zhyiheihei/venus-mainline?ref=main";
+    venus-nixos = {
+      url = "git+https://github.com/zhyiheihei/venus-nixos?ref=main";
       inputs.flake-parts.follows = "flake-parts";
       inputs.systems.follows = "systems";
     };

@@ -14,7 +14,7 @@ in
 
     ./hardware-configuration.nix
 
-    inputs.venus-mainline.nixosModules.venus
+    inputs.venus-nixos.nixosModules.venus
 
     ../../nixos/optional-apps/ncps-client.nix
     ../../nixos/optional-apps/pterodactyl.nix
@@ -22,7 +22,7 @@ in
     ../../nixos/optional-apps/redroid.nix
   ];
 
-  lantian.redroid.hardwareDir = inputs.venus-mainline + "/nixos/venus-redroid-hw";
+  lantian.redroid.hardwareDir = inputs.venus-nixos + "/nixos/venus-redroid-hw";
 
   # 正式线实例在本机 25565；两个 frps 同时注册同一 remotePort，玩家从哪边进都是这台。
   lantian.frp.client = {

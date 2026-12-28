@@ -1217,7 +1217,7 @@
         "tb321fu-nixos": "tb321fu-nixos",
         "treefmt-nix": "treefmt-nix_2",
         "umbriel": "umbriel",
-        "venus-mainline": "venus-mainline",
+        "venus-nixos": "venus-nixos",
         "zhyi-packages": "zhyi-packages"
       }
     },
@@ -1548,7 +1548,7 @@
         "type": "github"
       }
     },
-    "venus-mainline": {
+    "venus-nixos": {
       "inputs": {
         "flake-parts": [
           "flake-parts"
@@ -1559,18 +1559,18 @@
         ]
       },
       "locked": {
-        "lastModified": 1798376702,
-        "narHash": "sha256-ZZHY0O69G3fXL399RdY4WUi8jslNsD067UF9/f8PtNs=",
+        "lastModified": 1798386859,
+        "narHash": "sha256-LC+LELhIYJtFuXHKjBv9Hs4O2MuiW4EEstZuqQoaD3U=",
         "ref": "main",
-        "rev": "5ab87eff42192f4c3d475b53455c5b8a00b012bc",
-        "revCount": 214,
+        "rev": "e16bfce068344243d319a8b8ea1d8f0da0e7f362",
+        "revCount": 215,
         "type": "git",
-        "url": "https://github.com/zhyiheihei/venus-mainline"
+        "url": "https://github.com/zhyiheihei/venus-nixos"
       },
       "original": {
         "ref": "main",
         "type": "git",
-        "url": "https://github.com/zhyiheihei/venus-mainline"
+        "url": "https://github.com/zhyiheihei/venus-nixos"
       }
     },
     "xdg-desktop-portal-umbriel": {

@@ -344,7 +344,7 @@
 
 ### 3.6 不带 GRUB 的主机（venus）
 venus 是手机，引导不走 GRUB：`boot_a`/`boot_b` 两个槽各放一个 `boot.img`（kernel + DTB + initrd +
-cmdline，全部在构建期由 `venus-mainline` 的 `nixos/boot-image.nix` 组好放进闭包），
+cmdline，全部在构建期由 `venus-nixos` 的 `nixos/boot-image.nix` 组好放进闭包），
 `venus-boot-sync` 在 activation 里把它 dd 进两个槽并读回校验。
 
 - swap 分区照样按本文件第三章的形态做（`sda29`，6 GiB，`randomEncryption`），只是"改分区"要在运行中的

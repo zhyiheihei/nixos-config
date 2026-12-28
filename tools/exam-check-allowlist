@@ -1,5 +1,5 @@
 # 路径 # 原因 [diff:指纹]；skip: 仅用于已裁定的结构例外。DNS 视图按 域文件#记录 登记。
-flake.nix # fork inputs（secrets/zhyi-packages）、hydra jobs 剔除 apps、ARM 内核包 [diff:4dacc4ece1d2b323]
+flake.nix # fork inputs（secrets/zhyi-packages）、hydra jobs 剔除 apps、ARM 内核包 [diff:390b4834be7440f1]
 helpers/cities.json # fork 主机地理位置数据 [diff:c1612a9b39b2c5a2]
 helpers/constants/interface-prefixes.nix # 本仓 bond 接口需要通过 ZeroTier 白名单 [diff:f860b700e0505031]
 helpers/constants/misc.nix # LTNET 和 DN42 默认网关为 chromebox，使用本仓 ULA [diff:9f3eae5709336965]
