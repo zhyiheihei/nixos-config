@@ -13,7 +13,7 @@ helpers/fn/zerotier.nix # 由 ZeroTier nodeID 推导 MAC，给中继不转发 AR
 helpers/host-options.nix # 本仓 GPU 显存档位、NeoNetwork 空值、netns 默认值和构建并发上限 [diff:df8a7424fa4d6c6c]
 home/client-apps/ai-coding/pi-extensions.nix # Magic Context 辅助模型使用本仓 CPA 别名，上游套餐已到期 [diff:a854994053056991]
 home/client-apps/ai-coding/pi-local-extensions.nix # 本地 WorkBuddy 扩展从网关发现模型，不维护静态清单 [diff:1963c2356d69e8ce]
-home/client-apps/ai-coding/pi.nix # 本仓默认模型、ml-builder 的 llama-swap 模型、secrets 的 modelOverrides；WorkBuddy 直连 chromebox，运行时发现模型并读取密钥 [diff:c0143f45dad58636]
+home/client-apps/ai-coding/pi.nix # 本仓默认模型、ml-builder 的 llama-swap 模型、secrets 的 modelOverrides；WorkBuddy 直连 chromebox，运行时发现模型并读取密钥 [diff:65d7c80261ac7c22]
 home/client-apps/autostart.nix # 本仓自动启动项按实际主机 ml-laptop 启用 [diff:82ed10bf1346b8ee]
 home/client-apps/ccusage.nix # 按本仓 pi 会话中的模型 ID 和 CPA 别名配置价格 [diff:25099d9c746ca019]
 home/client-apps/dev-tools.nix # 本机不使用 FPGA 工具，不安装需要手工导入的 Vivado 和大体积 Quartus 套件 [diff:db78021a52843add]

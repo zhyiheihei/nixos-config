@@ -135,7 +135,7 @@ in
     };
     providers.workbuddy = {
       name = "workbuddy (chromebox)";
-      baseUrl = "https://workbuddy2api.chromebox.zhyi.xin/v1";
+      baseUrl = "https://workbuddy.chromebox.zhyi.xin/v1";
       api = "openai-completions";
       apiKey = "!cat ${osConfig.sops.secrets.pi-workbuddy-api-key.path}";
     };
