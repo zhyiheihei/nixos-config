@@ -227,6 +227,47 @@ in
     )
   );
 
+  # The cellular link fails quietly: the carrier drops the PDP context while the
+  # modem still reports registered, so sipa_eth0 keeps a stale address, the data
+  # plane black-holes traffic, and ZeroTier plus the ltnet DNS view die with it
+  # (11 silent hours on 2026-12-28). Probe the public data plane directly - past
+  # every cache, netns and mesh dependency - and redial through the vendor unit
+  # after two consecutive failures, so short blips never fire. A redial run exits
+  # 1: the failed unit and the notify mail make every intervention visible; a
+  # healthy link never pays for any of this beyond one 4-second dig per 5 min.
+  systemd.services.mu300-mobile-watchdog = {
+    description = "Redial the MU300 data call when the PDP context goes stale";
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = pkgs.writeShellScript "mu300-mobile-watchdog" ''
+        state=/run/mu300-mobile-watchdog/fails
+        mkdir -p /run/mu300-mobile-watchdog
+        if "${pkgs.bind.dnsutils}/bin/dig" +short +time=3 +tries=1 @223.5.5.5 cloudflare.com A | grep -q .; then
+          echo 0 >"$state"
+          exit 0
+        fi
+        fails=$(( $(cat "$state" 2>/dev/null || echo 0) + 1 ))
+        echo "$fails" >"$state"
+        if [ "$fails" -ge 2 ]; then
+          systemctl restart mu300-mobile-data
+          echo 0 >"$state"
+          exit 1
+        fi
+      '';
+    };
+    unitConfig.OnFailure = "notify-email@%n.service";
+  };
+
+  systemd.timers.mu300-mobile-watchdog = {
+    wantedBy = [ "timers.target" ];
+    partOf = [ "mu300-mobile-watchdog.service" ];
+    timerConfig = {
+      OnBootSec = "5min";
+      OnUnitActiveSec = "5min";
+      Unit = "mu300-mobile-watchdog.service";
+    };
+  };
+
   # colmena deploys by pushing the closure over ssh-ng://, which is the store
   # daemon on the target; the board's own configuration turns it off because a
   # device never builds anything by itself. Without it every deploy ends in
