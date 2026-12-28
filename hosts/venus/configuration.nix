@@ -58,6 +58,7 @@ in
 
   lantian.nginxVhosts."panel.zhyi.xin".extraConfig = ''
     allow 10.88.0.0/16;
+    allow ${LT.hosts.ml-builder.interconnect.IPv4};
     allow 127.0.0.1;
     allow ::1;
     deny all;
