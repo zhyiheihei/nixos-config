@@ -1,5 +1,7 @@
+import android.content.Context;
 import android.graphics.PixelFormat;
 import android.graphics.Point;
+import android.util.DisplayMetrics;
 import android.hardware.HardwareBuffer;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
@@ -29,6 +31,7 @@ public final class VenusDisplay implements DisplayManager.DisplayListener {
     private final ArrayList<MotionEvent.PointerProperties> pointers = new ArrayList<>();
     private final ArrayList<MotionEvent.PointerCoords> coords = new ArrayList<>();
     private final Display display;
+    private final DisplayManager displayManager;
     private final Object input;
     private final Method inject;
     private VirtualDisplay mirror;
@@ -54,12 +57,19 @@ public final class VenusDisplay implements DisplayManager.DisplayListener {
         display = (Display) dm.getMethod("getRealDisplay", int.class).invoke(manager, 0);
         dm.getMethod("registerDisplayListener", DisplayManager.DisplayListener.class, Handler.class, long.class)
                 .invoke(manager, this, handler, 4L);
+        Class<?> at = Class.forName("android.app.ActivityThread");
+        Object thread = at.getMethod("systemMain").invoke(null);
+        Context context = (Context) at.getMethod("getSystemContext").invoke(thread);
+        Context shellContext = context.createPackageContext("com.android.shell", 0);
+        displayManager = (DisplayManager) shellContext.getSystemService(Context.DISPLAY_SERVICE);
         configure();
     }
 
     private void configure() throws Exception {
-        Point size = new Point();
-        display.getRealSize(size);
+        DisplayMetrics metrics = new DisplayMetrics();
+        display.getRealMetrics(metrics);
+        Point size = new Point(metrics.widthPixels, metrics.heightPixels);
+        int densityDpi = Math.max(1, metrics.densityDpi);
         int r = display.getRotation();
         if (reader != null && rotation == r && reader.getWidth() == size.x && reader.getHeight() == size.y) return;
         if (reader != null) {
@@ -72,15 +82,9 @@ public final class VenusDisplay implements DisplayManager.DisplayListener {
         reader = ImageReader.newInstance(size.x, size.y, PixelFormat.RGBA_8888, 5,
                 HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE);
         reader.setOnImageAvailableListener(this::frame, handler);
-        try {
-            mirror = (VirtualDisplay) DisplayManager.class.getMethod("createVirtualDisplay", String.class,
-                    int.class, int.class, int.class, Surface.class, int.class)
-                    .invoke(null, "venus-direct", size.x, size.y, 0, reader.getSurface(), 0);
-        } catch (NoSuchMethodException e) {
-            mirror = (VirtualDisplay) DisplayManager.class.getMethod("createVirtualDisplay", String.class,
-                    int.class, int.class, int.class, Surface.class)
-                    .invoke(null, "venus-direct", size.x, size.y, 0, reader.getSurface());
-        }
+        mirror = (VirtualDisplay) DisplayManager.class.getMethod("createVirtualDisplay", String.class,
+                int.class, int.class, int.class, Surface.class, int.class)
+                .invoke(displayManager, "venus-direct", size.x, size.y, densityDpi, reader.getSurface(), 0);
         if (mirror == null) throw new IOException("cannot mirror display 0");
         System.err.println("venus-direct: " + size.x + "x" + size.y + " rotation=" + rotation);
     }
