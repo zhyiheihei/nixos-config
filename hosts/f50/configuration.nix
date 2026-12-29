@@ -282,10 +282,11 @@ in
   deployment.buildOnTarget = false;
 
   lantian.disable-watchdog.enable = false;
-  # No vhosts on a pocket router. The DNS roles (authoritative coredns, recursor
-  # in its own namespace, knot and its exporter) are skipped by the low-ram tag
-  # in host.nix.
-  services.nginx.enable = lib.mkForce false;
+  # nginx answers the WorkBuddy vhosts on this LAN (the wildcard
+  # lets-encrypt-f50.lantianxin certs arrive with the rsync-nix-sync-servers
+  # mirror). The DNS roles (authoritative coredns, recursor in its own
+  # namespace, knot and its exporter) are skipped by the low-ram tag in
+  # host.nix, and the generated stock nginx.conf is not what this nginx reads.
   environment.etc."nginx/nginx.conf".enable = lib.mkForce false;
 
   # The board kernel ships without CONFIG_AUDIT (`# CONFIG_AUDIT is not set` in
@@ -303,6 +304,35 @@ in
   lantian.enablePodman = true;
   lantian.mu300.containers = true;
 
+  # WorkBuddy runs on Docker natively, the way chromebox does it: the panel
+  # talks to the real /run/docker.sock, so Podman's docker-compat layer gives
+  # that path up and the two runtimes coexist on the board. dockerd must not
+  # manage netfilter here: it would flip FORWARD from ACCEPT to DROP and the
+  # phone LAN's new flows (no iptables rule matches them) would black-hole.
+  # Published ports keep working through Docker's userland proxy, and the
+  # vendor's mu300_nat table masquerades by egress interface (sipa_eth0), which
+  # covers the container subnets too. Docker.io pulls still ride the CN
+  # registry mirrors in registries.conf; the card has no local mihomo, so the
+  # daemon keeps no proxy here.
+  virtualisation.docker = {
+    enable = true;
+    logDriver = "json-file";
+    daemon.settings = {
+      iptables = false;
+      ip6tables = false;
+      "ip-masq" = false;
+    };
+    autoPrune = {
+      enable = true;
+      flags = [ "-a" ];
+    };
+  };
+  virtualisation.podman = {
+    dockerCompat = lib.mkForce false;
+    dockerSocket.enable = lib.mkForce false;
+  };
+  environment.systemPackages = [ pkgs.docker-compose ];
+
   # A 2 GiB eMMC router on a cellular link does not back itself up over sftp to
   # opi5p every night; the server tag would turn it on by default.
   lantian.backup.enable = false;
@@ -319,7 +349,8 @@ in
       # What the router itself serves on that LAN; port-audit compares every
       # wildcard listener against the zones' local ports, and the cellular zone
       # keeps them off the uplink. dnsmasq answers DNS and DHCP/DHCPv6, the
-      # resolver also takes mDNS and LLMNR, cockpit listens on 9090.
+      # resolver also takes mDNS and LLMNR, nginx serves the vhosts on 80/443,
+      # cockpit listens on 9090.
       udpPorts = {
         "${LT.portStr.DNS}".type = "local";
         "67".type = "local";
@@ -328,7 +359,9 @@ in
         "5355".type = "local";
       };
       tcpPorts = {
+        "80".type = "local";
         "${LT.portStr.DNS}".type = "local";
+        "443".type = "local";
         "5355".type = "local";
         "9090".type = "local";
       };
@@ -345,6 +378,7 @@ in
 
   imports = [
     ../../nixos/server.nix
+    ../../nixos/optional-apps/workbuddy.nix
     ./wg-mesh-endpoints.nix
 
     inputs.f50-mu300.nixosModules.fleet
