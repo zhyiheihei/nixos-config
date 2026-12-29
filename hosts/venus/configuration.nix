@@ -9,6 +9,15 @@
 }:
 let
   venusCross = self.allSystems.x86_64-linux._module.args.pkgs.pkgsCross.aarch64-multiplatform;
+  venusDirectAndroidA1 = import ./venus-direct-a1/android.nix {
+    pkgs = import inputs.nixpkgs.outPath {
+      system = "x86_64-linux";
+      config = {
+        allowUnfree = true;
+        android_sdk.accept_license = true;
+      };
+    };
+  };
   venusKernelConfig =
     let
       base = builtins.readFile (inputs.venus-nixos + "/nixos/kernel-config");
@@ -77,6 +86,9 @@ in
     ../../nixos/optional-apps/frp-client.nix
     ../../nixos/optional-apps/redroid.nix
   ];
+
+  # Android 12 variant of the venus direct display bridge.
+  _module.args.venusDirectAndroid = lib.mkForce venusDirectAndroidA1;
 
   # A1 reference image for venus (Android 12 sm8450_a1 base, TEE check bypassed).
   # The stock venus kernel has CONFIG_SECURITY_SELINUX disabled, which Android 12
