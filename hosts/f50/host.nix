@@ -6,9 +6,10 @@
 }:
 {
   # A 5G pocket router that joins the fleet as a server. It has no public DNS
-  # name and no fixed address off its own USB/Wi-Fi LAN, so it is deployed by
-  # hand (manualDeploy) over that LAN; the key is the one the device itself
-  # generated, kept across deploys by mu300-identity.
+  # name, so the deploy address is its ZeroTier address like every remote host;
+  # it stays manualDeploy because the cellular link makes it the last host to
+  # update. The key is the one the device itself generated, kept across deploys
+  # by mu300-identity.
   index = 133;
   system = "aarch64-linux";
 
@@ -19,7 +20,8 @@
   cpuThreads = 8;
   city = geo.cities."CN Ningbo";
 
-  hostname = "192.168.77.1";
+  # the controller assigns this from the ZeroTier identity below
+  hostname = "198.18.0.133";
   sshPort = 2222;
   # the node's own ZeroTier identity (`cut -c1-10 /var/lib/zerotier-one/identity.public`
   # on the device); the controller assigns 198.18.0.<index> from it
