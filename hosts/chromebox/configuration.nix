@@ -1,6 +1,8 @@
 {
   config,
+  lib,
   LT,
+  pkgs,
   ...
 }:
 {
@@ -40,6 +42,26 @@
     enable = true;
     resticRepos = [ "home" ];
   };
+
+  # WorkBuddy uses Docker natively; other containers on this host stay on Podman.
+  virtualisation.docker = {
+    enable = true;
+    logDriver = "json-file";
+    daemon.settings.proxies = {
+      http-proxy = "http://${LT.this.interconnect.IPv4}:7892";
+      https-proxy = "http://${LT.this.interconnect.IPv4}:7892";
+      no-proxy = LT.proxyBypass;
+    };
+    autoPrune = {
+      enable = true;
+      flags = [ "-a" ];
+    };
+  };
+  virtualisation.podman = {
+    dockerCompat = lib.mkForce false;
+    dockerSocket.enable = lib.mkForce false;
+  };
+  environment.systemPackages = [ pkgs.docker-compose ];
 
   lantian.openlist.enable = true;
   systemd.services.podman-openlist.environment = LT.proxyEnvironment // {
