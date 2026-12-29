@@ -379,6 +379,7 @@ in
         "${LT.portStr.Go2rtc}".type = "local";
         "${LT.portStr.Go2rtcRTSP}".type = "local";
         "${LT.portStr.Go2rtcRTSPAlt}".type = "local";
+        "8081".type = "local";
       };
     in
     {
@@ -443,6 +444,232 @@ in
         stun_server = "stun:${LT.this.ltnet.IPv4}:${LT.portStr.Stun}";
       };
     };
+  };
+
+  lantian.redroid.enable = false;
+  security.lsm = [ "selinux" ];
+  boot.kernel.sysctl."kernel.unprivileged_bpf_disabled" = lib.mkForce 0;
+  boot.kernelModules = lib.mkOverride 40 [
+    "dwmac_motorcomm"
+    "r8169"
+    "wireguard"
+    "ip_tables"
+    "iptable_filter"
+    "iptable_mangle"
+    "iptable_nat"
+    "ip6_tables"
+    "ip6table_filter"
+    "ip6table_mangle"
+    "dm_mod"
+  ];
+
+  systemd.services.podman-mftos = {
+    description = "MFTOS Q12 Reference";
+    wantedBy = [ "multi-user.target" ];
+    wants = [ "network-online.target" ];
+    after = [ "network-online.target" ];
+    path = with pkgs; [
+      podman
+      gawk
+      gnugrep
+      glibc.bin
+      iproute2
+    ];
+    environment = {
+      MFTOS_IMAGE = "d6307fd470def41e6a88ab916ec18a53312b0b02b57396b464640706be7e6d03";
+      MFTOS_STATE = "/nix/persistent/var/lib/mftos/mftos-q12-5";
+    };
+    preStart = ''
+      test -c /dev/mali0
+      test -s /root/.android/adbkey.pub
+      test -s "$MFTOS_STATE/controller.pub"
+      podman image exists "$MFTOS_IMAGE"
+      for attempt in $(seq 1 60); do
+        if ip -4 address show | grep -F 'inet ${LT.this.interconnect.IPv4}/24'; then exit 0; fi
+        sleep 1
+      done
+      exit 1
+    '';
+    script = ''
+      set -euo pipefail
+      cd "$MFTOS_STATE"
+      if [[ -d data ]]; then test "$(<variant)" = reference; fi
+      otp=/sys/bus/nvmem/devices/rockchip-otp0
+      test "$(od -An -tx1 "$otp/of_node/id@7/reg" | tr -d ' \n')" = 0000000700000010
+      serial=$({ printf 'MFTOS/v1/5:'; dd if="$otp/nvmem" bs=1 skip=7 count=16 status=none; } | sha256sum | cut -c1-16)
+      if [[ -f serial ]]; then
+        test "$(<serial)" = "$serial"
+      else
+        printf '%s\n' "$serial" > serial
+      fi
+      if [[ ! -d data ]]; then
+        printf 'reference\n' > variant
+        install -d -m 0771 -o 1000 -g 1000 data
+      fi
+      install -d -m 0755 empty-input
+      podman rm -f mftos-q12-5 >/dev/null 2>&1 || true
+      awk 'NF && !seen[$1]++' controller.pub /root/.android/adbkey.pub > adb_keys
+      chmod 0644 adb_keys
+
+      binder=$(awk '$2 == "binder" {print $1}' /proc/devices)
+      [[ $binder =~ ^[0-9]+$ ]]
+      heaps=(
+        --device=/dev/dma_heap/system:/dev/dma_heap/system-dma32
+        --device=/dev/dma_heap/system-uncached:/dev/dma_heap/system-uncached-dma32
+      )
+
+      exec podman run --rm --pull=never --name mftos-q12-5 --hostname mftos-q12-5 --systemd=false \
+        --security-opt label=disable --security-opt seccomp=unconfined \
+        --cap-add=ALL --cap-drop=SYS_TIME,SYS_RAWIO \
+        --cgroupns=private --pid=private --pids-limit=16384 --memory=4g --cpus=4 \
+        --network=bridge --no-hosts --dns=none -p 127.0.0.1:5555:5555 -p ${LT.this.interconnect.IPv4}:5555:5555 \
+        -p 127.0.0.1:30000:5555/tcp -p ${LT.this.interconnect.IPv4}:30000:5555/tcp \
+        -p 127.0.0.1:30001:9082/tcp -p ${LT.this.interconnect.IPv4}:30001:9082/tcp \
+        -p 127.0.0.1:30002:9083/tcp -p ${LT.this.interconnect.IPv4}:30002:9083/tcp \
+        -p 127.0.0.1:30003:10000/tcp -p ${LT.this.interconnect.IPv4}:30003:10000/tcp \
+        -p 127.0.0.1:30004:10001/udp -p ${LT.this.interconnect.IPv4}:30004:10001/udp \
+        -p 127.0.0.1:30005:10006/tcp -p ${LT.this.interconnect.IPv4}:30005:10006/tcp \
+        -p 127.0.0.1:30006:10007/udp -p ${LT.this.interconnect.IPv4}:30006:10007/udp \
+        -p 127.0.0.1:30007:10008/tcp -p ${LT.this.interconnect.IPv4}:30007:10008/tcp \
+        -p 127.0.0.1:30008:10008/udp -p ${LT.this.interconnect.IPv4}:30008:10008/udp \
+        --device=/dev/net/tun --device=/dev/fuse --device=/dev/mali0 --device=/dev/dri \
+        --device=/dev/mpp_service --device=/dev/rga --device=/dev/dma_heap "''${heaps[@]}" \
+        --device=/dev/loop-control --device=/dev/mapper/control \
+        --device-cgroup-rule="b 7:* rwm" --device-cgroup-rule="b 252:* rwm" --device-cgroup-rule="c 10:236 rw" \
+        --device-cgroup-rule="c $binder:* rw" \
+        --tmpfs /mnt:rw,nosuid,nodev,mode=0755 --tmpfs /metadata:rw,nosuid,nodev,mode=0755 \
+        --tmpfs /linkerconfig:rw,mode=0755 --tmpfs /apex:rw,mode=0755 \
+        --tmpfs /debug_ramdisk:rw,nosuid,nodev,mode=0755 --tmpfs /second_stage_resources:rw,nosuid,nodev,mode=0755 \
+        -v /sys/firmware/devicetree/base/compatible:/mftos/compatible:ro \
+        -v "$MFTOS_STATE/empty-input:/dev/input:ro" \
+        -v "$MFTOS_STATE/data:/data:rw,rprivate" -v "$MFTOS_STATE/adb_keys:/adb_keys:ro" \
+        "$MFTOS_IMAGE" androidboot.selinux=permissive androidboot.use_memfd=1 androidboot.dobox_tag=mftos-q12-5 androidboot.serialno="$serial" \
+        androidboot.dobox_width=720 androidboot.dobox_height=1280 androidboot.dobox_dpi=320 androidboot.dobox_fps=60 \
+        androidboot.dobox_c2=4 androidboot.redroid_fake_wifi=1 androidboot.redroid_fake_wifi_ssid=MFTOS \
+        androidboot.redroid_fake_wifi_mac=02:4d:46:54:00:05 androidboot.redroid_fake_wifi_bssid=02:4d:46:54:ff:01
+    '';
+    serviceConfig = {
+      ExecStop = "${pkgs.podman}/bin/podman stop -t 90 mftos-q12-5";
+      Restart = "always";
+      RestartSec = 10;
+      TimeoutStartSec = 300;
+      TimeoutStopSec = 120;
+      KillMode = "mixed";
+    };
+    postStart = ''
+      for attempt in $(seq 1 90); do
+        if podman exec mftos-q12-5 /system/bin/getprop sys.boot_completed 2>/dev/null | grep -qx 1; then
+          podman exec mftos-q12-5 /system/bin/sh -ec '
+            export PATH=/system/bin:/vendor/bin
+            settings put global restricted_networking_mode 0
+            settings put global auto_time_zone 0
+            setprop persist.sys.timezone "${config.time.timeZone}"
+            chmod 666 /dev/mpp_service /dev/rga
+            ip rule add pref 23000 to 192.168.0.0/16 lookup 1002 || true
+          '
+          exit 0
+        fi
+        sleep 2
+      done
+      exit 1
+    '';
+  };
+
+  systemd.services.myt-panel-sdk = {
+    description = "MYT Panel host SDK API shim";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "network.target" ];
+    serviceConfig = {
+      Restart = "always";
+      RestartSec = "5s";
+      ExecStart = "${pkgs.python3}/bin/python3 ${pkgs.writeText "myt-panel-sdk-shim.py" ''
+        import json
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        from urllib.parse import urlparse
+
+        CONTAINER = "mftos-q12-5"
+        INDEX = 1
+
+        def device_info():
+            return {
+                "version": "4.1.2", "model": "RK3588", "deviceId": "mftos-q12-reference",
+                "ip": "192.168.0.62", "hwaddr": "00:00:00:00:00:00", "speed": "1000",
+                "cputemp": 45, "memuse": 2048, "memtotal": 4096, "mmcuse": 100,
+                "mmctotal": 1000, "sysuptime": "0", "mmcmodel": "nvme", "mmctemp": 35,
+                "mmcread": 0, "mmcwrite": 0, "cpuload": "0.1",
+            }
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, fmt, *args):
+                print(self.command, self.path, flush=True)
+            def reply(self, obj, code=200):
+                data = json.dumps(obj).encode()
+                self.send_response(code)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+            def do_GET(self):
+                p = urlparse(self.path).path
+                if p == "/android":
+                    item = {
+                        "name": CONTAINER, "indexNum": INDEX, "status": "running",
+                        "image": "localhost/mftos/rk3588:Q12_reference",
+                        "created": "2026-12-29T03:06:28+08:00", "country": "CN",
+                        "width": 720, "height": 1280, "dpi": 320,
+                    }
+                    self.reply({"code": 0, "msg": "ok", "data": {"list": [item]}})
+                elif p == "/info/device":
+                    self.reply({"code": 0, "msg": "ok", "data": device_info()})
+                elif p == "/info":
+                    self.reply({"code": 0, "msg": "ok", "data": {"version": "4.1.2", "currentVersion": "4.1.2", "latestVersion": "4.1.2"}})
+                else:
+                    self.reply({"code": 0, "msg": "ok", "data": {"list": []}})
+            def do_POST(self):
+                ln = int(self.headers.get("Content-Length", "0") or 0)
+                if ln:
+                    self.rfile.read(ln)
+                self.reply({"code": 0, "msg": "ok", "data": {}})
+            do_PUT = do_POST
+            do_DELETE = do_POST
+
+        if __name__ == "__main__":
+            print("myt-panel-sdk shim listening on 127.0.0.1:8000", flush=True)
+            ThreadingHTTPServer(("127.0.0.1", 8000), Handler).serve_forever()
+      ''}";
+    };
+  };
+
+  systemd.services.myt-panel = {
+    description = "MYT Panel (official web-client)";
+    wantedBy = [ "multi-user.target" ];
+    wants = [
+      "network-online.target"
+      "myt-panel-sdk.service"
+    ];
+    after = [
+      "network-online.target"
+      "myt-panel-sdk.service"
+    ];
+    serviceConfig = {
+      Type = "simple";
+      WorkingDirectory = "/nix/persistent/var/lib/myt-panel";
+      ExecStart = "/nix/persistent/var/lib/myt-panel/myt-panel -port 8081 -update-url http://127.0.0.1:9";
+      Restart = "always";
+      RestartSec = "5s";
+      Environment = [ "TZ=${config.time.timeZone}" ];
+      LimitNOFILE = 65535;
+      ReadWritePaths = [ "/nix/persistent/var/lib/myt-panel" ];
+    };
+  };
+
+  lantian.harden.myt-panel-sdk = {
+    enable = true;
+    enableConfinement = false;
+  };
+  lantian.harden.myt-panel = {
+    enable = true;
+    enableConfinement = false;
   };
 
   lantian.ws-scrcpy.enable = true;
@@ -536,6 +763,7 @@ in
   # operator-driven); the nix-cache-info file makes the URL a valid cache so
   # fleet hosts stop logging "does not appear to be a binary cache".
   systemd.tmpfiles.rules = [
+    "d /nix/persistent/var/lib/myt-panel 0755 root root -"
     "d /var/www/lab.${config.networking.hostName}.zhyi.xin/nix-static-file-cache 0755 root root -"
     "C+ /var/www/lab.${config.networking.hostName}.zhyi.xin/nix-static-file-cache/nix-cache-info 0444 root root - ${pkgs.writeText "nix-cache-info" ''
       StoreDir: /nix/store
