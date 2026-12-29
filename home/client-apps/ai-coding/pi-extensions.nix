@@ -49,12 +49,12 @@ in
     };
     historian.pi.fallback_models = [
       {
-        model = "ollama-cloud/deepseek-v4.1-flash:1017";
+        model = "ollama-cloud/deepseek-v4.1-flash:1214";
         thinking_level = "low";
       }
     ];
     dreamer.pi.model = "cliproxyapi/zhyi/deepseek-v4.1-flash";
-    dreamer.pi.fallback_models = [ "ollama-cloud/deepseek-v4.1-flash:1017" ];
+    dreamer.pi.fallback_models = [ "ollama-cloud/deepseek-v4.1-flash:1214" ];
     sidekick.model = "cliproxyapi/zhyi/deepseek-v4.1-flash";
     embedding = {
       provider = "openai-compatible";
