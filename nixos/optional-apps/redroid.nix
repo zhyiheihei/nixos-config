@@ -7,48 +7,28 @@
 }:
 let
   cfg = config.lantian.redroid;
-  hardwareOverlay = cfg.hardwareDir;
-  hardwareStore = pkgs.runCommand "redroid-hw" { } ''
-    cp -a ${hardwareOverlay} $out
-  '';
-  walk =
-    prefix: dir:
-    lib.concatMap (
-      name:
-      let
-        type = (builtins.readDir dir).${name};
-        rel = if prefix == "" then name else "${prefix}/${name}";
-      in
-      if type == "directory" then walk rel (dir + "/${name}") else [ rel ]
-    ) (builtins.attrNames (builtins.readDir dir));
-  hardwareVolumes = map (rel: "${hardwareStore}/${rel}:/${rel}:ro") (walk "" hardwareOverlay);
 in
 {
   options.lantian.redroid = {
     enable = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description = "Whether to run the community reDroid Android container with host GPU and hardware video codecs.";
+      description = "Whether to run the MYTOS A1 reference container.";
     };
     image = lib.mkOption {
       type = lib.types.str;
-      default = "localhost/redroid:14.0.0-gapps-magisk";
-      description = "Shared reDroid arm64 Android 14 image with MindTheGapps and Magisk.";
+      default = "localhost/mytos/a1:A1_local";
+      description = "MYTOS A1 reference image (Android 12 sm8450_a1, TEE check bypassed).";
     };
     dataDir = lib.mkOption {
       type = lib.types.str;
-      default = "/nix/persistent/var/lib/redroid";
+      default = "/nix/persistent/var/lib/mytos/a1";
       description = "Persistent Android state directory (bind-mounted to /data).";
     };
     lanInterface = lib.mkOption {
       type = lib.types.str;
       default = "wlan0";
       description = "Host interface expected to carry the interconnect IPv4.";
-    };
-    hardwareDir = lib.mkOption {
-      type = lib.types.path;
-      default = ./redroid-hw;
-      description = "Board overlay directory containing Codec2 HAL, gralloc, and init overrides.";
     };
   };
 
@@ -72,38 +52,49 @@ in
           inherit (cfg) image;
           pull = "never";
           labels."io.containers.autoupdate" = "disabled";
-          entrypoint = "/system/bin/init";
+          entrypoint = "/mftos/busybox";
           privileged = true;
-          extraOptions = [ "--pids-limit=16384" ];
+          extraOptions = [
+            "--pids-limit=16384"
+            "--security-opt=label=disable"
+            "--security-opt=seccomp=unconfined"
+            "--security-opt=unmask=all"
+            "--cgroupns=private"
+            "--pid=private"
+            "--no-hosts"
+            "--dns=none"
+          ];
           ports = [ "${LT.this.interconnect.IPv4}:5555:5555" ];
           tmpFs = {
             "/run" = [ "mode=0755" ];
             "/dev/socket" = [ "mode=0755" ];
+            "/mnt" = [ "rw" "nosuid" "nodev" "mode=0755" ];
+            "/metadata" = [ "rw" "nosuid" "nodev" "mode=0755" ];
+            "/linkerconfig" = [ "rw" "mode=0755" ];
+            "/apex" = [ "rw" "mode=0755" ];
+            "/debug_ramdisk" = [ "rw" "nosuid" "nodev" "mode=0755" ];
+            "/second_stage_resources" = [ "rw" "mode=0755" ];
           };
           volumes = [
-            "${cfg.dataDir}:/data"
+            "${cfg.dataDir}:/data:rw,rprivate"
             "/dev/dri:/dev/dri"
             "/dev/video0:/dev/video0"
             "/dev/video1:/dev/video1"
             "/dev/dma_heap:/dev/dma_heap"
-          ]
-          ++ hardwareVolumes;
+          ];
           cmd = [
-            "second_stage"
-            "androidboot.hardware=redroid"
+            "sh"
+            "/mftos/init.sh"
+            "androidboot.dobox_tag=mytos-a1"
+            "androidboot.dobox_width=720"
+            "androidboot.dobox_height=1280"
+            "androidboot.dobox_dpi=320"
+            "androidboot.dobox_fps=60"
+            "androidboot.dobox_c2=4"
+            "androidboot.selinux=permissive"
             "ro.setupwizard.mode=DISABLED"
+            "qemu=1"
             "androidboot.use_memfd=1"
-            "androidboot.redroid_gpu_mode=host"
-            "androidboot.redroid_gpu_node=/dev/dri/renderD128"
-            "androidboot.redroid_width=720"
-            "androidboot.redroid_height=1280"
-            "androidboot.redroid_fps=60"
-            "androidboot.redroid_adbd_bind_eth0=1"
-            "ro.adb.secure=0"
-            "androidboot.redroid_fake_wifi=1"
-            "ro.build.characteristics=default"
-            "androidboot.fake_battery=1"
-            "ro.hardware.vulkan=freedreno"
           ];
         };
 

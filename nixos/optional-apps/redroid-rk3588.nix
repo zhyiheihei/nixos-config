@@ -1,8 +1,8 @@
-# reDroid 安卓容器（RK3588，CNflysky lineage-20 镜像）公共模块。
+# MYTOS Q12 reference image (RK3588) public module.
 #
-# 平台要求：RK3588 + Armbian vendor kernel 的 Mali CSF/Bifrost 驱动
-# （/dev/mali0 由宿主侧硬件配置提供）。镜像刻意放在 immutable closure
-# 之外，由 Podman 运行时拉取，Android 状态落在持久盘。
+# 平台要求：RK3588 + vendor kernel 的 Mali CSF/Bifrost 驱动（/dev/mali0 由宿主侧
+# 硬件配置提供）。参考镜像由 mftos 仓库构建并加载到 Podman 本地镜像库，Android 状态
+# 落在持久盘。
 {
   config,
   lib,
@@ -19,11 +19,11 @@
     };
     image = lib.mkOption {
       type = lib.types.str;
-      default = "docker.io/cnflysky/redroid-rk3588:lineage-20";
+      default = "localhost/mftos/rk3588:Q12_reference";
     };
     dataDir = lib.mkOption {
       type = lib.types.str;
-      default = "/nix/persistent/var/lib/redroid-rk3588-lineage20";
+      default = "/nix/persistent/var/lib/mftos/q12-reference";
       description = "Persistent Android state directory (bind-mounted to /data).";
     };
     # 等待该接口拿到 interconnect IPv4 后再起容器（各主机网卡命名不同，
@@ -64,41 +64,49 @@
 
         virtualisation.oci-containers.containers.redroid = {
           image = config.lantian.redroid.image;
-          labels."io.containers.autoupdate" = "registry";
+          pull = "never";
+          labels."io.containers.autoupdate" = "disabled";
           environment.TZ = config.time.timeZone;
           privileged = true;
-          # Android with GMS exceeds podman's default PIDs ceiling of 2048:
-          # system_server dies on pthread_create EAGAIN and the magisk
-          # zygote-restart loop then burns past 65535 PIDs, where 32-bit
-          # bionic (pthread_mutex_t) aborts and the container loses its
-          # network. 16384 keeps boot headroom and stays below that wall.
-          extraOptions = [ "--pids-limit=16384" ];
+          extraOptions = [
+            "--pids-limit=16384"
+            "--security-opt=label=disable"
+            "--security-opt=seccomp=unconfined"
+            "--cgroupns=private"
+            "--pid=private"
+            "--no-hosts"
+            "--dns=none"
+          ];
           ports = [ "${LT.this.interconnect.IPv4}:5555:5555" ];
+          tmpFs = {
+            "/mnt" = [ "rw" "nosuid" "nodev" "mode=0755" ];
+            "/metadata" = [ "rw" "nosuid" "nodev" "mode=0755" ];
+            "/linkerconfig" = [ "rw" "mode=0755" ];
+            "/apex" = [ "rw" "mode=0755" ];
+            "/debug_ramdisk" = [ "rw" "nosuid" "nodev" "mode=0755" ];
+            "/second_stage_resources" = [ "rw" "nosuid" "nodev" "mode=0755" ];
+          };
           volumes = [
-            "${config.lantian.redroid.dataDir}:/data"
+            "${config.lantian.redroid.dataDir}:/data:rw,rprivate"
+            "/dev/dri:/dev/dri"
+            "/dev/dma_heap:/dev/dma_heap"
+            "/dev/mali0:/dev/mali0"
+            "/dev/mpp_service:/dev/mpp_service"
+            "/dev/rga:/dev/rga"
           ];
           cmd = [
-            # Define a portrait-native panel, then rotate it below. Android will
-            # still render at 1280x720, but SystemUI uses its landscape side-navbar
-            # layout instead of treating landscape as the natural rotation.
-            "androidboot.redroid_width=720"
-            "androidboot.redroid_height=1280"
-            "androidboot.redroid_fps=60"
-            # CNflysky exposes ADB through the container Ethernet interface. Declare
-            # both settings explicitly instead of relying on image defaults, so a
-            # container/image refresh cannot silently disable network ADB. The host
-            # port remains bound only to the home-LAN address above.
-            "androidboot.redroid_adbd_bind_eth0=1"
-            "ro.adb.secure=0"
-            # reDroid is connected through the container's Ethernet interface.
-            # Some Android applications only start large downloads on Wi-Fi, so use
-            # the image's supported Fake WiFi compatibility layer.
+            "androidboot.selinux=permissive"
+            "androidboot.use_memfd=1"
+            "androidboot.dobox_tag=mytos-q12"
+            "androidboot.dobox_width=720"
+            "androidboot.dobox_height=1280"
+            "androidboot.dobox_dpi=320"
+            "androidboot.dobox_fps=60"
+            "androidboot.dobox_c2=4"
             "androidboot.redroid_fake_wifi=1"
-            # Enable the Kitsune Magisk integration bundled with this image.
-            "androidboot.redroid_magisk=1"
-            # Match the upstream compose example instead of advertising a TV or
-            # embedded-device product class to applications.
-            "ro.build.characteristics=default"
+            "androidboot.redroid_fake_wifi_ssid=MFTOS"
+            "androidboot.redroid_fake_wifi_mac=02:4d:46:54:00:05"
+            "androidboot.redroid_fake_wifi_bssid=02:4d:46:54:ff:01"
           ];
         };
 
@@ -151,21 +159,16 @@
             for attempt in $(${pkgs.coreutils}/bin/seq 1 90); do
               if ${pkgs.podman}/bin/podman exec redroid getprop sys.boot_completed \
                 | ${pkgs.gnugrep}/bin/grep -qx 1; then
-                ${pkgs.podman}/bin/podman exec redroid wm size reset
-                ${pkgs.podman}/bin/podman exec redroid wm user-rotation lock 1
-                # The image enables Android's restricted networking mode by default.
-                # It blocks ordinary application UIDs (including TapTap) even while
-                # the container, DNS, and Android's validated default network work.
                 ${pkgs.podman}/bin/podman exec redroid settings put global restricted_networking_mode 0
                 ${pkgs.podman}/bin/podman exec redroid settings put global auto_time_zone 0
                 ${pkgs.podman}/bin/podman exec redroid setprop persist.sys.timezone '${config.time.timeZone}'
-                ${pkgs.podman}/bin/podman exec redroid sh -c 'ip rule del pref 23000 to 192.168.0.0/16 lookup eth0 2>/dev/null || true; ip rule add pref 23000 to 192.168.0.0/16 lookup eth0'
+                ${pkgs.podman}/bin/podman exec redroid sh -c 'chmod 666 /dev/mpp_service /dev/rga 2>/dev/null || true; ip rule del pref 23000 to 192.168.0.0/16 lookup 1002 2>/dev/null || true; ip rule add pref 23000 to 192.168.0.0/16 lookup 1002 2>/dev/null || true'
                 exit 0
               fi
               ${pkgs.coreutils}/bin/sleep 2
             done
 
-            echo "reDroid did not finish booting within 180 seconds" >&2
+            echo "Q12 reference did not finish booting within 180 seconds" >&2
             exit 1
           '';
         };

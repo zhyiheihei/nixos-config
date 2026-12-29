@@ -282,8 +282,6 @@ in
   deployment.buildOnTarget = false;
 
   lantian.disable-watchdog.enable = false;
-  # The generated stock nginx.conf is not what this nginx reads.
-  environment.etc."nginx/nginx.conf".enable = lib.mkForce false;
 
   # The board kernel ships without CONFIG_AUDIT (`# CONFIG_AUDIT is not set` in
   # its /proc/config.gz): auditd's netlink socket never opens, so the daemon
