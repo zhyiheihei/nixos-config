@@ -2,7 +2,6 @@
   lib,
   LT,
   pkgs,
-  inputs,
   ...
 }:
 {
@@ -11,89 +10,9 @@
 
     ./hardware-configuration.nix
 
-    inputs.venus-nixos.nixosModules.reDroid
-
     ../../nixos/optional-apps/ncps-client.nix
     ../../nixos/optional-apps/redroid.nix
   ];
-
-  lantian.redroid.image = "localhost/mytos/a1:A1_local";
-  lantian.redroid.dataDir = "/nix/persistent/var/lib/mytos/a1";
-
-  virtualisation.oci-containers.containers.redroid = {
-    entrypoint = lib.mkForce "/mftos/busybox";
-    cmd = lib.mkOverride 40 [
-      "sh"
-      "/mftos/init.sh"
-      "androidboot.dobox_tag=mytos-a1"
-      "androidboot.dobox_width=720"
-      "androidboot.dobox_height=1280"
-      "androidboot.dobox_dpi=320"
-      "androidboot.dobox_fps=60"
-      "androidboot.dobox_c2=4"
-      "androidboot.selinux=permissive"
-      "ro.setupwizard.mode=DISABLED"
-      "qemu=1"
-      "androidboot.use_memfd=1"
-    ];
-    volumes = lib.mkForce [ "/nix/persistent/var/lib/mytos/a1:/data:rw,rprivate" ];
-    devices = [
-      "/dev/dri"
-      "/dev/dma_heap"
-      "/dev/video0"
-      "/dev/video1"
-    ];
-    networks = [ "bridge" ];
-    tmpFs = lib.mkForce {
-      "/run" = [ "mode=0755" ];
-      "/dev/socket" = [ "mode=0755" ];
-      "/mnt" = [
-        "rw"
-        "nosuid"
-        "nodev"
-        "mode=0755"
-      ];
-      "/metadata" = [
-        "rw"
-        "nosuid"
-        "nodev"
-        "mode=0755"
-      ];
-      "/linkerconfig" = [
-        "rw"
-        "mode=0755"
-      ];
-      "/apex" = [
-        "rw"
-        "mode=0755"
-      ];
-      "/debug_ramdisk" = [
-        "rw"
-        "nosuid"
-        "nodev"
-        "mode=0755"
-      ];
-      "/second_stage_resources" = [
-        "rw"
-        "mode=0755"
-      ];
-    };
-    extraOptions = lib.mkForce [
-      "--pids-limit=16384"
-      "--memory=4g"
-      "--cpus=4"
-      "--security-opt=label=disable"
-      "--security-opt=seccomp=unconfined"
-      "--cgroupns=private"
-      "--pid=private"
-      "--no-hosts"
-      "--dns=none"
-    ];
-  };
-
-  # Same reDroid hardware overlay as venus (Codec2 HAL, gralloc NV12, custom lmkd),
-  # and the venus config for the container itself (cmd, 120fps, Mesa, spoof).
-  lantian.redroid.hardwareDir = inputs.venus-nixos + "/nixos/venus-redroid-hw";
 
   lantian.backup = {
     enable = true;

@@ -1,5 +1,4 @@
 {
-  config,
   inputs,
   lib,
   LT,
@@ -9,21 +8,60 @@
   ...
 }:
 let
-  venusKernelConfig = pkgs.runCommand "venus-kernel-config-selinux" { } ''
-    sed \
-      -e 's/^# CONFIG_SECURITY_NETWORK is not set/CONFIG_SECURITY_NETWORK=y/' \
-      -e 's/^# CONFIG_SECURITY_SELINUX is not set/CONFIG_SECURITY_SELINUX=y/' \
-      -e 's/^CONFIG_LSM=.*/CONFIG_LSM="selinux,landlock,yama,bpf"/' \
-      ${inputs.venus-nixos}/nixos/kernel-config > $out
-    for opt in CONFIG_SECURITY_SELINUX=y CONFIG_SECURITY_SELINUX_BOOTPARAM=y CONFIG_SECURITY_SELINUX_BOOTPARAM_VALUE=1 CONFIG_SECURITY_SELINUX_DEVELOP=y CONFIG_SECURITY_SELINUX_CHECKREQPROT_VALUE=1; do
-      grep -q "^''${opt%%=*}=" $out || echo "$opt" >> $out
-    done
-  '';
   venusCross = self.allSystems.x86_64-linux._module.args.pkgs.pkgsCross.aarch64-multiplatform;
-  venusBaseKernel = venusCross.callPackage (inputs.venus-nixos + "/nixos/kernel.nix") {
-    debug = config.venus.debug.enable;
+  venusKernelConfig =
+    let
+      base = builtins.readFile (inputs.venus-nixos + "/nixos/kernel-config");
+      lines = builtins.filter (
+        l:
+        !(lib.hasPrefix "CONFIG_INITRAMFS_SOURCE=" l)
+        && !(lib.hasPrefix "CONFIG_SECURITY_SELINUX" l)
+        && !(lib.hasPrefix "CONFIG_SECURITY_SELINUX_BOOTPARAM" l)
+        && !(lib.hasPrefix "CONFIG_SECURITY_SELINUX_DEVELOP" l)
+        && !(lib.hasPrefix "CONFIG_SECURITY_SELINUX_CHECKREQPROT" l)
+        && !(lib.hasPrefix "CONFIG_NET_KEY" l)
+        && !(lib.hasPrefix "CONFIG_XFRM_USER" l)
+      ) (lib.splitString "\n" base);
+      lines' = map (
+        l:
+        if lib.hasPrefix "CONFIG_LSM=" l then
+          ''CONFIG_LSM="selinux,landlock,yama,bpf"''
+        else if l == "# CONFIG_SECURITY_NETWORK is not set" then
+          "CONFIG_SECURITY_NETWORK=y"
+        else
+          l
+      ) lines;
+    in
+    builtins.toFile "venus-kernel-config-selinux" (
+      lib.concatStringsSep "\n" (
+        lines'
+        ++ [
+          "CONFIG_SECURITY_SELINUX=y"
+          "CONFIG_SECURITY_SELINUX_BOOTPARAM=y"
+          "CONFIG_SECURITY_SELINUX_BOOTPARAM_VALUE=1"
+          "CONFIG_SECURITY_SELINUX_DEVELOP=y"
+          "CONFIG_SECURITY_SELINUX_CHECKREQPROT_VALUE=1"
+          "CONFIG_NET_KEY=y"
+          "CONFIG_XFRM_USER=y"
+        ]
+      )
+      + "\n"
+    );
+  venusLinux = import (inputs.venus-nixos + "/nixos/linux-source.nix") {
+    pkgs = venusCross;
+    inherit lib;
   };
-  venusSelinuxKernel = venusBaseKernel.override { configfile = venusKernelConfig; };
+  venusKernelParsedConfig = import (inputs.venus-nixos + "/nixos/kernel-config-parse.nix") {
+    inherit lib;
+  } venusKernelConfig;
+  venusSelinuxKernel = venusCross.linuxKernel.manualConfig {
+    pname = "linux-venus";
+    inherit (venusLinux) version;
+    modDirVersion = venusLinux.version;
+    src = venusLinux.patchedSrc;
+    configfile = venusKernelConfig;
+    config = venusKernelParsedConfig;
+  };
   serverImage = "ghcr.io/zhyiheihei/zccfwq-server:latest-paper";
 in
 {
@@ -44,58 +82,17 @@ in
   # The stock venus kernel has CONFIG_SECURITY_SELINUX disabled, which Android 12
   # init requires for setexeccon; build the same kernel with SELinux enabled.
   security.lsm = [ "selinux" ];
-  lantian.kernel = lib.mkForce venusSelinuxKernel;
-  boot.kernelPackages = lib.mkOverride 40 (pkgs.linuxKernel.packagesFor venusSelinuxKernel);
-  lantian.redroid.image = "localhost/mytos/a1:A1_local";
-  lantian.redroid.dataDir = "/nix/persistent/var/lib/mytos/a1";
-  virtualisation.oci-containers.containers.redroid = {
-    image = lib.mkOverride 40 "localhost/mytos/a1:A1_local";
-    entrypoint = lib.mkForce "/mftos/busybox";
-    cmd = lib.mkOverride 40 [
-      "sh"
-      "/mftos/init.sh"
-      "androidboot.dobox_tag=mytos-a1"
-      "androidboot.dobox_width=720"
-      "androidboot.dobox_height=1280"
-      "androidboot.dobox_dpi=320"
-      "androidboot.dobox_fps=60"
-      "androidboot.dobox_c2=4"
-      "androidboot.selinux=permissive"
-      "ro.setupwizard.mode=DISABLED"
-      "qemu=1"
-      "androidboot.use_memfd=1"
-    ];
-    volumes = lib.mkOverride 40 [
-      "/nix/persistent/var/lib/mytos/a1:/data:rw,rprivate"
-      "/dev/dri:/dev/dri"
-      "/dev/dma_heap:/dev/dma_heap"
-      "/dev/video0:/dev/video0"
-      "/dev/video1:/dev/video1"
-      "${venusDirectAndroid}/display.jar:/system/framework/venus-direct.jar:ro"
-      "${venusDirectAndroid}/libdisplay.so:/system/lib64/libvenus-direct.so:ro"
-    ];
-    networks = [ "bridge" ];
-    tmpFs = lib.mkOverride 40 {
-      "/run" = [ "mode=0755" ];
-      "/dev/socket" = [ "mode=0755" ];
-      "/mnt" = [ "rw" "nosuid" "nodev" "mode=0755" ];
-      "/metadata" = [ "rw" "nosuid" "nodev" "mode=0755" ];
-      "/linkerconfig" = [ "rw" "mode=0755" ];
-      "/apex" = [ "rw" "mode=0755" ];
-      "/debug_ramdisk" = [ "rw" "nosuid" "nodev" "mode=0755" ];
-      "/second_stage_resources" = [ "rw" "mode=0755" ];
-    };
-    extraOptions = lib.mkOverride 40 [
-      "--pids-limit=16384"
-      "--security-opt=label=disable"
-      "--security-opt=seccomp=unconfined"
-      "--security-opt=unmask=all"
-      "--cgroupns=private"
-      "--pid=private"
-      "--no-hosts"
-      "--dns=none"
-    ];
-  };
+  # Overlayfs is a module in this kernel; without loading it podman falls back to
+  # fuse-overlayfs, which does not support security.selinux xattrs. Android 12
+  # init's restorecon then fails and early-init exec services abort with
+  # "incorrect label", rebooting before any Android services start.
+  boot.kernelModules = [ "overlay" ];
+  lantian.kernel = lib.mkOverride 10 venusSelinuxKernel;
+  boot.kernelPackages = lib.mkOverride 10 (venusCross.linuxKernel.packagesFor venusSelinuxKernel);
+  lantian.redroid.extraVolumes = [
+    "${venusDirectAndroid}/display.jar:/system/framework/venus-direct.jar:ro"
+    "${venusDirectAndroid}/libdisplay.so:/system/lib64/libvenus-direct.so:ro"
+  ];
 
   # 正式线实例在本机 25565；两个 frps 同时注册同一 remotePort，玩家从哪边进都是这台。
   lantian.frp.client = {

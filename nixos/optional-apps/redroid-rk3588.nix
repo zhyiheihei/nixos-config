@@ -79,12 +79,38 @@
           ];
           ports = [ "${LT.this.interconnect.IPv4}:5555:5555" ];
           tmpFs = {
-            "/mnt" = [ "rw" "nosuid" "nodev" "mode=0755" ];
-            "/metadata" = [ "rw" "nosuid" "nodev" "mode=0755" ];
-            "/linkerconfig" = [ "rw" "mode=0755" ];
-            "/apex" = [ "rw" "mode=0755" ];
-            "/debug_ramdisk" = [ "rw" "nosuid" "nodev" "mode=0755" ];
-            "/second_stage_resources" = [ "rw" "nosuid" "nodev" "mode=0755" ];
+            "/mnt" = [
+              "rw"
+              "nosuid"
+              "nodev"
+              "mode=0755"
+            ];
+            "/metadata" = [
+              "rw"
+              "nosuid"
+              "nodev"
+              "mode=0755"
+            ];
+            "/linkerconfig" = [
+              "rw"
+              "mode=0755"
+            ];
+            "/apex" = [
+              "rw"
+              "mode=0755"
+            ];
+            "/debug_ramdisk" = [
+              "rw"
+              "nosuid"
+              "nodev"
+              "mode=0755"
+            ];
+            "/second_stage_resources" = [
+              "rw"
+              "nosuid"
+              "nodev"
+              "mode=0755"
+            ];
           };
           volumes = [
             "${config.lantian.redroid.dataDir}:/data:rw,rprivate"
@@ -97,7 +123,7 @@
           cmd = [
             "androidboot.selinux=permissive"
             "androidboot.use_memfd=1"
-            "androidboot.dobox_tag=mytos-q12"
+            "androidboot.dobox_tag=mftos-q12"
             "androidboot.dobox_width=720"
             "androidboot.dobox_height=1280"
             "androidboot.dobox_dpi=320"

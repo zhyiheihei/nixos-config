@@ -17,13 +17,23 @@ in
     };
     image = lib.mkOption {
       type = lib.types.str;
-      default = "localhost/mytos/a1:A1_local";
+      default = "localhost/mftos/a1:A1_reference";
       description = "MYTOS A1 reference image (Android 12 sm8450_a1, TEE check bypassed).";
     };
     dataDir = lib.mkOption {
       type = lib.types.str;
-      default = "/nix/persistent/var/lib/mytos/a1";
+      default = "/nix/persistent/var/lib/mftos/a1-reference";
       description = "Persistent Android state directory (bind-mounted to /data).";
+    };
+    imageTar = lib.mkOption {
+      type = lib.types.str;
+      default = "/nix/persistent/var/lib/mftos/a1-reference.tar";
+      description = "Fallback archive loaded when the local image was pruned.";
+    };
+    extraVolumes = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      description = "Additional bind mounts for host-specific integration.";
     };
     lanInterface = lib.mkOption {
       type = lib.types.str;
@@ -49,12 +59,12 @@ in
         boot.kernel.sysctl."kernel.unprivileged_bpf_disabled" = lib.mkForce 0;
 
         virtualisation.oci-containers.containers.redroid = {
-          inherit (cfg) image;
-          pull = "never";
-          labels."io.containers.autoupdate" = "disabled";
-          entrypoint = "/mftos/busybox";
-          privileged = true;
-          extraOptions = [
+          image = lib.mkOverride 10 cfg.image;
+          pull = lib.mkOverride 10 "never";
+          labels."io.containers.autoupdate" = lib.mkOverride 10 "disabled";
+          entrypoint = lib.mkOverride 10 "/mftos/busybox";
+          privileged = lib.mkOverride 10 true;
+          extraOptions = lib.mkOverride 10 [
             "--pids-limit=16384"
             "--security-opt=label=disable"
             "--security-opt=seccomp=unconfined"
@@ -64,28 +74,56 @@ in
             "--no-hosts"
             "--dns=none"
           ];
-          ports = [ "${LT.this.interconnect.IPv4}:5555:5555" ];
-          tmpFs = {
+          ports = lib.mkOverride 10 [ "${LT.this.interconnect.IPv4}:5555:5555" ];
+          networks = lib.mkOverride 10 [ "bridge" ];
+          tmpFs = lib.mkOverride 10 {
             "/run" = [ "mode=0755" ];
             "/dev/socket" = [ "mode=0755" ];
-            "/mnt" = [ "rw" "nosuid" "nodev" "mode=0755" ];
-            "/metadata" = [ "rw" "nosuid" "nodev" "mode=0755" ];
-            "/linkerconfig" = [ "rw" "mode=0755" ];
-            "/apex" = [ "rw" "mode=0755" ];
-            "/debug_ramdisk" = [ "rw" "nosuid" "nodev" "mode=0755" ];
-            "/second_stage_resources" = [ "rw" "mode=0755" ];
+            "/mnt" = [
+              "rw"
+              "nosuid"
+              "nodev"
+              "mode=0755"
+            ];
+            "/metadata" = [
+              "rw"
+              "nosuid"
+              "nodev"
+              "mode=0755"
+            ];
+            "/linkerconfig" = [
+              "rw"
+              "mode=0755"
+            ];
+            "/apex" = [
+              "rw"
+              "mode=0755"
+            ];
+            "/debug_ramdisk" = [
+              "rw"
+              "nosuid"
+              "nodev"
+              "mode=0755"
+            ];
+            "/second_stage_resources" = [
+              "rw"
+              "mode=0755"
+            ];
           };
-          volumes = [
-            "${cfg.dataDir}:/data:rw,rprivate"
-            "/dev/dri:/dev/dri"
-            "/dev/video0:/dev/video0"
-            "/dev/video1:/dev/video1"
-            "/dev/dma_heap:/dev/dma_heap"
-          ];
-          cmd = [
+          volumes = lib.mkOverride 10 (
+            [
+              "${cfg.dataDir}:/data:rw,rprivate"
+              "/dev/dri:/dev/dri"
+              "/dev/dma_heap:/dev/dma_heap"
+              "/dev/video0:/dev/video0"
+              "/dev/video1:/dev/video1"
+            ]
+            ++ cfg.extraVolumes
+          );
+          cmd = lib.mkOverride 10 [
             "sh"
             "/mftos/init.sh"
-            "androidboot.dobox_tag=mytos-a1"
+            "androidboot.dobox_tag=mftos-a1"
             "androidboot.dobox_width=720"
             "androidboot.dobox_height=1280"
             "androidboot.dobox_dpi=320"
@@ -126,6 +164,16 @@ in
             NO_PROXY = "${LT.proxyBypass},docker.m.daocloud.io";
           };
           preStart = ''
+            ${pkgs.kmod}/bin/modprobe overlay || true
+            if ! ${pkgs.podman}/bin/podman image exists ${lib.escapeShellArg cfg.image}; then
+              if test -f ${lib.escapeShellArg cfg.imageTar}; then
+                ${pkgs.podman}/bin/podman load -i ${lib.escapeShellArg cfg.imageTar} >/dev/null
+              else
+                echo "image ${cfg.image} is missing and ${cfg.imageTar} is absent" >&2
+                exit 1
+              fi
+            fi
+
             for attempt in $(${pkgs.coreutils}/bin/seq 1 60); do
               if ${pkgs.iproute2}/bin/ip -4 address show ${cfg.lanInterface} \
                 | ${pkgs.gnugrep}/bin/grep -qF "inet ${LT.this.interconnect.IPv4}/24"; then
