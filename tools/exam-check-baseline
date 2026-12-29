@@ -1,7 +1,8 @@
-baseline: 45fbacd4b49224a926159aaac80f8b588013c01b
+baseline: 0eb4f239487eec71667bc9178c0b441042dc3d8c
 
 | 日期 | baseline | 同步摘要 |
 | --- | --- | --- |
+| 2026-12-30 | 0eb4f2394 | **第二十四次同步（45fbacd4b→0eb4f2394，上游 11 提交）**：上游 flake 输入全量更新（nixpkgs 08188e722768、home-manager、llm-agents 等），新增 niets 并让 client 主机使用，移除 sable-next 及其 autostart/packages/stylix 接线；firefox 改用 stock Firefox + LD_AUDIT runtime patch（新增 pkgs/firefox-runtime-patch，删除本仓反指纹 allowlist 偏移，本仓用 61-firefox-runtime-patch-arch.nix 限制仅 x86_64 应用）；nix-tarmac 导入移入 minimal-components/nix.nix 并收紧 plugin-files，nginx 关 checkConfig，fonts 通过全局 chinese-fonts overlay 解析；v2ray vless 转 flat settings（保留 tencent 出口和本仓域名），webdav 改 snake_case 键，radicale 新增 cal-api.xuyh0120.win 公网 vhost 与 DNS CNAME（本仓落为 cal-api.<域> 指向 greencloud），ananicy 关闭 cgroup_realtime_workaround；overlays/50 补 inadyn/onnxruntime/fcitx5-chinese-addons/python 元数据等构建修复，54 的 pve-rs 改用 nettle_3，60 删 sable-next 并注册 firefox-runtime-patch/niets，删除 overlays/40-nixpkgs-lib.nix；patch 更新 cliproxyapi/hydra/strata 并跟随 nixpkgs 新增 handbrake/nix-libutil 补丁、删除 redis 补丁；生成物 _sources 与 firefox addons 跟随上游。fork 处置：保留私有锁输入（f50-mu300/tb321fu-nixos/venus-nixos/<user>-packages/secrets）与 secrets 节点；upstream 的 hosts/lt-epyc-old 内核钉版因本仓无该主机不落地；hydra check-kernel-jobsets 两文件按 dce5e39ac 退休（allowlist skip）；因 nixpkgs 删除 clash-verge-rev 包与 programs.clash-verge 模块，本仓新增官方 2.5.2 deb 包 pkgs/clash-verge-rev 并在 clash-verge 模块内定义选项与 service 单元（保留 /tmp/verge socket）。验证：17 台主机 nix eval 全绿（max-jobs=0），clash-verge-rev 派生构建通过，exam-check exit 0。未部署。 |
 | 2026-12-27 | 45fbacd4b | 同步上游两个 auto-update：flake.lock llm-agents 与 firefox pt-depiler 插件；上游 nixos-secrets 更版不适用（本仓 secrets 为私有输入）。18 台求值、审计通过。未部署。 |
 | 2026-12-26 | aa4b41273 | 同步 cliproxyapi 插件安装拦截与 OCR 权重、删除旧补丁、更新 strata 补丁；移除本仓 tnl-buyvm netns 使用；exam-check 通过。 |
 | 2026-12-25 | 0ee8055e6 | 同步 llm-agents 和生成物，保留本仓扩展。17 台求值、审计通过。 |

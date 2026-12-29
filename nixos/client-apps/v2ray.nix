@@ -47,20 +47,14 @@ let
     outbounds = [
       {
         protocol = "vless";
-        settings.vnext = [
-          {
-            address = LT.publicIPv4For "tencent";
-            port = 443;
-            users = [
-              {
-                id = {
-                  _secret = config.sops.secrets.v2ray-key.path;
-                };
-                encryption = "none";
-              }
-            ];
-          }
-        ];
+        settings = {
+          address = LT.publicIPv4For "tencent";
+          port = 443;
+          id = {
+            _secret = config.sops.secrets.v2ray-key.path;
+          };
+          encryption = "none";
+        };
         streamSettings =
           let
             network = "xhttp";

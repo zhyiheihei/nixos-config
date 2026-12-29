@@ -8,9 +8,9 @@
   xdg.configFile = LT.gui.autostart (
     (lib.optionals (osConfig.networking.hostName == "ml-laptop") [
       # keep-sorted start
+      "crychic"
       "discord --start-minimized"
       "materialgram -autostart"
-      "sable"
       "steam -silent"
       "thunderbird"
       "zapzap"

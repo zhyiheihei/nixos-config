@@ -78,6 +78,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-parts.follows = "flake-parts";
     };
+    niets = {
+      url = "github:xddxdd/niets";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     nix-alien = {
       url = "github:thiagokokada/nix-alien";
       inputs.flake-compat.follows = "flake-compat";
@@ -158,10 +162,6 @@
     };
     rust-overlay = {
       url = "github:oxalica/rust-overlay";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    sable-next = {
-      url = "git+https://git.sable.moe/SableClient/Sable-next";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     secrets = {

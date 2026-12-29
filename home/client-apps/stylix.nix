@@ -6,10 +6,6 @@ _: {
         colorTheme.enable = true;
         profileNames = [ "zhyi" ];
       };
-      librewolf = {
-        colorTheme.enable = true;
-        profileNames = [ "zhyi" ];
-      };
       # The stylix fork still uses the removed nixcord options.
       nixcord.enable = false;
       # nixpkgs renamed the Home Manager river options to river-classic.

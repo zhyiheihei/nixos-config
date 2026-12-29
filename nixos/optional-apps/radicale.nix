@@ -43,4 +43,18 @@
     blockDotfiles = false;
     noIndex.enable = true;
   };
+
+  lantian.nginxVhosts."cal-api.zhyi.xin" = {
+    locations = {
+      "/".return = "404";
+      "/.token/" = {
+        proxyPass = "http://127.0.0.1:${LT.portStr.Radicale}";
+      };
+    };
+
+    accessibleBy = "public";
+    sslCertificate = "lets-encrypt-zhyi.xin";
+    blockDotfiles = false;
+    noIndex.enable = true;
+  };
 }

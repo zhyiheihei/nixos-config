@@ -1,110 +1,67 @@
+{ lib, osConfig, ... }:
 {
-  pkgs,
-  lib,
-  osConfig,
-  LT,
-  ...
-}:
-let
-  invisibleCore = pkgs.fetchFromGitHub {
-    owner = "feder-cr";
-    repo = "invisible_core";
-    tag = "v74.88.0";
-    hash = "sha256-r2lvkdCEVLrqq3c9egBXI7/GIzZWezTneHzhK2xTolo=";
+  programs.firefox.profiles.zhyi.settings = {
+    # Firefox's fingerprinting resistance takes precedence over navigator overrides.
+    "privacy.resistFingerprinting" = false;
+    "privacy.resistFingerprinting.letterboxing" = false;
+
+    # FF150 fingerprintingProtection — enabled by default (or remotely via
+    # Mozilla webcompat overrides). FP Pro detects the side-effects and
+    # flips `privacy_settings: true`. On FF146 these were all off → false.
+    # Force off so FP Pro reports privacy_settings:false (matches FF146).
+    "privacy.fingerprintingProtection" = false;
+    "privacy.fingerprintingProtection.pbmode" = false;
+    "privacy.fingerprintingProtection.remoteOverrides.enabled" = false;
+
+    # Use Firefox’s mDNS obfuscation for WebRTC host candidates.
+    "media.peerconnection.enabled" = true;
+    "media.peerconnection.ice.no_host" = false;
+    "media.peerconnection.ice.default_address_only" = false;
+    "media.peerconnection.ice.obfuscate_host_addresses" = true;
+    "media.peerconnection.ice.disableIPv6" = true;
+    "media.peerconnection.ice.proxy_only" = false;
+    "media.peerconnection.ice.relay_only" = false;
+    "media.peerconnection.use_document_iceservers" = true;
+
+    # Proxy — route DNS through SOCKS proxies to avoid local DNS leaks.
+    "network.proxy.socks_remote_dns" = true;
+    "network.proxy.failover_direct" = false;
+
+    # Safebrowsing — chatty and fingerprintable.
+    "browser.safebrowsing.malware.enabled" = false;
+    "browser.safebrowsing.phishing.enabled" = false;
+    "browser.safebrowsing.downloads.enabled" = false;
+    "browser.safebrowsing.downloads.remote.enabled" = false;
+
+    # First-run / welcome UI noise.
+    "browser.startup.page" = 0;
+    "browser.shell.checkDefaultBrowser" = false;
+    "browser.aboutwelcome.enabled" = false;
+    "browser.startup.upgradeDialog.enabled" = false;
+    "termsofuse.acceptedVersion" = 999;
+
+    # Disable about:newtab auto-load — TopSitesFeed.sys.mjs auto-fetches when
+    # a tab opens, triggering a cross-process BC swap that hijacks the first
+    # page.goto() (NS_BINDING_ABORTED on creepjs/peet/sannysoft/fppro).
+    "browser.newtabpage.enabled" = false;
+    "browser.newtab.preload" = false;
+    "browser.newtabpage.activity-stream.feeds.topsites" = false;
+    "browser.newtabpage.activity-stream.feeds.section.topstories" = false;
+    "browser.newtabpage.activity-stream.enabled" = false;
+
+    "media.webspeech.synth.enabled" = true;
+
+    # Firefox omits the patch version in both UA tokens.
+    "general.useragent.override" =
+      let
+        firefoxVersion = lib.versions.majorMinor osConfig.programs.firefox.package.version;
+      in
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:${firefoxVersion}) Gecko/20100101 Firefox/${firefoxVersion}";
+    "general.platform.override" = "Win32";
+    "general.oscpu.override" = "Windows NT 10.0; Win64; x64";
+    "general.appversion.override" = "5.0 (Windows)";
+
+    "webgl.msaa-samples" = 4;
+    "webgl.msaa-force" = true;
   };
-
-  locale = builtins.replaceStrings [ ".UTF-8" "_" ] [ "" "-" ] osConfig.i18n.defaultLocale;
-  timezone = osConfig.time.timeZone;
-
-  generatePrefs = pkgs.writeText "generate-stealth-prefs.py" ''
-    import json
-    import pathlib
-    import sys
-    import types
-
-    root = pathlib.Path(sys.argv[1])
-    pkg = types.ModuleType("invisible_core")
-    pkg.__path__ = [str(root / "src" / "invisible_core")]
-    sys.modules["invisible_core"] = pkg
-
-    from invisible_core._fpforge import generate_profile
-    from invisible_core.prefs import translate_profile_to_prefs
-
-    profile = generate_profile(2547)
-    prefs = translate_profile_to_prefs(
-        profile,
-        locale=${builtins.toJSON locale},
-        timezone=${builtins.toJSON timezone},
-    )
-
-    features = prefs["zoom.stealth.gfx.feature_status"]
-    if not any(entry.split("|", 1)[0] == "WEBRENDER_ANGLE_GL" for entry in features.split(",")):
-        prefs["zoom.stealth.gfx.feature_status"] = features + ",WEBRENDER_ANGLE_GL|1"
-
-    prefs.pop("zoom.stealth.branding.archive", None)
-    prefs.pop("security.osclientcerts.autoload", None)
-
-    with open(sys.argv[2], "w", encoding="utf-8") as f:
-        json.dump(prefs, f)
-  '';
-
-  baselinePrefs =
-    pkgs.runCommand "invisible-firefox-prefs-v74.88.0"
-      {
-        nativeBuildInputs = [ pkgs.python3 ];
-      }
-      ''
-        python3 ${generatePrefs} ${invisibleCore} prefs.json
-        mkdir -p $out
-        mv prefs.json $out/prefs.json
-      '';
-
-  baseline = builtins.fromJSON (builtins.readFile "${baselinePrefs}/prefs.json");
-
-  brandingArchive = pkgs.runCommand "invisible-core-branding.zip" { } ''
-    cp ${invisibleCore}/src/invisible_core/branding/official/branding.zip $out
-  '';
-
-  panels = {
-    "ml-laptop" = {
-      width = 2880;
-      height = 1800;
-      refresh = 120;
-    };
-  };
-  panel = panels.${osConfig.networking.hostName} or null;
-  screenOverrides =
-    if panel == null then
-      { }
-    else
-      {
-        "zoom.stealth.screen.width" = builtins.ceil (panel.width / osConfig.lantian.hidpi);
-        "zoom.stealth.screen.height" = builtins.ceil (panel.height / osConfig.lantian.hidpi);
-        "zoom.stealth.screen.device_width" = panel.width;
-        "zoom.stealth.screen.device_height" = panel.height;
-        "zoom.stealth.screen.avail_device_width" = panel.width;
-        "zoom.stealth.screen.avail_device_height" = builtins.ceil (
-          panel.height - baseline."zoom.stealth.screen.taskbar_px" * osConfig.lantian.hidpi
-        );
-        "layout.css.devPixelsPerPx" = builtins.toString osConfig.lantian.hidpi;
-        "layout.frame_rate" = panel.refresh;
-      };
-in
-{
-  programs.firefox.profiles.zhyi.settings =
-    baseline
-    // screenOverrides
-    // {
-      "zoom.stealth.branding.archive" = "file://${brandingArchive}";
-      "zoom.stealth.webrtc.host_ip" = "192.168.0.${builtins.toString LT.this.index}";
-      "invisible_firefox.usage_ping.enabled" = false;
-      "general.useragent.override" =
-        let
-          firefoxVersion = osConfig.programs.firefox.package.version;
-        in
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:${lib.versions.majorMinor firefoxVersion}) Gecko/20100101 Firefox/${firefoxVersion}";
-      "font.name.monospace.x-western" = lib.mkForce "Consolas";
-      "font.name.sans-serif.x-western" = lib.mkForce "Arial";
-      "font.name.serif.x-western" = lib.mkForce "Times New Roman";
-    };
 }

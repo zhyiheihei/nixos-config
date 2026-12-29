@@ -39,6 +39,7 @@
   "books.moliy.site"
   "books.zhyi.xin"
   "cache.zhyi.xin"
+  "cal-api.zhyi.xin"
   "cal.zhyi.xin"
   "cloud.zhyi.xin"
   "comments.zhyi.xin"

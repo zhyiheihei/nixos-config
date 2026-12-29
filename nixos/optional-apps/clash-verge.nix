@@ -6,6 +6,7 @@
 }:
 let
   cfg = config.lantian.clash-verge.ltnetCompat;
+  vergePackage = pkgs.callPackage ../../pkgs/clash-verge-rev { };
 
   vergeDataDir = "${
     config.users.users.${cfg.user}.home
@@ -122,14 +123,91 @@ in
 
   # 订阅模板的 fake-ip 网段已直连，这里兜底防止 mihomo DNS 劫持期间的 rp_filter 丢包。
   config = lib.mkMerge [
+    (lib.mkIf config.lantian.clash-verge.enable {
+      environment.systemPackages = [
+        config.lantian.clash-verge.package
+        (lib.mkIf config.lantian.clash-verge.autoStart (
+          pkgs.makeAutostartItem {
+            name = "clash-verge";
+            package = config.lantian.clash-verge.package;
+          }
+        ))
+      ];
+
+      security.wrappers.clash-verge = lib.mkIf config.lantian.clash-verge.tunMode {
+        owner = "root";
+        group = "root";
+        capabilities = "cap_net_bind_service,cap_net_raw,cap_net_admin=+ep";
+        source = "${lib.getExe config.lantian.clash-verge.package}";
+      };
+
+      assertions = [
+        {
+          assertion =
+            config.lantian.clash-verge.tunMode
+            ->
+              config.networking.firewall.checkReversePath != true
+              && config.networking.firewall.checkReversePath != "strict";
+          message = ''
+            {option}`lantian.clash-verge.tunMode` requires {option}`networking.firewall.checkReversePath`
+            to be set to `false` or `"loose"`.
+          '';
+        }
+      ];
+
+      networking.firewall.checkReversePath = lib.mkIf config.lantian.clash-verge.tunMode (
+        lib.mkDefault "loose"
+      );
+
+      systemd.services.clash-verge = lib.mkIf config.lantian.clash-verge.serviceMode {
+        enable = true;
+        description = "Clash Verge Service Mode";
+        # 官方 2.5.2 service 固定使用 /tmp/verge socket，不能开 PrivateTmp。
+        serviceConfig = {
+          ExecStart = "${config.lantian.clash-verge.package}/bin/clash-verge-service";
+          Restart = "on-failure";
+          Group = config.lantian.clash-verge.group;
+          ProtectSystem = "strict";
+          NoNewPrivileges = true;
+          ProtectHostname = true;
+          ProtectProc = "invisible";
+          ProcSubset = "pid";
+          SystemCallArchitectures = "native";
+          PrivateMounts = true;
+          ProtectKernelTunables = true;
+          ProtectKernelModules = true;
+          ProtectKernelLogs = true;
+          ProtectControlGroups = true;
+          LockPersonality = true;
+          RestrictRealtime = true;
+          RuntimeDirectory = "clash-verge-rev";
+          StateDirectory = "clash-verge-service";
+          ProtectClock = true;
+          MemoryDenyWriteExecute = true;
+          RestrictSUIDSGID = true;
+          RestrictNamespaces = [ "~user cgroup mnt uts" ];
+          RestrictAddressFamilies = [
+            "AF_INET AF_INET6 AF_NETLINK AF_PACKET AF_UNIX"
+          ];
+          CapabilityBoundingSet = [
+            "CAP_NET_ADMIN CAP_NET_RAW CAP_SYS_ADMIN CAP_DAC_OVERRIDE CAP_SETUID CAP_SETGID CAP_CHOWN CAP_MKNOD"
+          ];
+          SystemCallFilter = [
+            "~@aio @chown @clock @cpu-emulation @debug @keyring @memlock @module @mount @obsolete @pkey @privileged @raw-io @reboot @sandbox @setuid @swap @timer"
+          ];
+          SystemCallErrorNumber = "EPERM";
+        };
+        wantedBy = [ "multi-user.target" ];
+      };
+    })
     {
-      programs.clash-verge = {
+      lantian.clash-verge = {
         enable = true;
         serviceMode = true;
         tunMode = true;
         autoStart = true;
       };
-      # nixpkgs clash-verge-service 不设 RestartSec，低于全局断言下限。
+      # clash-verge-service 不设 RestartSec，低于全局断言下限。
       systemd.services.clash-verge.serviceConfig.RestartSec = "5s";
 
       networking.firewall.checkReversePath = lib.mkForce "loose";
@@ -154,6 +232,29 @@ in
       };
     })
   ];
+
+  options.lantian.clash-verge = {
+    enable = lib.mkEnableOption "Clash Verge";
+    package = lib.mkOption {
+      type = lib.types.package;
+      default = vergePackage;
+      description = "The clash-verge package to use.";
+    };
+    serviceMode = lib.mkEnableOption "Service Mode";
+    tunMode = lib.mkEnableOption "" // {
+      description = ''
+        Whether to set the capabilities required for TUN mode.
+        Without these capabilities, Clash Verge's DNS settings will not work in TUN mode.
+        When enabled, reverse path filtering will be set to loose instead of strict.
+      '';
+    };
+    autoStart = lib.mkEnableOption "Clash Verge auto launch";
+    group = lib.mkOption {
+      type = lib.types.str;
+      default = "users";
+      description = "The group to grant access to the service socket.";
+    };
+  };
 
   options.lantian.clash-verge.ltnetCompat = {
     enable = lib.mkOption {

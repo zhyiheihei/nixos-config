@@ -109,6 +109,12 @@ let
     }
     {
       recordType = "CNAME";
+      name = "cal-api";
+      target = "greencloud";
+      ttl = "1h";
+    }
+    {
+      recordType = "CNAME";
       name = "clawemail.tencent";
       target = "tencent.ltnet.zhyi.xin.";
       ttl = "1h";

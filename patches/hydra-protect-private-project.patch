@@ -1,17 +1,18 @@
-diff -ruN hydra-old/subprojects/hydra/lib/Hydra/Controller/API.pm hydra-mod/subprojects/hydra/lib/Hydra/Controller/API.pm
---- a/lib/Hydra/Controller/API.pm	2026-10-07 17:31:18.614181155 -0700
-+++ b/lib/Hydra/Controller/API.pm	2026-10-07 17:32:12.978378357 -0700
-@@ -56,6 +56,8 @@
-     my $job = $c->request->params->{job};
-     my $system = $c->request->params->{system};
+diff --git a/lib/Hydra/Controller/API.pm b/lib/Hydra/Controller/API.pm
+index b6e83ce..a0c4133 100644
+--- a/lib/Hydra/Controller/API.pm
++++ b/lib/Hydra/Controller/API.pm
+@@ -78,6 +78,8 @@ sub latestbuilds : Chained('api') PathPart('latestbuilds') Args(0) {
+     }, from => $c->request->params);
+     error($c, "Parameter not defined!") if !defined $p->{nr};
  
-+    requireProjectView($c, $project);
++    requireProjectView($c, $p->{project});
 +
-     my $filter = {finished => 1};
-     $filter->{"jobset.project"} = $project if defined $project && $project ne "";
-     $filter->{"jobset.name"} = $jobset if defined $jobset && $jobset ne "";
-@@ -106,6 +108,8 @@
-     my $projectName = $c->request->params->{project};
+     my @latest = $c->model('DB::Builds')->search(
+         buildFilter($p),
+         {
+@@ -122,6 +124,8 @@ sub jobsets : Chained('api') PathPart('jobsets') Args(0) {
+     my $projectName = requestParams($c, { project => Str }, from => $c->request->params)->{project};
      error($c, "Parameter 'project' not defined!") if !defined $projectName;
  
 +    requireProjectView($c, $projectName);
@@ -19,19 +20,21 @@ diff -ruN hydra-old/subprojects/hydra/lib/Hydra/Controller/API.pm hydra-mod/subp
      my $project = $c->model('DB::Projects')->find($projectName)
          or notFound($c, "Project $projectName doesn't exist.");
  
-@@ -162,6 +166,8 @@
-     my $job = $c->request->params->{job};
-     my $system = $c->request->params->{system};
+@@ -174,6 +178,9 @@ sub nrbuilds : Chained('api') PathPart('nrbuilds') Args(0) {
+     }, from => $c->request->params);
  
-+    requireProjectView($c, $project);
+     error($c, "Parameter not defined!") if !defined $p->{nr} || !defined $p->{period};
 +
-     my $filter = {finished => 1};
-     $filter->{"jobset.project"} = $project if defined $project && $project ne "";
-     $filter->{"jobset.name"} = $jobset if defined $jobset && $jobset ne "";
-diff -ruN hydra-old/subprojects/hydra/lib/Hydra/Controller/Build.pm hydra-mod/subprojects/hydra/lib/Hydra/Controller/Build.pm
---- a/lib/Hydra/Controller/Build.pm	2026-10-07 17:31:18.614423451 -0700
-+++ b/lib/Hydra/Controller/Build.pm	2026-10-07 17:32:12.978443514 -0700
-@@ -40,6 +40,8 @@
++    requireProjectView($c, $p->{project});
++
+     my $base = $p->{period} eq "hour" ? 60*60 : 24*60*60;
+ 
+     my @stats = $c->model('DB::Builds')->search(
+diff --git a/lib/Hydra/Controller/Build.pm b/lib/Hydra/Controller/Build.pm
+index cc93e8a..edbd492 100644
+--- a/lib/Hydra/Controller/Build.pm
++++ b/lib/Hydra/Controller/Build.pm
+@@ -43,6 +43,8 @@ sub buildChain :Chained('/') :PathPart('build') :CaptureArgs(1) {
  
      $c->stash->{project} = $c->stash->{build}->project;
      $c->stash->{jobset} = $c->stash->{build}->jobset;
@@ -40,10 +43,11 @@ diff -ruN hydra-old/subprojects/hydra/lib/Hydra/Controller/Build.pm hydra-mod/su
      $c->stash->{job} = $c->stash->{build}->job;
      $c->stash->{runcommandlogs} = [$c->stash->{build}->runcommandlogs->search({}, {order_by => ["id DESC"]})];
  
-diff -ruN hydra-old/subprojects/hydra/lib/Hydra/Controller/Channel.pm hydra-mod/subprojects/hydra/lib/Hydra/Controller/Channel.pm
---- a/lib/Hydra/Controller/Channel.pm	2026-10-07 17:31:18.613656123 -0700
-+++ b/lib/Hydra/Controller/Channel.pm	2026-10-07 17:32:12.978478895 -0700
-@@ -8,6 +8,8 @@
+diff --git a/lib/Hydra/Controller/Channel.pm b/lib/Hydra/Controller/Channel.pm
+index 67de61a..b4263cc 100644
+--- a/lib/Hydra/Controller/Channel.pm
++++ b/lib/Hydra/Controller/Channel.pm
+@@ -8,6 +8,8 @@ use base 'Hydra::Base::Controller::REST';
  sub channel : Chained('/') PathPart('channel/custom') CaptureArgs(3) {
      my ($self, $c, $projectName, $jobsetName, $channelName) = @_;
  
@@ -52,10 +56,11 @@ diff -ruN hydra-old/subprojects/hydra/lib/Hydra/Controller/Channel.pm hydra-mod/
      $c->stash->{project} = $c->model('DB::Projects')->find($projectName);
  
      notFound($c, "Project $projectName doesn't exist.")
-diff -ruN hydra-old/subprojects/hydra/lib/Hydra/Controller/Job.pm hydra-mod/subprojects/hydra/lib/Hydra/Controller/Job.pm
---- a/lib/Hydra/Controller/Job.pm	2026-10-07 17:31:18.613802699 -0700
-+++ b/lib/Hydra/Controller/Job.pm	2026-10-07 17:32:12.978505327 -0700
-@@ -12,6 +12,8 @@
+diff --git a/lib/Hydra/Controller/Job.pm b/lib/Hydra/Controller/Job.pm
+index 6471d92..b5b0586 100644
+--- a/lib/Hydra/Controller/Job.pm
++++ b/lib/Hydra/Controller/Job.pm
+@@ -14,6 +14,8 @@ use Net::Prometheus;
  sub job : Chained('/') PathPart('job') CaptureArgs(3) {
      my ($self, $c, $projectName, $jobsetName, $jobName) = @_;
  
@@ -64,22 +69,11 @@ diff -ruN hydra-old/subprojects/hydra/lib/Hydra/Controller/Job.pm hydra-mod/subp
      $c->stash->{jobset} = $c->model('DB::Jobsets')->find({ project => $projectName, name => $jobsetName });
  
      if (!$c->stash->{jobset}) {
-diff -ruN hydra-old/subprojects/hydra/lib/Hydra/Controller/JobsetEval.pm hydra-mod/subprojects/hydra/lib/Hydra/Controller/JobsetEval.pm
---- a/lib/Hydra/Controller/JobsetEval.pm	2026-10-07 17:31:18.614035213 -0700
-+++ b/lib/Hydra/Controller/JobsetEval.pm	2026-10-07 17:32:12.978573290 -0700
-@@ -19,6 +19,8 @@
-     $c->stash->{eval} = $eval;
-     $c->stash->{jobset} = $eval->jobset;
-     $c->stash->{project} = $eval->jobset->project;
-+
-+    requireProjectView($c, $c->stash->{project}->name);
- }
- 
- 
-diff -ruN hydra-old/subprojects/hydra/lib/Hydra/Controller/Jobset.pm hydra-mod/subprojects/hydra/lib/Hydra/Controller/Jobset.pm
---- a/lib/Hydra/Controller/Jobset.pm	2026-10-07 17:31:18.614548227 -0700
-+++ b/lib/Hydra/Controller/Jobset.pm	2026-10-07 17:32:12.978541073 -0700
-@@ -12,6 +12,8 @@
+diff --git a/lib/Hydra/Controller/Jobset.pm b/lib/Hydra/Controller/Jobset.pm
+index b20a9fa..7677258 100644
+--- a/lib/Hydra/Controller/Jobset.pm
++++ b/lib/Hydra/Controller/Jobset.pm
+@@ -14,6 +14,8 @@ use Hydra::Config;
  sub jobsetChain :Chained('/') :PathPart('jobset') :CaptureArgs(2) {
      my ($self, $c, $projectName, $jobsetName) = @_;
  
@@ -88,33 +82,48 @@ diff -ruN hydra-old/subprojects/hydra/lib/Hydra/Controller/Jobset.pm hydra-mod/s
      my $project = $c->model('DB::Projects')->find($projectName);
  
      notFound($c, "Project ‘$projectName’ doesn't exist.") if !$project;
-diff -ruN hydra-old/subprojects/hydra/lib/Hydra/Controller/Project.pm hydra-mod/subprojects/hydra/lib/Hydra/Controller/Project.pm
---- a/lib/Hydra/Controller/Project.pm	2026-10-07 17:31:18.614658433 -0700
-+++ b/lib/Hydra/Controller/Project.pm	2026-10-07 17:32:12.978599762 -0700
-@@ -11,6 +11,9 @@
+diff --git a/lib/Hydra/Controller/JobsetEval.pm b/lib/Hydra/Controller/JobsetEval.pm
+index 0e2634a..e9038fb 100644
+--- a/lib/Hydra/Controller/JobsetEval.pm
++++ b/lib/Hydra/Controller/JobsetEval.pm
+@@ -21,6 +21,8 @@ sub evalChain : Chained('/') PathPart('eval') CaptureArgs(1) {
+     $c->stash->{eval} = $eval;
+     $c->stash->{jobset} = $eval->jobset;
+     $c->stash->{project} = $eval->jobset->project;
++
++    requireProjectView($c, $c->stash->{project}->name);
+ }
+ 
+ 
+diff --git a/lib/Hydra/Controller/Project.pm b/lib/Hydra/Controller/Project.pm
+index fdbc59d..69cacd7 100644
+--- a/lib/Hydra/Controller/Project.pm
++++ b/lib/Hydra/Controller/Project.pm
+@@ -13,6 +13,9 @@ use Hydra::Config;
  
  sub projectChain :Chained('/') :PathPart('project') :CaptureArgs(1) {
      my ($self, $c, $projectName) = @_;
 +
 +    requireProjectView($c, $projectName);
 +
-     $c->stash->{params}->{name} //= $projectName;
+     $c->stash->{projectName} = $projectName;
  
      my $isCreate = $c->action->name eq "project" && $c->request->method eq "PUT";
-diff -ruN hydra-old/subprojects/hydra/lib/Hydra/Helper/CatalystUtils.pm hydra-mod/subprojects/hydra/lib/Hydra/Helper/CatalystUtils.pm
---- a/lib/Hydra/Helper/CatalystUtils.pm	2026-10-07 17:31:18.615872102 -0700
-+++ b/lib/Hydra/Helper/CatalystUtils.pm	2026-10-07 17:32:12.978637735 -0700
-@@ -17,6 +17,7 @@
+diff --git a/lib/Hydra/Helper/CatalystUtils.pm b/lib/Hydra/Helper/CatalystUtils.pm
+index 23b494d..80b806d 100644
+--- a/lib/Hydra/Helper/CatalystUtils.pm
++++ b/lib/Hydra/Helper/CatalystUtils.pm
+@@ -17,6 +17,7 @@ our @EXPORT = qw(
      requireBumpPrivileges
      requireCancelBuildPrivileges
      requireEvalJobsetPrivileges
 +    isProtectedProject requireProjectView
      trim
      getLatestFinishedEval getFirstEval
-     paramToList
-@@ -310,6 +311,22 @@
-     error($c, "Request must be POSTed.", 405) if $c->request->method ne "POST";
+     backToReferer
+@@ -310,6 +311,23 @@ sub requirePost {
  }
+ 
  
 +# Projects whose project details and build status are restricted to
 +# authenticated users. Any logged-in user may view them; anonymous users may not.
@@ -132,6 +141,7 @@ diff -ruN hydra-old/subprojects/hydra/lib/Hydra/Helper/CatalystUtils.pm hydra-mo
 +    requireUser($c) if isProtectedProject($projectName);
 +}
 +
- 
++
  sub trim {
      my $s = shift // "";
+     die "trim: expected a string\n" if ref $s;
