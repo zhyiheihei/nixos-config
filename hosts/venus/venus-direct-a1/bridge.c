@@ -1,3 +1,4 @@
+#include <android/hardware_buffer.h>
 #include <android/hardware_buffer_jni.h>
 #include <errno.h>
 #include <poll.h>
@@ -18,9 +19,13 @@ JNIEXPORT jint JNICALL Java_VenusDisplay_sendFrame(JNIEnv *env, jclass cls, jobj
     AHardwareBuffer *b = AHardwareBuffer_fromHardwareBuffer(env, buffer);
     if (!b) return EINVAL;
     const struct gbm_handle *h = AHardwareBuffer_getNativeHandle(b);
-    if (!h || h->fds != 1 || h->ints != 12 || h->magic != 0x60585350 || h->api != 4 ||
-        h->prime_fd < 0 || (h->format != 1 && h->format != 2)) return EPROTO;
-    struct frame frame = {id, h->width, h->height, h->stride, h->format, rotation, h->modifier};
+    AHardwareBuffer_Desc desc = {0};
+    AHardwareBuffer_describe(b, &desc);
+    if (!h || h->fds < 1 || h->prime_fd < 0) return EPROTO;
+    if (desc.format != AHARDWAREBUFFER_FORMAT_R8G8B8A8_UNORM &&
+        desc.format != AHARDWAREBUFFER_FORMAT_R8G8B8X8_UNORM) return EPROTO;
+    uint32_t format = desc.format == AHARDWAREBUFFER_FORMAT_R8G8B8X8_UNORM ? 2 : 1;
+    struct frame frame = {id, desc.width, desc.height, desc.stride, format, rotation, 0};
     struct iovec iov = {&frame, sizeof frame};
     union { struct cmsghdr align; char data[CMSG_SPACE(sizeof(int))]; } ctl = {0};
     struct msghdr msg = {.msg_iov = &iov, .msg_iovlen = 1, .msg_control = ctl.data, .msg_controllen = sizeof ctl};
