@@ -25,7 +25,8 @@ JNIEXPORT jint JNICALL Java_VenusDisplay_sendFrame(JNIEnv *env, jclass cls, jobj
     if (desc.format != AHARDWAREBUFFER_FORMAT_R8G8B8A8_UNORM &&
         desc.format != AHARDWAREBUFFER_FORMAT_R8G8B8X8_UNORM) return EPROTO;
     uint32_t format = desc.format == AHARDWAREBUFFER_FORMAT_R8G8B8X8_UNORM ? 2 : 1;
-    struct frame frame = {id, desc.width, desc.height, desc.stride, format, rotation, 0};
+    // AHardwareBuffer_Desc.stride is in pixels for RGBA_8888/RGBX_8888.
+    struct frame frame = {id, desc.width, desc.height, desc.stride * 4, format, rotation, 0};
     struct iovec iov = {&frame, sizeof frame};
     union { struct cmsghdr align; char data[CMSG_SPACE(sizeof(int))]; } ctl = {0};
     struct msghdr msg = {.msg_iov = &iov, .msg_iovlen = 1, .msg_control = ctl.data, .msg_controllen = sizeof ctl};
@@ -40,7 +41,6 @@ JNIEXPORT jint JNICALL Java_VenusDisplay_sendFrame(JNIEnv *env, jclass cls, jobj
 JNIEXPORT jint JNICALL Java_VenusDisplay_waitFence(JNIEnv *env, jclass cls, jint fd, jint timeout) {
     struct pollfd pfd = {.fd = fd, .events = POLLIN};
     int r = poll(&pfd, 1, timeout);
-    close(fd);
     return r > 0 && (pfd.revents & POLLIN) ? 0 : -1;
 }
 
