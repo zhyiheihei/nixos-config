@@ -16,47 +16,17 @@ let
   umbrielOutputScript = pkgs.writeShellScript "sunshine-umbriel-output" ''
     set -eu
 
-    name=sunshine
-    base=base
     umbriel=${config.programs.umbriel.package}/bin/umbriel
-    jq=${pkgs.jq}/bin/jq
-    sleep=${pkgs.coreutils}/bin/sleep
 
     case "$1" in
       create)
-        "$umbriel" output-destroy "$name" >/dev/null 2>&1 || true
-        "$umbriel" output-create "$name" \
-          "''${SUNSHINE_CLIENT_WIDTH:-1920}x''${SUNSHINE_CLIENT_HEIGHT:-1080}@''${SUNSHINE_CLIENT_FPS:-60}" >/dev/null
-        ws="$("$umbriel" workspaces --json |
-          "$jq" -r --arg out "$name" '[.[] | select(.output == $out and .active)] | first | .index // empty')"
-        [ -n "$ws" ] || exit 0
-        for id in $("$umbriel" windows --json |
-          "$jq" -r --arg out "$name" '.[] | select(.output != $out) | .id'); do
-          "$umbriel" msg window-focus "$id"
-          "$umbriel" msg window-move-to-workspace-silent --index "$ws" --output "$name"
-        done
+        mode="''${SUNSHINE_CLIENT_WIDTH:-1920}x''${SUNSHINE_CLIENT_HEIGHT:-1080}@''${SUNSHINE_CLIENT_FPS:-60}"
+        "$umbriel" config set output.base.mode "\"$mode\""
+        "$umbriel" config set output.base.scale 1.4
         ;;
       remove)
-        i=0
-        while [ "$i" -lt 25 ]; do
-          left="$("$umbriel" windows --json |
-            "$jq" --arg out "$name" '[.[] | select(.output == $out)] | length')"
-          [ "$left" = 0 ] && break
-          "$sleep" 0.2
-          i=$((i + 1))
-        done
-        target="$("$umbriel" workspaces --json |
-          "$jq" -r --arg out "$name" --arg base "$base" '
-            [.[] | select(.output == $base and .active)] +
-            [.[] | select(.output != $out and .active)]
-            | if length > 0 then "\(.[0].index) \(.[0].output)" else empty end')"
-        for id in $("$umbriel" windows --json |
-          "$jq" -r --arg out "$name" '.[] | select(.output == $out) | .id'); do
-          [ -n "$target" ] || break
-          "$umbriel" msg window-focus "$id"
-          "$umbriel" msg window-move-to-workspace-silent --index "''${target%% *}" --output "''${target#* }"
-        done
-        "$umbriel" output-destroy "$name" >/dev/null 2>&1 || true
+        "$umbriel" config set output.base.mode '"1920x1080@60"'
+        "$umbriel" config set output.base.scale 1
         ;;
     esac
   '';
@@ -346,7 +316,7 @@ in
     settings = {
       capture = "wlr";
       encoder = "nvenc";
-      output_name = "sunshine";
+      output_name = "base";
       global_prep_cmd = builtins.toJSON [
         {
           do = "${umbrielOutputScript} create";
