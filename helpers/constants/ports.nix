@@ -82,6 +82,7 @@ rec {
     WorkBuddy = 7864;
     Radarr = 7878;
     BirdLgproxy = 8000;
+    MyTAIServer.Sdk = 8000; # panel host SDK, official clients dial it on 127.0.0.1
     ArchiveTeam = 8001;
     Proxmox = 8006;
     NextTodo = 8080;
@@ -95,6 +96,7 @@ rec {
     Tor.Socks = 9050;
     Prometheus.Daemon = 9090;
     Prometheus.AlertManager = 9093;
+    MyTAIServer.MCP = 9099; # official myt-server MCP endpoint (hardcoded by the client)
     Prometheus.NodeExporter = 9100;
     Prometheus.MySQLExporter = 9104;
     Prometheus.BlackboxExporter = 9115;
@@ -150,6 +152,7 @@ rec {
     Immich = 13466;
     Radicale = 13532;
     Tachidesk = 13567;
+    Mower = 13580;
     Vaultwarden = 13772;
     MTranServer = 13791;
     Plausible = 13800;
