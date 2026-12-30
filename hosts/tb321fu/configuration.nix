@@ -34,9 +34,21 @@
   imports = [
     ../../nixos/client.nix
     ../../nixos/optional-apps/sunshine.nix
+    "${inputs.tb321fu-nixos}/modules/system/tb321fu-primary-user.nix"
+    "${inputs.tb321fu-nixos}/modules/apps/denial.nix"
     ./fcitx.nix
     ./hardware-configuration.nix
   ];
+
+  # Denial is the phone shell upstream runs next to UMBRIEL: touch-first UI,
+  # session menu, per-app windows. Upstream's Phonewave app packages (braun and
+  # the denial-app-* set) 404 now, so the camera runs through PipeWire with
+  # GNOME Snapshot instead and only the compositor itself is installed here.
+  tb321fu.primaryUser.name = "zhyi";
+  programs.denial = {
+    enable = true;
+    package = pkgs.callPackage ./denial-package.nix { };
+  };
 
   sops.secrets.pi-workbuddy-api-key = {
     sopsFile = LT.secret "llm-providers/workbuddy-api-key.yaml";
@@ -53,6 +65,11 @@
   hardware.intel-gpu-tools.enable = lib.mkForce false;
   hardware.graphics.enable32Bit = lib.mkForce false;
   hardware.graphics.extraPackages = lib.mkForce [ ];
+
+  # 8" 1600x2560 panel, same knob the laptops use. Feeds noctalia, firefox
+  # devPixelsPerPx, the console font and mangohud; the umbriel output scale is
+  # in hosts/tb321fu/home-client.nix because it needs the DSI-1 output table.
+  lantian.hidpi = 2.0;
 
   lantian.backup = {
     enable = true;
@@ -138,7 +155,21 @@
   # persistent subvolume instead; otherwise each reboot needs a fresh pairing.
   systemd.user.services.sunshine.environment.XDG_CONFIG_HOME = "/nix/persistent/sunshine-config";
 
+  # Upstream tb321fu-nixos carries two user-facing pieces this desktop needs:
+  # a layer-shell on-screen keyboard (the tablet has no hardware keyboard) and
+  # the camera stack, which the imported device module already wires into
+  # PipeWire. Take the keyboard package from upstream rather than copying its
+  # source here; the camera only needs a client, so use GNOME Snapshot, which
+  # opens a PipeWire camera node.
+  environment.systemPackages = [
+    (pkgs.callPackage "${inputs.tb321fu-nixos}/pkgs/tb321fu-keypad" { })
+    pkgs.snapshot
+  ];
+
   lantian.kernel = lib.mkForce tbKernel;
+  # Upstream's tb321fu-hardware.nix also assigns boot.kernelPackages, and the
+  # fleet kernel component assigns it from lantian.kernel, so this one needs the
+  # explicit priority to stay unique.
   boot.kernelPackages = lib.mkForce (pkgs.linuxPackagesFor tbKernel);
   boot.extraModulePackages = lib.mkForce [ ];
   boot.kernelModules = lib.mkForce [
@@ -226,4 +257,83 @@
   ];
 
   services.upower.enable = true;
+
+  # tb321fu-keypad injects key events through /dev/uinput; the sunshine module
+  # already creates the device with group uinput, so only membership is missing.
+  users.users.zhyi.extraGroups = [ "uinput" ];
+
+  # systemd-logind defaults HandlePowerKey to poweroff, and the client profile
+  # disables suspend, so one press of the tablet's power button shut the machine
+  # down instead of blanking it. Upstream ignores the key at logind and handles it
+  # in the compositor; do the same here so the key cannot power the tablet off.
+  services.logind.settings.Login.HandlePowerKey = "ignore";
+
+  # Login stack mirrors upstream: the graphical Noctalia Greeter replaces agreety.
+  # It carries its own on-screen keyboard and lists the sessions from
+  # /etc/greetd/environments (UMBRIEL and Denial), so logging out from the session
+  # menu returns to a touch-usable screen instead of a text console on tty1.
+  # Booting still autologins through greetd's initial session.
+  services.displayManager.noctalia-greeter = {
+    enable = true;
+    passwordlessSyncUsers = [ "zhyi" ];
+  };
+  services.greetd.settings.default_session.command = lib.mkForce (
+    lib.getExe' pkgs.noctalia-greeter "noctalia-greeter-session"
+  );
+  # Sessions the greeter offers after a logout: the desktop and the Denial phone
+  # shell. Booting still autologins into whichever session the profile names.
+  environment.etc."greetd/environments".text = lib.mkForce ''
+    start-umbriel
+    ${config.programs.denial.package}/bin/denial-session
+  '';
+  # Autologin wrapper: a previous compositor can outlive its greetd session (its
+  # processes sit in user@1000.slice), and the fresh session then fails with
+  # "Found 0 GPUs" because the old one still owns the DRM master. Ask it to quit
+  # first, then start the desktop.
+  services.greetd.settings.initial_session = lib.mkForce {
+    command = toString (
+      pkgs.writeShellScript "tb321fu-autologin" ''
+        if ${pkgs.procps}/bin/pgrep -f 'bin/umbriel$' > /dev/null; then
+          /etc/profiles/per-user/zhyi/bin/umbriel msg session-quit skip-confirmation > /dev/null 2>&1 || true
+          ${pkgs.coreutils}/bin/sleep 1
+          ${pkgs.procps}/bin/pkill -f 'bin/umbriel$' > /dev/null 2>&1 || true
+          ${pkgs.coreutils}/bin/sleep 1
+        fi
+        exec /etc/profiles/per-user/zhyi/bin/start-umbriel
+      ''
+    );
+    user = "zhyi";
+  };
+  # The greeter runs its own compositor on tty1, so the greeter account needs the
+  # device groups (upstream sets the same three).
+  users.users.greeter.extraGroups = [
+    "video"
+    "render"
+    "input"
+  ];
+  # accounts-daemon comes with the greeter; the fleet profile asserts hardening
+  # for every service, and this one predates that policy. Confinement is skipped
+  # on purpose: its chroot would drag the whole font/tk closure onto the builder.
+  lantian.harden."accounts-daemon" = {
+    enable = "network";
+    enableConfinement = false;
+  };
+
+  # DRM comes up late on this board: simpledrm claims card0 at 0.1s, then msm's
+  # DSI phy probe defers and the real DRM device only appears at ~11s. greetd
+  # autologins at ~2s, so umbriel finds only simpledrm, fails to take it and
+  # exits with "Found 0 GPUs" -- the tablet then sits on the text greeter.
+  # Hold greetd until a card with a DSI connector exists.
+  systemd.services.greetd.serviceConfig.ExecStartPre = lib.mkBefore [
+    (pkgs.writeShellScript "tb321fu-wait-drm" ''
+      for _ in $(${pkgs.coreutils}/bin/seq 1 300); do
+        if ${pkgs.coreutils}/bin/ls /sys/class/drm | ${pkgs.gnugrep}/bin/grep -q 'DSI-1'; then
+          exit 0
+        fi
+        ${pkgs.coreutils}/bin/sleep 0.2
+      done
+      echo "no DSI DRM card after 60s" >&2
+      exit 1
+    '')
+  ];
 }
