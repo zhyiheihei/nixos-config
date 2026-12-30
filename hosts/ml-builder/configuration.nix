@@ -165,7 +165,10 @@ in
   services.hydra-builder.settings = {
     memPsiThreshold = 65.0;
     ioPsiThreshold = 60.0;
-    systems = [ "x86_64-linux" ];
+    systems = [
+      "i686-linux"
+      "x86_64-linux"
+    ];
     supportedFeatures = [
       "aarch64-cross"
       "benchmark"
