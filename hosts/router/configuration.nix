@@ -21,6 +21,13 @@ let
   activationMarker = "/nix/persistent/var/lib/qbittorrent-router/ready";
   unifiedDownloadPath = "/mnt/storage/downloads";
 
+  qbitMounts = {
+    unitConfig.ConditionPathExists = activationMarker;
+    unitConfig.RequiresMountsFor = [ "/mnt/storage" ];
+    after = [ "var-lib.mount" ];
+    requires = [ "var-lib.mount" ];
+  };
+
   qbitPreStartPT = ''
     conf=/var/lib/qbittorrent-pt/qBittorrent/config/qBittorrent.conf
     ${pkgs.coreutils}/bin/mkdir -p "$(${pkgs.coreutils}/bin/dirname "$conf")"
@@ -421,6 +428,10 @@ in
     "bt.${config.networking.hostName}.zhyi.xin".locations."/".proxyPass =
       lib.mkForce "http://[::1]:${LT.portStr.qBitTorrent.WebUI}";
     "bt.localhost".locations."/".proxyPass = lib.mkForce "http://[::1]:${LT.portStr.qBitTorrent.WebUI}";
+    "pt.${config.networking.hostName}.zhyi.xin".locations."/".proxyPass =
+      lib.mkForce "http://[::1]:${LT.portStr.qBitTorrentPT.WebUI}";
+    "pt.localhost".locations."/".proxyPass =
+      lib.mkForce "http://[::1]:${LT.portStr.qBitTorrentPT.WebUI}";
   };
 
   systemd.tmpfiles.settings.qbittorrent-router = {
@@ -441,44 +452,16 @@ in
     };
   };
 
-  systemd.services.qbittorrent = {
-    unitConfig.ConditionPathExists = activationMarker;
-    unitConfig.RequiresMountsFor = [ "/mnt/storage" ];
-    after = [
-      "var-lib.mount"
-    ];
-    requires = [
-      "var-lib.mount"
-    ];
-    serviceConfig = {
-      StateDirectory = "qbittorrent";
-      BindPaths = [ unifiedDownloadPath ];
-    };
+  systemd.services.qbittorrent = qbitMounts // {
+    serviceConfig.StateDirectory = "qbittorrent";
+    serviceConfig.BindPaths = [ unifiedDownloadPath ];
     preStart = lib.mkAfter qbitPreStart;
   };
   lantian.harden.qbittorrent.enable = true;
 
-  systemd.services.qbittorrent-pt = {
-    unitConfig.ConditionPathExists = activationMarker;
-    unitConfig.RequiresMountsFor = [ "/mnt/storage" ];
-    after = [
-      "var-lib.mount"
-    ];
-    requires = [
-      "var-lib.mount"
-    ];
-    serviceConfig = {
-      StateDirectory = "qbittorrent-pt";
-      BindPaths = [ unifiedDownloadPath ];
-    };
+  systemd.services.qbittorrent-pt = qbitMounts // {
+    serviceConfig.BindPaths = [ unifiedDownloadPath ];
     preStart = lib.mkAfter qbitPreStartPT;
-  };
-
-  lantian.nginxVhosts = {
-    "pt.${config.networking.hostName}.zhyi.xin".locations."/".proxyPass =
-      lib.mkForce "http://[::1]:${LT.portStr.qBitTorrentPT.WebUI}";
-    "pt.localhost".locations."/".proxyPass =
-      lib.mkForce "http://[::1]:${LT.portStr.qBitTorrentPT.WebUI}";
   };
 
   systemd.tmpfiles.settings.qbittorrent-pt-router = {

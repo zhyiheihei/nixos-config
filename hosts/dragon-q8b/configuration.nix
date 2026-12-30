@@ -16,10 +16,7 @@
     ../../nixos/optional-apps/myt-panel-sdk.nix
   ];
 
-  lantian.backup = {
-    enable = true;
-    resticRepos = [ "home" ];
-  };
+  lantian.backup.resticRepos = [ "home" ];
 
   hardware.deviceTree.name = "qcom/sc8280xp-radxa-dragon-q8b.dtb";
 
@@ -104,7 +101,6 @@
       }
     ];
   };
-  networking.networkmanager.enable = lib.mkForce false;
 
   systemd.targets.network-online.wants = [ "systemd-networkd-wait-online@bond0.service" ];
 
@@ -129,7 +125,6 @@
     ];
   };
 
-  zramSwap.enable = lib.mkForce false;
   swapDevices = [
     {
       device = "/nix/swap/swapfile";

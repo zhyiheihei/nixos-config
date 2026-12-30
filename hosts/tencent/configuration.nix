@@ -15,7 +15,6 @@
     ../../nixos/optional-apps/grafana.nix
     ../../nixos/optional-apps/hubproxy.nix
     ../../nixos/optional-apps/prometheus
-    # ../../nixos/optional-apps/clawemail.nix
     ../../nixos/optional-apps/lsky-pro.nix
     ../../nixos/optional-apps/nginx-lab
     ../../nixos/optional-apps/archiveteam.nix

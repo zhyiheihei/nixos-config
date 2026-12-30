@@ -82,7 +82,6 @@ in
     inputs.venus-nixos.nixosModules.venus
 
     ../../nixos/optional-apps/ncps-client.nix
-    # ../../nixos/optional-apps/pterodactyl.nix
     ../../nixos/optional-apps/frp-client.nix
     ../../nixos/optional-apps/redroid.nix
     ../../nixos/optional-apps/myt-panel-sdk.nix
@@ -141,28 +140,7 @@ in
     };
   };
 
-  lantian.backup = {
-    enable = true;
-    resticRepos = [ "home" ];
-  };
-
-  #   lantian.pterodactyl.enable = true;
-
-  #   lantian.pterodactyl.containerHosts."ml-builder.ltnet.zhyi.xin" =
-  #     LT.hosts.ml-builder.interconnect.IPv4;
-
-  #   lantian.pterodactyl.containerHosts."node2.zhyi.xin" = "10.88.0.1";
-
-  #   lantian.pterodactylWings.prefetchImage = serverImage;
-
-  #   lantian.nginxVhosts."panel.zhyi.xin".extraConfig = ''
-  #     allow 10.88.0.0/16;
-  #     allow ${LT.hosts.ml-builder.interconnect.IPv4};
-  #     allow 127.0.0.1;
-  #     allow ::1;
-  #     deny all;
-  #     error_page 403 /444.internal;
-  #   '';
+  lantian.backup.resticRepos = [ "home" ];
 
   lantian.nginxVhosts."node2.zhyi.xin" = {
     locations."/" = {
@@ -214,8 +192,6 @@ in
   systemd.tmpfiles.rules = [ "d /var/log/audit 0750 root root -" ];
 
   systemd.services.podman.environment = LT.proxyEnvironment;
-  # virtualisation.oci-containers.containers.pterodactyl-wings.environment = LT.proxyEnvironment;
-
   # 私有镜像凭据：pterodactyl/wings 用 podman 拉 ghcr.io/<owner>/zccfwq-server:<tag>，
   # 凭据得是 podman 认的 auth.json（整份 JSON 字符串），直接落到 podman 的默认路径。
   # 2026-11-27 迁 MCSM → pterodactyl 时这段被一并删掉，于是

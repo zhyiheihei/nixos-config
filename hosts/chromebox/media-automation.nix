@@ -168,10 +168,6 @@ in
     noIndex.enable = true;
   };
 
-  lantian.localVhosts = {
-    bitmagnet.locations."/".proxyPass = lib.mkForce "http://127.0.0.1:${LT.portStr.Bitmagnet}";
-  };
-
   hardware.graphics = {
     enable = true;
     extraPackages = [

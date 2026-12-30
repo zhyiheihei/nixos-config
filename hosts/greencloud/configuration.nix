@@ -19,24 +19,17 @@
     ../../nixos/optional-apps/flapalerted.nix
     ../../nixos/optional-apps/oidc-tester.nix
     ../../nixos/optional-apps/gitea-actions.nix
-    # ../../nixos/optional-apps/imapfilter.nix
-    # ../../nixos/optional-apps/lemmy.nix
-    # ../../nixos/optional-apps/librechat.nix
-    # ../../nixos/optional-apps/maddy.nix
     ../../nixos/optional-apps/matrix-synapse
     ../../nixos/optional-apps/miniflux.nix
-    # ../../nixos/optional-apps/n8n # compromised
     ../../nixos/optional-apps/netbox.nix
     ../../nixos/optional-apps/nginx-api.nix
     ../../nixos/optional-apps/plausible.nix
     ../../nixos/optional-apps/radicale.nix
-    # ../../nixos/optional-apps/radicle.nix
     ../../nixos/optional-apps/rsync-server-ci.nix
     ../../nixos/optional-apps/rsync-server-internal.nix
     ../../nixos/optional-apps/sublinkpro-nix.nix
     ../../nixos/optional-apps/bluesky-pds.nix
     ../../nixos/optional-apps/waline
-    # ../../nixos/optional-apps/yggdrasil-alfis.nix
 
     ../../nixos/optional-cron-jobs/dn42-certificate.nix
 
@@ -94,171 +87,68 @@
     };
   };
 
-  lantian.nginxVhosts."greencloud.zhyi.xin".sslCertificate = "lets-encrypt-zhyi.xin";
+  lantian.nginxVhosts =
+    let
+      chromeboxVhost = service: {
+        name = "${service}.moliy.site";
+        value = {
+          locations."/" = {
+            proxyPass = "https://[${LT.hosts.chromebox.ltnet.IPv6}]";
+            proxyOverrideHost = "${service}.zhyi.xin";
+            proxyWebsockets = true;
+            proxyNoTimeout = true;
+            extraConfig = ''
+              proxy_ssl_server_name on;
+              proxy_ssl_name ${service}.zhyi.xin;
+            '';
+          };
+          sslCertificate = "lets-encrypt-moliy.site";
+          noIndex.enable = true;
+        };
+      };
+    in
+    builtins.listToAttrs (
+      map chromeboxVhost [
+        "asf"
+        "books"
+        "dav"
+        "immich"
+        "jellyfin"
+        "memos"
+        "openlist"
+        "qnap"
+        "vaults3"
+        "wallos"
+      ]
+    )
+    // {
+      "greencloud.zhyi.xin".sslCertificate = "lets-encrypt-zhyi.xin";
 
-  lantian.nginxVhosts."ha.zhyi.xin" = {
-    locations."/" = {
-      proxyPass = "http://${LT.hosts.chromebox.ltnet.IPv4}:8123";
-      proxyWebsockets = true;
-      proxyNoTimeout = true;
-    };
-    sslCertificate = "lets-encrypt-zhyi.xin";
-    noIndex.enable = true;
-  };
+      "ha.zhyi.xin" = {
+        locations."/" = {
+          proxyPass = "http://${LT.hosts.chromebox.ltnet.IPv4}:8123";
+          proxyWebsockets = true;
+          proxyNoTimeout = true;
+        };
+        sslCertificate = "lets-encrypt-zhyi.xin";
+        noIndex.enable = true;
+      };
 
-  lantian.nginxVhosts."moliy.site" = {
-    locations."/" = {
-      proxyPass = "https://zhyi.xin";
-      proxyOverrideHost = "zhyi.xin";
-      proxyWebsockets = true;
-      extraConfig = ''
-        proxy_ssl_server_name on;
-        proxy_ssl_name zhyi.xin;
-      '';
+      "moliy.site" = {
+        locations."/" = {
+          proxyPass = "https://zhyi.xin";
+          proxyOverrideHost = "zhyi.xin";
+          proxyWebsockets = true;
+          extraConfig = ''
+            proxy_ssl_server_name on;
+            proxy_ssl_name zhyi.xin;
+          '';
+        };
+        sslCertificate = "lets-encrypt-moliy.site";
+        noIndex.enable = true;
+      };
     };
-    sslCertificate = "lets-encrypt-moliy.site";
-    noIndex.enable = true;
-  };
-  lantian.nginxVhosts."asf.moliy.site" = {
-    locations."/" = {
-      proxyPass = "https://[${LT.hosts.chromebox.ltnet.IPv6}]";
-      proxyOverrideHost = "asf.zhyi.xin";
-      proxyWebsockets = true;
-      proxyNoTimeout = true;
-      extraConfig = ''
-        proxy_ssl_server_name on;
-        proxy_ssl_name asf.zhyi.xin;
-      '';
-    };
-    sslCertificate = "lets-encrypt-moliy.site";
-    noIndex.enable = true;
-  };
-  lantian.nginxVhosts."books.moliy.site" = {
-    locations."/" = {
-      proxyPass = "https://[${LT.hosts.chromebox.ltnet.IPv6}]";
-      proxyOverrideHost = "books.zhyi.xin";
-      proxyWebsockets = true;
-      proxyNoTimeout = true;
-      extraConfig = ''
-        proxy_ssl_server_name on;
-        proxy_ssl_name books.zhyi.xin;
-      '';
-    };
-    sslCertificate = "lets-encrypt-moliy.site";
-    noIndex.enable = true;
-  };
-  lantian.nginxVhosts."dav.moliy.site" = {
-    locations."/" = {
-      proxyPass = "https://[${LT.hosts.chromebox.ltnet.IPv6}]";
-      proxyOverrideHost = "dav.zhyi.xin";
-      proxyWebsockets = true;
-      proxyNoTimeout = true;
-      extraConfig = ''
-        proxy_ssl_server_name on;
-        proxy_ssl_name dav.zhyi.xin;
-      '';
-    };
-    sslCertificate = "lets-encrypt-moliy.site";
-    noIndex.enable = true;
-  };
-  lantian.nginxVhosts."immich.moliy.site" = {
-    locations."/" = {
-      proxyPass = "https://[${LT.hosts.chromebox.ltnet.IPv6}]";
-      proxyOverrideHost = "immich.zhyi.xin";
-      proxyWebsockets = true;
-      proxyNoTimeout = true;
-      extraConfig = ''
-        proxy_ssl_server_name on;
-        proxy_ssl_name immich.zhyi.xin;
-      '';
-    };
-    sslCertificate = "lets-encrypt-moliy.site";
-    noIndex.enable = true;
-  };
-  lantian.nginxVhosts."jellyfin.moliy.site" = {
-    locations."/" = {
-      proxyPass = "https://[${LT.hosts.chromebox.ltnet.IPv6}]";
-      proxyOverrideHost = "jellyfin.zhyi.xin";
-      proxyWebsockets = true;
-      proxyNoTimeout = true;
-      extraConfig = ''
-        proxy_ssl_server_name on;
-        proxy_ssl_name jellyfin.zhyi.xin;
-      '';
-    };
-    sslCertificate = "lets-encrypt-moliy.site";
-    noIndex.enable = true;
-  };
-  lantian.nginxVhosts."memos.moliy.site" = {
-    locations."/" = {
-      proxyPass = "https://[${LT.hosts.chromebox.ltnet.IPv6}]";
-      proxyOverrideHost = "memos.zhyi.xin";
-      proxyWebsockets = true;
-      proxyNoTimeout = true;
-      extraConfig = ''
-        proxy_ssl_server_name on;
-        proxy_ssl_name memos.zhyi.xin;
-      '';
-    };
-    sslCertificate = "lets-encrypt-moliy.site";
-    noIndex.enable = true;
-  };
-  lantian.nginxVhosts."openlist.moliy.site" = {
-    locations."/" = {
-      proxyPass = "https://[${LT.hosts.chromebox.ltnet.IPv6}]";
-      proxyOverrideHost = "openlist.zhyi.xin";
-      proxyWebsockets = true;
-      proxyNoTimeout = true;
-      extraConfig = ''
-        proxy_ssl_server_name on;
-        proxy_ssl_name openlist.zhyi.xin;
-      '';
-    };
-    sslCertificate = "lets-encrypt-moliy.site";
-    noIndex.enable = true;
-  };
-  lantian.nginxVhosts."qnap.moliy.site" = {
-    locations."/" = {
-      proxyPass = "https://[${LT.hosts.chromebox.ltnet.IPv6}]";
-      proxyOverrideHost = "qnap.zhyi.xin";
-      proxyWebsockets = true;
-      proxyNoTimeout = true;
-      extraConfig = ''
-        proxy_ssl_server_name on;
-        proxy_ssl_name qnap.zhyi.xin;
-      '';
-    };
-    sslCertificate = "lets-encrypt-moliy.site";
-    noIndex.enable = true;
-  };
-  lantian.nginxVhosts."vaults3.moliy.site" = {
-    locations."/" = {
-      proxyPass = "https://[${LT.hosts.chromebox.ltnet.IPv6}]";
-      proxyOverrideHost = "vaults3.zhyi.xin";
-      proxyWebsockets = true;
-      proxyNoTimeout = true;
-      extraConfig = ''
-        proxy_ssl_server_name on;
-        proxy_ssl_name vaults3.zhyi.xin;
-      '';
-    };
-    sslCertificate = "lets-encrypt-moliy.site";
-    noIndex.enable = true;
-  };
-  lantian.nginxVhosts."wallos.moliy.site" = {
-    locations."/" = {
-      proxyPass = "https://[${LT.hosts.chromebox.ltnet.IPv6}]";
-      proxyOverrideHost = "wallos.zhyi.xin";
-      proxyWebsockets = true;
-      proxyNoTimeout = true;
-      extraConfig = ''
-        proxy_ssl_server_name on;
-        proxy_ssl_name wallos.zhyi.xin;
-      '';
-    };
-    sslCertificate = "lets-encrypt-moliy.site";
-    noIndex.enable = true;
-  };
+
   virtualisation.oci-containers.containers.byparr.ports = [
     "${LT.this.ltnet.IPv4}:${LT.portStr.FlareSolverr}:8191"
   ];

@@ -13,7 +13,6 @@
     ../../nixos/optional-apps/metacubexd.nix
     ../../nixos/optional-apps/microsoft-rewards-script.nix
     ../../nixos/optional-apps/moviepilot.nix
-    ../../nixos/optional-apps/tachidesk.nix
     ../../nixos/optional-apps/wallos.nix
   ];
 
@@ -58,9 +57,6 @@
     user = "immich";
     group = "users";
   };
-
-  virtualisation.oci-containers.containers.moviepilot.image =
-    lib.mkForce "docker.io/jxxghp/moviepilot-v3:latest";
 
   virtualisation.oci-containers.containers.moviepilot.environment = {
     AUTO_UPDATE_RESOURCE = "true";

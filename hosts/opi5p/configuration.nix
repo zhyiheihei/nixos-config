@@ -167,7 +167,6 @@ in
 
     ./hardware-configuration.nix
     ./media-center.nix
-    ./public-vhosts.nix
     ./shares.nix
 
     ../../nixos/client-components/multicast-dns.nix
@@ -177,7 +176,6 @@ in
     ../../nixos/optional-apps/frigate-rockchip.nix
     ../../nixos/optional-apps/ignis.nix
     ../../nixos/optional-apps/myt-panel-sdk.nix
-    # ../../nixos/optional-apps/microsoft-rewards-script.nix
     ../../nixos/optional-apps/ncps-client.nix
     ../../nixos/optional-apps/nix-distributed.nix
     ../../nixos/optional-apps/one-kvm.nix
@@ -243,10 +241,7 @@ in
       BindReadOnlyPaths = [ "/run" ];
     };
   };
-  lantian.backup = {
-    enable = true;
-    resticRepos = [ "home" ];
-  };
+  lantian.backup.resticRepos = [ "home" ];
 
   lantian.harden.v2ray.enable = true;
 

@@ -11,6 +11,7 @@ let
     "vertex"
     "jproxy"
     "iyuu"
+    "tachidesk"
   ];
   qbitPorts = {
     bt = LT.port.qBitTorrent.WebUI;
@@ -18,7 +19,6 @@ let
     seedbox = LT.port.qBitTorrentSeedbox.WebUI;
   };
   backendHost = {
-    peerbanhelper = "chromebox";
     tachidesk = "chromebox";
   };
   mkProxyLocation =
@@ -37,44 +37,33 @@ let
         proxyWebsockets = true;
         proxyNoTimeout = true;
       };
-  mkEdgeVhosts = service: [
-    {
-      name = "${service}.localhost";
-      value = {
-        listenHTTP.enable = true;
-        listenHTTPS.enable = false;
-        locations."/" = mkProxyLocation service;
-        accessibleBy = "localhost";
-        noIndex.enable = true;
-      };
-    }
-  ];
+  mkEdgeVhost = service: {
+    name = "${service}.localhost";
+    value = {
+      listenHTTP.enable = true;
+      listenHTTPS.enable = false;
+      locations."/" = mkProxyLocation service;
+      accessibleBy = "localhost";
+      noIndex.enable = true;
+    };
+  };
 in
 {
-  lantian.nginxVhosts =
-    builtins.listToAttrs (builtins.concatLists (map mkEdgeVhosts edgeServices))
-    // {
-      "tachidesk.localhost" = {
-        listenHTTP.enable = true;
-        listenHTTPS.enable = false;
-        locations."/" = mkProxyLocation "tachidesk";
-        accessibleBy = "localhost";
-        noIndex.enable = true;
+  lantian.nginxVhosts = builtins.listToAttrs (map mkEdgeVhost edgeServices) // {
+    "jellyfin-api.${config.networking.hostName}.zhyi.xin" = {
+      listenHTTP.enable = true;
+      listenHTTPS.enable = false;
+      locations."= /Library/SelectableMediaFolders" = {
+        proxyPass = "http://127.0.0.1:8096";
+        extraConfig = "rewrite ^ /Library/MediaFolders break;";
       };
-      "jellyfin-api.${config.networking.hostName}.zhyi.xin" = {
-        listenHTTP.enable = true;
-        listenHTTPS.enable = false;
-        locations."= /Library/SelectableMediaFolders" = {
-          proxyPass = "http://127.0.0.1:8096";
-          extraConfig = "rewrite ^ /Library/MediaFolders break;";
-        };
-        locations."/" = {
-          proxyPass = "http://127.0.0.1:8096";
-          proxyWebsockets = true;
-          proxyNoTimeout = true;
-        };
-        accessibleBy = "private";
-        noIndex.enable = true;
+      locations."/" = {
+        proxyPass = "http://127.0.0.1:8096";
+        proxyWebsockets = true;
+        proxyNoTimeout = true;
       };
+      accessibleBy = "private";
+      noIndex.enable = true;
     };
+  };
 }

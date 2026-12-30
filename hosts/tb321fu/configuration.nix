@@ -58,10 +58,6 @@
     mode = "0400";
   };
 
-  # The fork's patched firefox/librewolf are never cached, so aarch64 would
-  # compile them for hours. The plain nixpkgs builds come straight from ncps.
-  programs.firefox.package = lib.mkForce pkgs.firefox;
-
   hardware.intel-gpu-tools.enable = lib.mkForce false;
   hardware.graphics.enable32Bit = lib.mkForce false;
   hardware.graphics.extraPackages = lib.mkForce [ ];
@@ -141,12 +137,12 @@
   services.sunshine = {
     package = lib.mkForce pkgs.sunshine;
     settings = {
-      capture = lib.mkForce "wlr";
-      encoder = lib.mkForce "software";
-      output_name = lib.mkForce "DSI-1";
+      capture = "wlr";
+      encoder = "software";
+      output_name = "DSI-1";
       global_prep_cmd = lib.mkForce "[]";
       upnp = lib.mkForce "false";
-      csrf_allowed_origins = lib.mkForce "https://192.168.0.69:47990,https://198.18.0.135:47990,https://tb321fu.zhyi.xin:47990";
+      csrf_allowed_origins = "https://192.168.0.69:47990,https://198.18.0.135:47990,https://tb321fu.zhyi.xin:47990";
     };
   };
 
@@ -255,8 +251,6 @@
     "c /dev/rfkill 0600 root root 10 242 - -"
     "d /nix/persistent/sunshine-config 0700 zhyi users -"
   ];
-
-  services.upower.enable = true;
 
   # tb321fu-keypad injects key events through /dev/uinput; the sunshine module
   # already creates the device with group uinput, so only membership is missing.

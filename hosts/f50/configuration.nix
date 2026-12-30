@@ -203,11 +203,6 @@ let
 in
 
 {
-  # In the WG mesh like every other server. The peer's own endpoint stays null
-  # (carrier NAT, no public address), so this node dials out to the others; the
-  # private key comes from sops (per-host/wg-priv/f50.yaml), the public key is in
-  # the secrets repository's wg-pubkey.nix.
-  lantian.wg-mesh.enable = true;
   # The radio is on: this is the box the phone connects to. The AP bring-up has
   # to survive the SC2355's power-up, which the board module handles by settling
   # the country before hostapd touches the radio (mu300-hotspot's ExecStartPre);

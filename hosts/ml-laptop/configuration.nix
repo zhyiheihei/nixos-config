@@ -15,7 +15,6 @@
 
     ../../nixos/optional-apps/byparr.nix
     ../../nixos/optional-apps/clash-verge.nix
-    # ../../nixos/optional-apps/clamav.nix
     ../../nixos/optional-apps/homepage.nix
     ../../nixos/optional-apps/libvirt
     ../../nixos/optional-apps/nix-distributed.nix
@@ -23,8 +22,6 @@
     ../../nixos/optional-apps/opencl.nix
     ../../nixos/optional-apps/pi-secrets.nix
     ../../nixos/optional-apps/pi-web.nix
-    # ../../nixos/optional-apps/pipewire-noise-cancelling.nix
-    # ../../nixos/optional-apps/qdrant.nix
     ../../nixos/optional-apps/samba.nix
     ../../nixos/optional-apps/syncthing/run-as-lantian.nix
     ../../nixos/optional-apps/virtualbox.nix
@@ -169,17 +166,14 @@
 
   services.usbmuxd.enable = true;
   systemd.services.usbmuxd.serviceConfig.Restart = "always";
-
   systemd.services.usbmuxd.serviceConfig.RestartSec = "5s";
 
   hardware.xpadneo.enable = true;
 
-  services.sunshine.settings.csrf_allowed_origins = "https://192.168.0.55:47990,https://198.18.0.118:47990,https://ml-laptop.zhyi.xin:47990";
-
   services.sunshine.settings = {
     encoder = "vaapi";
     capture = "kms";
-
+    csrf_allowed_origins = "https://192.168.0.55:47990,https://198.18.0.118:47990,https://ml-laptop.zhyi.xin:47990";
   };
 
   services.hardware.bolt.enable = true;
@@ -273,7 +267,6 @@
 
   nix.settings = {
     max-jobs = 1;
-    # cores = lib.mkForce 4;
     trusted-substituters = lib.mkForce (
       lib.remove "https://cache.zhyi.xin/zhyi" LT.constants.nix.substituters
     );

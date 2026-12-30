@@ -129,9 +129,11 @@ in
 
   lantian.hidpi = 1.6;
 
-  nix.settings.extra-system-features = [ "aarch64-cross" ];
-
-  lantian.qemu-user-static-binfmt.enable = true;
+  nix.settings = {
+    extra-system-features = [ "aarch64-cross" ];
+    build-dir = lib.mkForce "/nix/build-dir";
+    builders-use-substitutes = lib.mkForce false;
+  };
 
   systemd.services.hydra-evaluator.environment = hydraProxy;
   systemd.services.hydra-queue-runner.environment = hydraProxy;
@@ -303,17 +305,12 @@ in
 
   lantian.zcode.enable = true;
 
-  nix.settings.build-dir = lib.mkForce "/nix/build-dir";
   systemd.services.nix-daemon.environment = hydraProxy;
   systemd.services.nix-daemon.unitConfig.RequiresMountsFor = [ "/nix/build-dir" ];
   systemd.tmpfiles.settings.ml-builder-build-dir."/nix/build-dir"."d" = {
     mode = "0755";
     user = "root";
     group = "root";
-  };
-
-  nix.settings = {
-    builders-use-substitutes = lib.mkForce false;
   };
 
   services.openssh.settings.MaxStartups = "64:30:128";

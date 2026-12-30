@@ -40,10 +40,7 @@
     ./home-edge.nix
   ];
 
-  lantian.backup = {
-    enable = true;
-    resticRepos = [ "home" ];
-  };
+  lantian.backup.resticRepos = [ "home" ];
 
   # WorkBuddy uses Docker natively; other containers on this host stay on Podman.
   virtualisation.docker = {
