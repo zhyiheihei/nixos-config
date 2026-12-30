@@ -40,6 +40,11 @@ in
       default = "wlan0";
       description = "Host interface expected to carry the interconnect IPv4.";
     };
+    startRtc = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Run the MYT WebRTC endpoint from /data/local/tmp/rtc inside the container.";
+    };
   };
 
   config = lib.mkIf cfg.enable (
@@ -160,6 +165,7 @@ in
             "systemd-modules-load.service"
           ];
           requires = [ "systemd-modules-load.service" ];
+          unitConfig.ConditionPathExists = "!/nix/persistent/var/lib/mytos-sdk/deleted-redroid";
           environment = LT.proxyEnvironment // {
             NO_PROXY = "${LT.proxyBypass},docker.m.daocloud.io";
           };
@@ -219,6 +225,37 @@ in
             echo "reDroid did not finish booting within 240 seconds" >&2
             exit 1
           '';
+        };
+
+        systemd.services.myt-a1-rtc = lib.mkIf cfg.startRtc {
+          description = "MYT A1 WebRTC endpoint (rtc) inside redroid";
+          wantedBy = [ "multi-user.target" ];
+          wants = [ "redroid-poststart.service" ];
+          after = [
+            "podman-redroid.service"
+            "redroid-poststart.service"
+            "podman.socket"
+          ];
+          requires = [ "podman.socket" ];
+          environment = {
+            CONTAINER_HOST = "unix:///run/podman/podman.sock";
+            HOME = "/run/myt-a1-rtc";
+            PODMAN = "${pkgs.podman}/bin/podman";
+          };
+          serviceConfig = {
+            Type = "simple";
+            ExecStart = "${pkgs.bash}/bin/bash /nix/persistent/var/lib/mytos-sdk/start-a1-rtc.sh";
+            Restart = "always";
+            RestartSec = "3s";
+            RuntimeDirectory = "myt-a1-rtc";
+            ProcSubset = "all";
+            ProtectProc = "default";
+          };
+        };
+
+        lantian.harden.myt-a1-rtc = lib.mkIf cfg.startRtc {
+          enable = true;
+          enableConfinement = false;
         };
       }
     ]
