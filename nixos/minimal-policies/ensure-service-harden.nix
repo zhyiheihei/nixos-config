@@ -90,6 +90,7 @@ let
     # 其它
     "bootvine"
     "bootvine-shutdown"
+    "docker"
     "httpd"
     "podman"
     "waagent"

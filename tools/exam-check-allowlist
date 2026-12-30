@@ -51,7 +51,7 @@ nixos/minimal-components/smtp.nix # 本仓邮件账号；发件域使用 AhaSend
 nixos/minimal-components/ssh-harden.nix # 备份端点 known_hosts 和 sftp 禁复用；部署并发豁免与 MaxStartups、预建 /var/empty；内部 rsync 指向 greencloud [diff:5f3aec70a67dae21]
 nixos/minimal-components/zerotier/default.nix # 本仓 ZeroTier 网络 ID 和接口名 [diff:6a7a90234610df07]
 nixos/minimal-modules/secrets/tests.nix # 测试桩使用本仓存在的 greencloud [diff:f8916066842ac4e0]
-nixos/minimal-policies/ensure-service-harden.nix # 本仓额外服务和尚不支持 confinement 的服务加入豁免清单 [diff:dc41c4ad4279627d]
+nixos/minimal-policies/ensure-service-harden.nix # 本仓额外服务和尚不支持 confinement 的服务加入豁免清单 [diff:5d6c10bd6d280f14]
 nixos/minimal-policies/nginx-security.nix # 本仓 nginx 局域网暴露断言按实际主机 ml-laptop 判断 [diff:d4995dab89430e6b]
 nixos/optional-apps/acme/base-domains.nix # 主域、备用域、ATproto 和 Minecraft 地图通配证书 [diff:8581cca4c8e7f789]
 nixos/optional-apps/acme/default.nix # 本仓使用 Gcore，关闭权威和递归传播检查 [diff:5ccc85d02495546a]
