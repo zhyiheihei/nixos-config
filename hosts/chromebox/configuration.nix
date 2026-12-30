@@ -33,6 +33,7 @@
     ../../nixos/optional-cron-jobs/ncmm.nix
     ../../nixos/optional-cron-jobs/rsgain-cloudmusic.nix
 
+    ./arknights-mower.nix
     ./hardware-configuration.nix
     ./media-automation.nix
     ./media-apps.nix
