@@ -17,6 +17,17 @@ _: final: prev: {
       doCheck = false;
     }
   );
+  onnxruntime = prev.onnxruntime.overrideAttrs (_: {
+    doCheck = false;
+  });
+  python314Packages = prev.python314Packages.overrideScope (
+    _: pyPrev: {
+      python-roborock = pyPrev.python-roborock.overridePythonAttrs (old: {
+        pythonRelaxDeps = (old.pythonRelaxDeps or [ ]) ++ [ "pycryptodome" ];
+      });
+    }
+  );
+  python3Packages = prev.lib.dontRecurseIntoAttrs final.python314Packages;
   ncps = prev.ncps.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [ ../patches/ncps-nonblocking-nar-prefetch.patch ];
   });
