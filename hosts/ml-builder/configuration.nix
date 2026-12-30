@@ -140,6 +140,16 @@ in
     config.environment.etc."hydra/builder-big.toml".source
   ];
 
+  systemd.services.hydra-attic-repush = {
+    environment.NIX_REMOTE = "daemon";
+    serviceConfig.BindReadOnlyPaths = [ "/nix/var/nix/daemon-socket" ];
+  };
+
+  lantian.harden.hydra-attic-repush.etc = {
+    nix = true;
+    "static/nix" = true;
+  };
+
   services.hydra.evaluatorSettings = {
     allow_import_from_derivation = true;
     evaluator_workers = 16;
