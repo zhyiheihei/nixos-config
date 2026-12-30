@@ -19,7 +19,9 @@ in
 
     package = lib.mkOption {
       type = lib.types.nullOr lib.types.package;
-      default = inputs.zhyi-packages.packages.${pkgs.system}.ws-scrcpy;
+      default = inputs.zhyi-packages.packages.${pkgs.system}.ws-scrcpy.override {
+        nodejs = pkgs.nodejs_24;
+      };
       defaultText = "zhyi-packages.ws-scrcpy";
       description = "Native package; set to null to fall back to the Podman container backend.";
     };
