@@ -176,6 +176,7 @@ in
     ../../nixos/optional-apps/food-dashboard.nix
     ../../nixos/optional-apps/frigate-rockchip.nix
     ../../nixos/optional-apps/ignis.nix
+    ../../nixos/optional-apps/myt-panel-sdk.nix
     # ../../nixos/optional-apps/microsoft-rewards-script.nix
     ../../nixos/optional-apps/ncps-client.nix
     ../../nixos/optional-apps/nix-distributed.nix
@@ -381,6 +382,8 @@ in
         "${LT.portStr.Go2rtcRTSP}".type = "local";
         "${LT.portStr.Go2rtcRTSPAlt}".type = "local";
         "8081".type = "local";
+        "8080".type = "local";
+        "9099".type = "local";
       };
     in
     {
@@ -450,6 +453,7 @@ in
   lantian.redroid.enable = false;
   security.lsm = [ "selinux" ];
   boot.kernel.sysctl."kernel.unprivileged_bpf_disabled" = lib.mkForce 0;
+  boot.kernel.sysctl."kernel.pid_max" = 32768;
   boot.kernelModules = lib.mkOverride 40 [
     "dwmac_motorcomm"
     "r8169"
@@ -469,6 +473,7 @@ in
     wantedBy = [ "multi-user.target" ];
     wants = [ "network-online.target" ];
     after = [ "network-online.target" ];
+    unitConfig.ConditionPathExists = "!/nix/persistent/var/lib/mytos-sdk/deleted-mftos-q12-5";
     path = with pkgs; [
       podman
       gawk
@@ -576,69 +581,34 @@ in
     '';
   };
 
-  systemd.services.myt-panel-sdk = {
-    description = "MYT Panel host SDK API shim";
-    wantedBy = [ "multi-user.target" ];
-    after = [ "network.target" ];
-    serviceConfig = {
-      Restart = "always";
-      RestartSec = "5s";
-      ExecStart = "${pkgs.python3}/bin/python3 ${pkgs.writeText "myt-panel-sdk-shim.py" ''
-        import json
-        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-        from urllib.parse import urlparse
-
-        CONTAINER = "mftos-q12-5"
-        INDEX = 1
-
-        def device_info():
-            return {
-                "version": "4.1.2", "model": "RK3588", "deviceId": "mftos-q12-reference",
-                "ip": "192.168.0.62", "hwaddr": "00:00:00:00:00:00", "speed": "1000",
-                "cputemp": 45, "memuse": 2048, "memtotal": 4096, "mmcuse": 100,
-                "mmctotal": 1000, "sysuptime": "0", "mmcmodel": "nvme", "mmctemp": 35,
-                "mmcread": 0, "mmcwrite": 0, "cpuload": "0.1",
-            }
-
-        class Handler(BaseHTTPRequestHandler):
-            def log_message(self, fmt, *args):
-                print(self.command, self.path, flush=True)
-            def reply(self, obj, code=200):
-                data = json.dumps(obj).encode()
-                self.send_response(code)
-                self.send_header("Content-Type", "application/json")
-                self.send_header("Content-Length", str(len(data)))
-                self.end_headers()
-                self.wfile.write(data)
-            def do_GET(self):
-                p = urlparse(self.path).path
-                if p == "/android":
-                    item = {
-                        "name": CONTAINER, "indexNum": INDEX, "status": "running",
-                        "image": "localhost/mftos/rk3588:Q12_reference",
-                        "created": "2026-12-29T03:06:28+08:00", "country": "CN",
-                        "width": 720, "height": 1280, "dpi": 320,
-                    }
-                    self.reply({"code": 0, "msg": "ok", "data": {"list": [item]}})
-                elif p == "/info/device":
-                    self.reply({"code": 0, "msg": "ok", "data": device_info()})
-                elif p == "/info":
-                    self.reply({"code": 0, "msg": "ok", "data": {"version": "4.1.2", "currentVersion": "4.1.2", "latestVersion": "4.1.2"}})
-                else:
-                    self.reply({"code": 0, "msg": "ok", "data": {"list": []}})
-            def do_POST(self):
-                ln = int(self.headers.get("Content-Length", "0") or 0)
-                if ln:
-                    self.rfile.read(ln)
-                self.reply({"code": 0, "msg": "ok", "data": {}})
-            do_PUT = do_POST
-            do_DELETE = do_POST
-
-        if __name__ == "__main__":
-            print("myt-panel-sdk shim listening on 127.0.0.1:8000", flush=True)
-            ThreadingHTTPServer(("127.0.0.1", 8000), Handler).serve_forever()
-      ''}";
-    };
+  # 单点 MCP：opi5p 的官方客户端聚合三台宿主，每台各跑一份 panel host SDK
+  lantian.myt-panel-sdk = {
+    enable = true;
+    devices = [
+      {
+        id = "mftos-q12-5";
+        name = "mftos-q12-5";
+        ip = "127.0.0.1";
+        local = true;
+        container = "mftos-q12-5";
+        image = "localhost/mftos/rk3588:Q12_reference";
+        model = "RK3588";
+        type = "RK3588";
+        indexNum = 1;
+      }
+      {
+        id = "mftos-a1-venus";
+        name = "a1-venus";
+        ip = "192.168.0.68";
+        indexNum = 2;
+      }
+      {
+        id = "mftos-a1-dragon-q8b";
+        name = "a1-dragon-q8b";
+        ip = "192.168.0.66";
+        indexNum = 3;
+      }
+    ];
   };
 
   systemd.services.myt-panel = {
@@ -664,11 +634,36 @@ in
     };
   };
 
-  lantian.harden.myt-panel-sdk = {
+  systemd.services.myt-ai-server = {
+    description = "MYT-AI-server (official MFTOS AI client, server mode)";
+    wantedBy = [ "multi-user.target" ];
+    wants = [ "network-online.target" ];
+    after = [
+      "network-online.target"
+      "myt-panel-sdk.service"
+    ];
+    serviceConfig = {
+      Type = "simple";
+      WorkingDirectory = "/nix/persistent/var/lib/myt-ai-server";
+      ExecStart = "/nix/persistent/var/lib/myt-ai-server/bin/myt-server";
+      Restart = "always";
+      RestartSec = "5s";
+      Environment = [
+        "HOME=/nix/persistent/var/lib/myt-ai-server"
+        "WAILS_SERVER_HOST=0.0.0.0"
+        "WAILS_SERVER_PORT=8080"
+        "TZ=${config.time.timeZone}"
+      ];
+      LimitNOFILE = 65535;
+      ReadWritePaths = [ "/nix/persistent/var/lib/myt-ai-server" ];
+    };
+  };
+
+  lantian.harden.myt-panel = {
     enable = true;
     enableConfinement = false;
   };
-  lantian.harden.myt-panel = {
+  lantian.harden.myt-ai-server = {
     enable = true;
     enableConfinement = false;
   };
@@ -765,6 +760,8 @@ in
   # fleet hosts stop logging "does not appear to be a binary cache".
   systemd.tmpfiles.rules = [
     "d /nix/persistent/var/lib/myt-panel 0755 root root -"
+    "d /nix/persistent/var/lib/myt-ai-server 0755 root root -"
+    "d /nix/persistent/var/lib/myt-ai-server/bin 0755 root root -"
     "d /var/www/lab.${config.networking.hostName}.zhyi.xin/nix-static-file-cache 0755 root root -"
     "C+ /var/www/lab.${config.networking.hostName}.zhyi.xin/nix-static-file-cache/nix-cache-info 0444 root root - ${pkgs.writeText "nix-cache-info" ''
       StoreDir: /nix/store

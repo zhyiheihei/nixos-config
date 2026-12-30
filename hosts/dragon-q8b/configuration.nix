@@ -13,6 +13,7 @@
 
     ../../nixos/optional-apps/ncps-client.nix
     ../../nixos/optional-apps/redroid.nix
+    ../../nixos/optional-apps/myt-panel-sdk.nix
   ];
 
   lantian.backup = {
@@ -110,6 +111,22 @@
   lantian.firewall.zones = {
     LAN.ports."5555".type = "local";
     LTNET.ports."5555".type = "local";
+  };
+
+  lantian.redroid.startRtc = true;
+
+  # 本机 A1 云机的 panel host SDK，由 opi5p 的单点 MCP 聚合
+  lantian.myt-panel-sdk = {
+    enable = true;
+    listenAddress = "0.0.0.0";
+    devices = [
+      {
+        id = "mftos-a1-dragon-q8b";
+        name = "a1-dragon-q8b";
+        ip = "127.0.0.1";
+        local = true;
+      }
+    ];
   };
 
   zramSwap.enable = lib.mkForce false;

@@ -85,6 +85,7 @@ in
     # ../../nixos/optional-apps/pterodactyl.nix
     ../../nixos/optional-apps/frp-client.nix
     ../../nixos/optional-apps/redroid.nix
+    ../../nixos/optional-apps/myt-panel-sdk.nix
   ];
 
   # Android 12 variant of the venus direct display bridge.
@@ -105,6 +106,22 @@ in
     "${venusDirectAndroid}/display.jar:/system/framework/venus-direct.jar:ro"
     "${venusDirectAndroid}/libdisplay.so:/system/lib64/libvenus-direct.so:ro"
   ];
+
+  # 本机 A1 云机的 panel host SDK，由 opi5p 的单点 MCP 聚合
+  lantian.redroid.startRtc = true;
+
+  lantian.myt-panel-sdk = {
+    enable = true;
+    listenAddress = "0.0.0.0";
+    devices = [
+      {
+        id = "mftos-a1-venus";
+        name = "a1-venus";
+        ip = "127.0.0.1";
+        local = true;
+      }
+    ];
+  };
 
   # 正式线实例在本机 25565；两个 frps 同时注册同一 remotePort，玩家从哪边进都是这台。
   lantian.frp.client = {
