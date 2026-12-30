@@ -6,6 +6,7 @@
 {
   imports = [
     ../../nixos/server.nix
+    ../../nixos/optional-apps/wgmesh-link-selfheal.nix
 
     "${inputs.secrets}/nixos-hidden-module/a3f9d2b6c81e7450"
 

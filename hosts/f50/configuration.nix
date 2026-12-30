@@ -366,6 +366,7 @@ in
 
   imports = [
     ../../nixos/server.nix
+    ../../nixos/optional-apps/wgmesh-link-selfheal.nix
     ../../nixos/optional-apps/workbuddy.nix
     ./wg-mesh-endpoints.nix
 

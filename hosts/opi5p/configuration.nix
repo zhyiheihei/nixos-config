@@ -163,6 +163,7 @@ in
 {
   imports = [
     ../../nixos/server.nix
+    ../../nixos/optional-apps/wgmesh-link-selfheal.nix
 
     ./hardware-configuration.nix
     ./media-center.nix
