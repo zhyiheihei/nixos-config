@@ -493,16 +493,16 @@
     "iets-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1796246997,
-        "narHash": "sha256-Ha54qPd8zLns/VhqLHMZS7rPCakrY2WVQKuJm/VfvpA=",
+        "lastModified": 1798310418,
+        "narHash": "sha256-h79WbLKIh53AZrM+dLIU8SzFK0YYgxNhSDFepmgl+8A=",
         "owner": "numtide",
         "repo": "iets",
-        "rev": "264a6e8b331e17d9bf69401033c827df45305751",
+        "rev": "0e8784f745197ccae9d8e8fda2e0db5c2136d7a3",
         "type": "github"
       },
       "original": {
         "owner": "numtide",
-        "ref": "v0.3.0",
+        "ref": "v0.5.1",
         "repo": "iets",
         "type": "github"
       }
@@ -536,11 +536,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798517928,
-        "narHash": "sha256-mlVdvqXn6C3K2P39K1SRnqP00dr2gb5XXGRFWJlgTAo=",
+        "lastModified": 1798591932,
+        "narHash": "sha256-inRW780cLXf/HKJIc36nohC/+FEbwHvyKMM4xelxG3k=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "5ee68b58d8e1abee083fe60323fc05055efdda99",
+        "rev": "db0755f1ded9795ba4164ece803a1e8b6e42cc6d",
         "type": "github"
       },
       "original": {
@@ -632,15 +632,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1798526724,
-        "narHash": "sha256-E4gmDVOVpoURUDhjueazKCK4qw9oJuSrW51oIRuZkvk=",
+        "lastModified": 1798601326,
+        "narHash": "sha256-bW19Kb1nUWGNtwV0VrjRSVBZh3+/tYThknbZ2q2K6vM=",
         "owner": "xddxdd",
         "repo": "niets",
-        "rev": "06fa1d413d767534c93d0dbf47bfae2cd28f2dbb",
+        "rev": "ae9fbcf2c7bdf7399e36cf6915c44a11dfaf4c57",
         "type": "github"
       },
       "original": {
         "owner": "xddxdd",
+        "ref": "instantiate-drvs-on-eval",
         "repo": "niets",
         "type": "github"
       }
@@ -1326,11 +1327,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798537406,
-        "narHash": "sha256-TPNU2AOADBS473pn8wD2ypjqfzqMfHnLU1YwPeO/fKY=",
+        "lastModified": 1798621587,
+        "narHash": "sha256-D+zZdvOK5J1rMyCITkJFzmllk3zrQFPOlnMKXFsoQRk=",
         "owner": "zhyiheihei",
         "repo": "nixos-secrets",
-        "rev": "6df0be530b080ad0f1074e24a5518e401238f0ac",
+        "rev": "7e56d0868a8ffba3831d76f96ab5f620a38e0dc4",
         "type": "github"
       },
       "original": {
