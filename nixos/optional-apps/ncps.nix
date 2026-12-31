@@ -1,5 +1,6 @@
 {
   LT,
+  lib,
   config,
   ...
 }:
@@ -14,8 +15,8 @@
       signNarinfo = false;
       tempPath = "/var/lib/ncps/tmp";
       upstream = {
-        urls = [ "https://cache.nixos.org" ] ++ LT.constants.nix.substituters;
-        publicKeys = LT.constants.nix.trusted-public-keys;
+        urls = lib.unique ([ "https://cache.nixos.org" ] ++ config.nix.settings.trusted-substituters);
+        publicKeys = lib.unique config.nix.settings.trusted-public-keys;
 
         # 上游超时放宽到 10s/30s（ncps 默认 3s/3s）。家庭宽带出境路径抖动很大
         # （实测 cache.zhyi.xin 直连 TTFB 0.6-5.2s、cache.nixos.org 直连

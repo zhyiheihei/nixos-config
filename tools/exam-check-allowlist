@@ -45,7 +45,6 @@ nixos/minimal-components/kernel.nix # 非 x86 SSD 回退 mq-deadline，opi5p 内
 nixos/minimal-components/logging-victorialogs.nix # 系统日志发送到 chromebox 的 VictoriaLogs [diff:679cf57a990a2d62]
 nixos/minimal-components/networking.nix # backupDNSServers 按 CN 国别分支（223.5.5.5 等） [diff:0a29cc0831bf6144]
 nixos/minimal-components/nix-secrets.nix # 本仓 Gitea 域名、账号及构建节点的 access-tokens 和 netrc [diff:109b2278ea516a8c]
-nixos/minimal-components/nix.nix # 客户端只使用 ncps，境外缓存统一由 ncps 代理 [diff:2ba2b66b28f59385]
 nixos/minimal-components/podman.nix # CN 区域镜像加速（hubproxy + daocloud 兜底） [diff:e6021cfd71289792]
 nixos/minimal-components/smtp.nix # 本仓邮件账号；发件域使用 AhaSend 已登记的域名，其他域会被拒发 [diff:9bf66a192585b412]
 nixos/minimal-components/ssh-harden.nix # 备份端点 known_hosts 和 sftp 禁复用；部署并发豁免与 MaxStartups、预建 /var/empty；内部 rsync 指向 greencloud [diff:5f3aec70a67dae21]
@@ -68,8 +67,8 @@ nixos/optional-apps/kubo.nix # 本仓 IPFS（kubo）直接使用本机网络，�
 nixos/optional-apps/magpie.nix # 本仓新增 Magpie 容器服务（chromebox）
 nixos/optional-apps/matrix-synapse/matrix-synapse.nix # dex-matrix-secret 由 matrix 模块自行声明，本仓 dex 在 tencent-cn、matrix 在 greencloud，不与上游同机 [diff:2ff50ebd3b2f6cff]
 nixos/optional-apps/mysql.nix # Galera 副本按本仓节点配置 [diff:7381683f5a434133]
-nixos/optional-apps/ncps-client.nix # 本仓 ncps 地址；低带宽链路并发 6、连接超时 300 秒，避免慢预热禁用缓存 [diff:79d65d03f05d89de]
-nixos/optional-apps/ncps.nix # 本仓监听地址；放宽拨号、上游健康检查和响应头超时，避免低带宽下反复重试 [diff:2f6978d994c7603e]
+nixos/optional-apps/ncps-client.nix # 本仓 ncps 地址；home-lan 主机 mkForce 独占 ncps；低带宽链路并发 6、连接超时 300 秒，避免慢预热禁用缓存 [diff:3171cfdee151a60c]
+nixos/optional-apps/ncps.nix # 本仓监听地址；上游 URL 和公钥跟随 nix.settings；放宽拨号、上游健康检查和响应头超时，避免低带宽下反复重试 [diff:f6ba28c7a595d070]
 nixos/optional-apps/netns-tnl-buyvm.nix # skip: 本仓不使用 tnl-buyvm netns
 nixos/optional-apps/nix-distributed.nix # 无 nixbuild.net 账号；保留带 client 标签的构建机，广播 aarch64-cross，按主机限制并发 [diff:5d9141b48343956c]
 nixos/optional-apps/palworld.nix # skip: 上游 3691671e4 已删除，chromebox 保留 Palworld
