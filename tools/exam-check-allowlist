@@ -83,6 +83,8 @@ nixos/optional-apps/qbittorrent-pt.nix # router 的 PT 实例同样复用 harden
 nixos/optional-apps/qbittorrent.nix # router 两实例共用 harden 的 CA 配置，避免同名挂载冲突；保留 PT 实例的锁文件清理 [diff:12e7df39bee87717]
 nixos/optional-apps/radicale.nix # Radicale 供 WebDAV 客户端公网直连，使用 nginx Basic Auth 和 radicale http_x_remote_user [diff:ebfe2942bd570822]
 nixos/optional-apps/sunshine.nix # 上游 af112d70f 已删除，ml-laptop 仍需 Sunshine 串流
+nixos/optional-apps/syncthing/default.nix # 忽略清单入仓，启动时写入文件夹根目录的 .stignore，各机共用一份 [diff:5c949f7b3c68f76c]
+nixos/optional-apps/syncthing/ignore # 本仓 Syncthing 忽略清单，按本机实际目录排除工作树、构建产物和各机本地目录
 nixos/optional-apps/victorialogs.nix # 本仓 VictoriaLogs 查询白名单包含实际在用的 tencent [diff:48ceb243b022b162]
 nixos/optional-apps/vlmcsd.nix # neo 监听移除（NeoNetwork 置空） [diff:bdc1929d3925cec4]
 nixos/optional-apps/zerotierone-controller.nix # 家庭和旅行路由器 LAN 路由、默认网关及本仓 ULA [diff:0e4193af5a8a9d2c]
