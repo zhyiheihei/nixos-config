@@ -1287,7 +1287,6 @@
         "srvos": "srvos",
         "stylix": "stylix",
         "systems": "systems",
-        "tb321fu-nixos": "tb321fu-nixos",
         "treefmt-nix": "treefmt-nix_2",
         "umbriel": "umbriel",
         "venus-nixos": "venus-nixos",
@@ -1432,24 +1431,6 @@
       "original": {
         "owner": "nix-systems",
         "repo": "default",
-        "type": "github"
-      }
-    },
-    "tb321fu-nixos": {
-      "inputs": {
-        "nixpkgs": "nixpkgs_3"
-      },
-      "locked": {
-        "lastModified": 1798709146,
-        "narHash": "sha256-dVNJsGBZ6PDI3T/mh1KLpB6cFSyMf4EjrYGl+WNWqf0=",
-        "owner": "Aohgga",
-        "repo": "tb321fu-nixos",
-        "rev": "c4ed60a6c0e4fc09f4279e61ca50c7a7846a9c2d",
-        "type": "github"
-      },
-      "original": {
-        "owner": "Aohgga",
-        "repo": "tb321fu-nixos",
         "type": "github"
       }
     },
