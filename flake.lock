@@ -1612,11 +1612,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798464123,
-        "narHash": "sha256-qPsjAWc7wQO0bbI2O7WPLEkTb19Ud8W/TZNufejUA2k=",
+        "lastModified": 1798701494,
+        "narHash": "sha256-XL3ifzsTPV/u3/ahk+abBEqOOQD9mOb1TB2DZnz8GJ0=",
         "ref": "main",
-        "rev": "ae8576bb68badcef6a54a3bbece6c10a7f303661",
-        "revCount": 227,
+        "rev": "f0be123ae63137e45baf59a6cc527994f241d12c",
+        "revCount": 228,
         "type": "git",
         "url": "https://github.com/zhyiheihei/venus-nixos"
       },
