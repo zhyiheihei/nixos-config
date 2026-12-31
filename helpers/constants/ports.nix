@@ -43,6 +43,7 @@ rec {
       Web = 3430;
     };
     Stun = 3478;
+    BFD = 3784;
     NFS.StatD = 4000;
     Asterisk.UDPTL.Start = 4000;
     NFS.LockD = 4001;

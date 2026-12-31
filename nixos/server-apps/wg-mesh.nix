@@ -27,25 +27,11 @@ let
   mkEndpoint =
     addr: port:
     if lib.hasInfix ":" addr then "[${addr}]:${toString port}" else "${addr}:${toString port}";
-  meshHostNames = lib.sort (a: b: LT.hosts.${a}.index < LT.hosts.${b}.index) (
-    lib.attrNames (LT.hostsWithTag "server")
-  );
-  meshHostCount = builtins.length meshHostNames;
-  meshOrdinals = lib.listToAttrs (
-    lib.imap0 (i: n: {
-      name = n;
-      value = i;
-    }) meshHostNames
-  );
-  wgPortForPair =
-    a: b:
-    let
-      oa = meshOrdinals.${a};
-      ob = meshOrdinals.${b};
-    in
-    LT.port.WGMesh.Start + (if oa < ob then oa * meshHostCount + ob else ob * meshHostCount + oa);
+  mesh = import ../../helpers/fn/wg-mesh.nix { inherit lib LT; };
+  wgPortForPair = mesh.portForPair;
 in
 {
+  options.lantian.wg-mesh.bfd = lib.mkEnableOption "BIRD-managed LTNET routes over wgmesh";
   options.lantian.wg-mesh.enable = lib.mkOption {
     type = lib.types.bool;
     default = true;
@@ -126,7 +112,9 @@ in
             Table = 10000 + v.index;
           }
         ]
-        ++ builtins.map (r: { Destination = r; }) v._routes
+        ++ builtins.map (r: { Destination = r; }) (
+          if config.lantian.wg-mesh.bfd then lib.subtractLists (mesh.prefixes v) v._routes else v._routes
+        )
         ++ lib.optionals (n == LT.defaultGatewayHostName && !config.services.bird.enable) (
           # If BIRD is enabled then BGP handle these routes
           builtins.map (r: { Destination = r; }) (

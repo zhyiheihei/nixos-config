@@ -3,46 +3,71 @@
   inputs,
   lib,
   LT,
+  pkgs,
   ...
 }:
 let
   wg-pubkey = import (inputs.secrets + "/wg-pubkey.nix");
+  mesh = import ../../helpers/fn/wg-mesh.nix { inherit lib LT; };
   homeLanServers = lib.filterAttrs (
     n: v: v.hasTag "server" && v.interconnect.name == "home-lan"
   ) LT.otherHosts;
-  meshHostNames = lib.sort (a: b: LT.hosts.${a}.index < LT.hosts.${b}.index) (
-    lib.attrNames (LT.hostsWithTag "server")
-  );
-  meshHostCount = builtins.length meshHostNames;
-  meshOrdinals = lib.listToAttrs (
-    lib.imap0 (i: n: {
-      name = n;
-      value = i;
-    }) meshHostNames
-  );
-  wgPortForPair =
-    a: b:
-    let
-      oa = meshOrdinals.${a};
-      ob = meshOrdinals.${b};
-    in
-    LT.port.WGMesh.Start + (if oa < ob then oa * meshHostCount + ob else ob * meshHostCount + oa);
+  endpoints = lib.mapAttrs' (
+    name: host:
+    lib.nameValuePair "wgmesh${toString host.index}" {
+      PublicKey = wg-pubkey.${name};
+      Endpoint = "home-ddns.zhyi.xin:${toString (mesh.portForPair config.networking.hostName name)}";
+    }
+  ) homeLanServers;
 in
 {
-  systemd.network.netdevs = lib.mapAttrs' (
-    n: v:
-    lib.nameValuePair "wgmesh${builtins.toString v.index}" {
-      wireguardPeers = lib.mkForce [
-        {
+  systemd.network.netdevs = lib.mapAttrs (_: peer: {
+    wireguardPeers = lib.mkForce [
+      (
+        peer
+        // {
           AllowedIPs = [
             "0.0.0.0/0"
             "::/0"
           ];
-          PublicKey = wg-pubkey.${n};
           PersistentKeepalive = 15;
-          Endpoint = "home-ddns.zhyi.xin:${builtins.toString (wgPortForPair config.networking.hostName n)}";
         }
-      ];
-    }
-  ) homeLanServers;
+      )
+    ];
+  }) endpoints;
+
+  systemd.services.wgmesh-refresh-ddns = {
+    description = "Refresh stale WireGuard endpoints behind home DDNS";
+    after = [ "network-online.target" ];
+    path = [ pkgs.wireguard-tools ];
+    environment.WG_ENDPOINT_RESOLUTION_RETRIES = "1";
+    serviceConfig = {
+      Type = "oneshot";
+      TimeoutStartSec = "45s";
+      CapabilityBoundingSet = [ "CAP_NET_ADMIN" ];
+      NoNewPrivileges = true;
+    };
+    script = ''
+      refresh() {
+        local peer last
+        read -r peer last < <(wg show "$1" latest-handshakes) || return 1
+        (( EPOCHSECONDS - last > 180 )) || return 0
+        wg set "$1" peer "$peer" endpoint "$2"
+      }
+      result=0
+      ${lib.concatMapAttrsStringSep "\n" (
+        iface: peer: "refresh ${iface} ${lib.escapeShellArg peer.Endpoint} || result=1"
+      ) endpoints}
+      exit "$result"
+    '';
+  };
+
+  systemd.timers.wgmesh-refresh-ddns = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "3min";
+      OnUnitInactiveSec = "1min";
+      AccuracySec = "5s";
+    };
+  };
 }

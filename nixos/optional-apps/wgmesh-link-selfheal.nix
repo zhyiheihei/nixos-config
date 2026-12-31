@@ -1,87 +1,62 @@
 {
+  config,
   lib,
-  pkgs,
+  LT,
   ...
-}:
+}@args:
 let
-  script = pkgs.writeShellScript "wgmesh-link-selfheal" ''
-    set -u
-    export PATH=${
-      lib.makeBinPath [
-        pkgs.coreutils
-        pkgs.gawk
-        pkgs.iproute2
-        pkgs.wireguard-tools
-      ]
+  mesh = import ../../helpers/fn/wg-mesh.nix { inherit lib LT; };
+  inherit (import ../server-apps/bird/config/common.nix args) community;
+  peers = lib.attrValues (LT.otherHostsWithTag LT.tags.server);
+  gateway = host: "fe80::${toString host.index}%'wgmesh${toString host.index}'";
+  neighbors = map (host: "neighbor ${gateway host} internal;") peers;
+  scope = if LT.this.hasTag "public-facing" then community.NO_EXPORT else community.NO_ADVERTISE;
+  routes = family: ''
+    protocol static wgmesh_v${family} {
+      ipv${family} {
+        preference 200;
+        import filter { bgp_community.add(${scope}); accept; };
+        export none;
+      };
+      ${lib.concatMapStringsSep "\n  " (
+        host:
+        lib.concatMapStringsSep "\n  " (prefix: "route ${prefix} via ${gateway host} bfd;") (
+          lib.intersectLists (mesh.prefixes host) host."_routes${family}"
+        )
+      ) peers}
     }
-    state=/run/wgmesh-link-selfheal
-    mkdir -p "$state"
-    now=$(date +%s)
-    for path in /sys/class/net/wgmesh*; do
-      [ -e "$path" ] || continue
-      iface=$(basename "$path")
-      handshake=$(wg show "$iface" latest-handshakes 2>/dev/null | awk '{print $2}' | sort -nr | head -n 1)
-      if [ -n "$handshake" ] && [ "$handshake" -gt 0 ] 2>/dev/null && [ $((now - handshake)) -le 180 ]; then
-        if [ -e "$state/$iface.down" ]; then
-          for family in 4 6; do
-            saved="$state/$iface.v$family"
-            if [ -s "$saved" ]; then
-              while IFS= read -r line; do
-                [ -n "$line" ] || continue
-                set -- $line
-                prefix=$1
-                shift
-                ip -$family route replace "$prefix" dev "$iface" "$@" || true
-              done < "$saved"
-            fi
-            rm -f "$saved"
-          done
-          rm -f "$state/$iface.down"
-          echo "wgmesh-link-selfheal: $iface handshake fresh, restored static routes"
-        fi
-      else
-        if [ ! -e "$state/$iface.down" ]; then
-          touch "$state/$iface.down"
-          echo "wgmesh-link-selfheal: $iface handshake stale, withdrawing static routes"
-        fi
-        for family in 4 6; do
-          saved="$state/$iface.v$family"
-          current="$state/$iface.v$family.new"
-          if [ "$family" = 4 ]; then
-            pattern='^198[.](18|19)[.]'
-          else
-            pattern='^fdd8:1938:4e88:'
-          fi
-          ip -$family route show dev "$iface" proto static 2>/dev/null | awk -v p="$pattern" '$1 ~ p' > "$current" || true
-          if [ -s "$current" ]; then
-            mv "$current" "$saved"
-            while IFS= read -r line; do
-              [ -n "$line" ] || continue
-              ip -$family route del $line || true
-            done < "$saved"
-          else
-            rm -f "$current"
-          fi
-        done
-      fi
-    done
   '';
 in
 {
-  systemd.services.wgmesh-link-selfheal = {
-    description = "Withdraw static wgmesh routes for stale WireGuard handshakes";
-    serviceConfig = {
-      Type = "oneshot";
-      ExecStart = script;
-    };
+  options.services.bird.config = lib.mkOption {
+    apply =
+      text:
+      if !config.lantian.wg-mesh.bfd then
+        text
+      else
+        assert lib.assertMsg (lib.all (
+          s: lib.hasInfix s text
+        ) neighbors) "wgmesh: missing BIRD peer declaration";
+        builtins.replaceStrings neighbors (map (
+          s: "${s}\n  bfd yes;\n  graceful restart off;"
+        ) neighbors) text;
   };
 
-  systemd.timers.wgmesh-link-selfheal = {
-    wantedBy = [ "timers.target" ];
-    timerConfig = {
-      OnBootSec = "60s";
-      OnUnitActiveSec = "15s";
-      AccuracySec = "5s";
-    };
+  config = lib.mkIf (config.lantian.wg-mesh.enable && config.services.bird.enable) {
+    lantian.wg-mesh.bfd = true;
+    lantian.firewall.chains.FILTER_INPUT.rules = [
+      {
+        priority = LT.firewallPriorities.preService;
+        text = ''iifname "wgmesh*" ip6 saddr fe80::/10 ip6 hoplimit 255 udp dport ${LT.portStr.BFD} accept'';
+      }
+    ];
+    services.bird.config = lib.mkAfter ''
+      protocol bfd wgmesh_bfd {
+        accept ipv6 direct;
+        interface "wgmesh*" { interval 2 s; idle tx interval 5 s; multiplier 5; };
+      }
+      ${routes "4"}
+      ${routes "6"}
+    '';
   };
 }

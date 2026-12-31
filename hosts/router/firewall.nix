@@ -110,23 +110,7 @@ let
     LT.port.qBitTorrentSeedbox.WebUI
   ];
 
-  meshServerNames = lib.sort (a: b: LT.hosts.${a}.index < LT.hosts.${b}.index) (
-    lib.attrNames (LT.hostsWithTag "server")
-  );
-  meshServerCount = builtins.length meshServerNames;
-  meshServerOrdinals = lib.listToAttrs (
-    lib.imap0 (i: n: {
-      name = n;
-      value = i;
-    }) meshServerNames
-  );
-  wgPortForPair =
-    a: b:
-    let
-      oa = meshServerOrdinals.${a};
-      ob = meshServerOrdinals.${b};
-    in
-    LT.port.WGMesh.Start + (if oa < ob then oa * meshServerCount + ob else ob * meshServerCount + oa);
+  mesh = import ../../helpers/fn/wg-mesh.nix { inherit lib LT; };
   homeLanMeshTargets = lib.filterAttrs (
     n: v: v.hasTag "server" && v.interconnect.name == "home-lan"
   ) LT.hosts;
@@ -138,7 +122,7 @@ let
     n:
     let
       host = LT.hosts.${n};
-      ports = map (client: wgPortForPair n client) (lib.attrNames homeLanMeshClients);
+      ports = map (client: mesh.portForPair n client) (lib.attrNames homeLanMeshClients);
     in
     "      fib daddr type local udp dport { ${
             lib.concatMapStringsSep ", " builtins.toString ports
