@@ -362,7 +362,7 @@ in
   imports = [
     ../../nixos/server.nix
     ../../nixos/optional-apps/wgmesh-link-selfheal.nix
-    ../../nixos/optional-apps/workbuddy.nix
+    ../../nixos/optional-apps/workbuddy-upstream.nix
     ./wg-mesh-endpoints.nix
 
     inputs.f50-mu300.nixosModules.fleet
