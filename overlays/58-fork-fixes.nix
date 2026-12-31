@@ -31,6 +31,23 @@ _: final: prev: {
   ncps = prev.ncps.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [ ../patches/ncps-nonblocking-nar-prefetch.patch ];
   });
+  sunshine-pairing-fixed = prev.sunshine.overrideAttrs (
+    old:
+    final.lib.optionalAttrs (old.version == "2026.914.233613") {
+      patches = (old.patches or [ ]) ++ [
+        (final.fetchpatch {
+          name = "sunshine-replace-duplicate-client-certificates.patch";
+          url = "https://github.com/LizardByte/Sunshine/commit/0daeb0e35bd320ccea758fca35342661a79d56b1.patch";
+          hash = "sha256-HzHzVb59x4aGi8D810txtA9BvaTffDZA53CQvXd+V58=";
+        })
+        (final.fetchpatch {
+          name = "sunshine-replace-abandoned-pairing-session.patch";
+          url = "https://github.com/LizardByte/Sunshine/commit/c33f3b46faec2d24f03caf0de053af0fb7dd5dec.patch";
+          hash = "sha256-RXFWpBXbUf2o2y3DdleKgq8SVQFPRp2I5t2kG8k5+UM=";
+        })
+      ];
+    }
+  );
   rustic = prev.rustic.overrideAttrs (old: {
     nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ final.pkg-config ];
     buildInputs = (old.buildInputs or [ ]) ++ [

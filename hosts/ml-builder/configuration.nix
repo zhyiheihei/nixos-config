@@ -320,7 +320,7 @@ in
 
   services.sunshine = {
     enable = true;
-    package = pkgs.sunshine.override {
+    package = pkgs.sunshine-pairing-fixed.override {
       cudaSupport = true;
     };
     settings = {
