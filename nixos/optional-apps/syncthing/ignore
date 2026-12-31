@@ -42,6 +42,8 @@
 /espbuild/*/managed_components
 
 // 构建产物，(?d) 允许随父目录一起删除，否则同步会卡在反复重试
+// git 仓库状态各机独立，跨机同步会写出 .sync-conflict 并破坏 refs 与 pack
+(?d)**/.git
 (?d)**/build_dir
 (?d)**/staging_dir
 (?d)**/__pycache__
