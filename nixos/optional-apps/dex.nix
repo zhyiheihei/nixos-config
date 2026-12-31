@@ -114,6 +114,14 @@ let
         ];
       }
       {
+        id = "matrix";
+        name = "Matrix";
+        secret = {
+          _secret = config.sops.secrets.dex-matrix-secret.path;
+        };
+        redirectURIs = [ "https://matrix.zhyi.xin/_synapse/client/oidc/callback" ];
+      }
+      {
         id = "memos";
         name = "Memos";
         secret = {
@@ -259,5 +267,6 @@ in
     accessibleBy = "private";
     sslCertificate = "lets-encrypt-zhyi.xin";
     noIndex.enable = true;
+    disableLiveCompression = true;
   };
 }

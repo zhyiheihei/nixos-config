@@ -82,6 +82,8 @@ rec {
     WorkBuddy2API = 7863;
     WorkBuddy = 7864;
     Radarr = 7878;
+    LiveKit.HTTP = 7880;
+    LiveKit.RTC.TCP = 7881;
     BirdLgproxy = 8000;
     MyTAIServer.Sdk = 8000; # panel host SDK, official clients dial it on 127.0.0.1
     ArchiveTeam = 8001;
@@ -214,6 +216,7 @@ rec {
     ADSB.PlaneWatch = 13919;
     OllamaCpaHoneypot.Ollama = 13922;
     OllamaCpaHoneypot.Cpa = 13923;
+    Matrix.LiveKit.JWT = 13924;
     Pterodactyl.Panel = 13930;
     Pterodactyl.Wings = 13931;
     Pterodactyl.Database = 13932;
@@ -225,6 +228,8 @@ rec {
     DN42.LocalPort.End = 23999;
     Asterisk.RTP.Start = 25000;
     Asterisk.RTP.End = 25199;
+    Matrix.LiveKit.RTP.Start = 25200;
+    Matrix.LiveKit.RTP.End = 26199;
     Minecraft = 25565; # Pterodactyl-managed Minecraft server (tcp main + udp query)
     MinecraftSecondary = 25566; # Second Pterodactyl-managed Minecraft server
     MinecraftMap = 25567; # Minecraft live map of a Pterodactyl-managed server

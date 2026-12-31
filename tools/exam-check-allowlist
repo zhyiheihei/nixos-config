@@ -1,11 +1,11 @@
 # 路径 # 原因 [diff:指纹]；skip: 仅用于已裁定的结构例外。DNS 视图按 域文件#记录 登记。
-flake.nix # fork inputs（secrets/zhyi-packages）、hydra jobs 剔除 apps、ARM 内核包 [diff:390b4834be7440f1]
+flake.nix # fork inputs（secrets/zhyi-packages）、hydra jobs 剔除 apps、ARM 内核包 [diff:dde58b3b2396ce39]
 helpers/cities.json # fork 主机地理位置数据 [diff:c1612a9b39b2c5a2]
 helpers/constants/interface-prefixes.nix # 本仓 bond 接口需要通过 ZeroTier 白名单 [diff:f860b700e0505031]
 helpers/constants/misc.nix # LTNET 和 DN42 默认网关为 chromebox，使用本仓 ULA [diff:9f3eae5709336965]
-helpers/constants/nix.nix # ncps 同时使用上游与自建 Attic，保留各自域名、公钥及优先级；静态缓存落在 opi5p，不用失效的 CUDA Cachix [diff:4ab996f99f555560]
-helpers/constants/ports.nix # 本仓服务端口、HTTP CONNECT 入站、Magpie 端口和 Minecraft 测试服及地图端口；不启用 DLX/OIDC Tester [diff:bc7cfc65a6ecf379]
-helpers/constants/public-sites.nix # 本仓单域站点、Minecraft 地图与 Wings 入口 [diff:07ce5d94b72383d3]
+helpers/constants/nix.nix # ncps 同时使用上游与自建 Attic，保留各自域名、公钥及优先级；静态缓存落在 opi5p，不用失效的 CUDA Cachix [diff:2807a6648188dbf3]
+helpers/constants/ports.nix # 本仓服务端口、HTTP CONNECT 入站、Magpie 端口和 Minecraft 测试服及地图端口；不启用 DLX/OIDC Tester [diff:eec2912d7319ecdd]
+helpers/constants/public-sites.nix # 本仓单域站点、Minecraft 地图与 Wings 入口 [diff:b3c0e4990ea00004]
 helpers/constants/replaced-hosts.nix # 旧域名的 301 跳转和 ACME SAN 由 tencent-cn 接管 [diff:8a3f32248d1a0fd8]
 helpers/constants/zones.nix # 本仓不接 NeoNetwork [diff:1709deb308e3dc99]
 helpers/default.nix # 出站代理常量见 helpers/proxy.nix [diff:50f64f8368341854]
@@ -59,13 +59,14 @@ nixos/optional-apps/bird-lg-go.nix # lg neo 别名移除（NeoNetwork 置空） 
 nixos/optional-apps/cliproxyapi.nix # 公网入口额外转发 /backend-api/，供 pi 的 Codex Responses 请求使用 [diff:fb99d2e52d815808]
 nixos/optional-apps/crowdsec.nix # CrowdSec 和 VictoriaLogs 同在 chromebox；LAPI 用 LTNET 地址，日志走本机 [diff:e42060ecfe039647]
 nixos/optional-apps/dae.nix # 本仓 dae 的 zgocloud 节点指向实际在用的 volcengine [diff:b65cfdd79165199d]
-nixos/optional-apps/dex.nix # tencent-cn 的 OIDC 客户端和主域回调；Home Assistant 是不带密钥的 public client [diff:05589db07787b9cd]
+nixos/optional-apps/dex.nix # tencent-cn 的 OIDC 客户端和主域回调；Home Assistant 是不带密钥的 public client [diff:8d30efb6c64af9f5]
 nixos/optional-apps/homepage.nix # 本仓单域匹配；聚合 vhost 必须保留模块命名空间 lantian [diff:447844d9e861529f]
 nixos/optional-apps/hydra/default.nix # 本仓 Attic 缓存名使用 zhyi；队列 runner 的 gRPC/REST 绑本机 interconnect 并共享 sops token，供 opi5p 原生构建 aarch64 [diff:1d10d7cfbac53de7]
 nixos/optional-apps/hydra/check-kernel-jobsets.nix # skip: 本仓 Hydra 已无内核 jobset，dce5e39ac 退休该检查
 nixos/optional-apps/hydra/check-kernel-jobsets.py # skip: 本仓 Hydra 已无内核 jobset，dce5e39ac 退休该检查
 nixos/optional-apps/kubo.nix # 本仓 IPFS（kubo）直接使用本机网络，不使用 tnl-buyvm netns [diff:e34848ac74e0cc96]
 nixos/optional-apps/magpie.nix # 本仓新增 Magpie 容器服务（chromebox）
+nixos/optional-apps/matrix-synapse/matrix-synapse.nix # dex-matrix-secret 由 matrix 模块自行声明，本仓 dex 在 tencent-cn、matrix 在 greencloud，不与上游同机 [diff:2ff50ebd3b2f6cff]
 nixos/optional-apps/mysql.nix # Galera 副本按本仓节点配置 [diff:7381683f5a434133]
 nixos/optional-apps/ncps-client.nix # 本仓 ncps 地址；低带宽链路并发 6、连接超时 300 秒，避免慢预热禁用缓存 [diff:79d65d03f05d89de]
 nixos/optional-apps/ncps.nix # 本仓监听地址；放宽拨号、上游健康检查和响应头超时，避免低带宽下反复重试 [diff:2f6978d994c7603e]
@@ -93,7 +94,7 @@ nixos/optional-cron-jobs/smart-check/default.nix # 本仓不使用 pve-c3758，�
 nixos/server-apps/bird/config/dn42.nix # neo 路由移除（NeoNetwork 置空） [diff:ab1366a4f258cc72]
 nixos/server-apps/bird/config/sys.nix # 本仓 flapalerted 邻居指向实际在用的 greencloud [diff:2b13185d77a669ad]
 nixos/server-apps/coredns.nix # 本仓域名和 DNSSEC 序号，无密钥的区不签名；Knot 的 netns 还需在宿主预建运行与缓存目录 [diff:310ed82ba961e51e]
-nixos/server-apps/wg-mesh.nix # chromebox 和 opi5p 共用 NAT，按主机对分配唯一端口并只放行本机端口，避免回包冲突；部分跨境链路使用公网 IPv6 [diff:b4d4b7626fccf2ca]
+nixos/server-apps/wg-mesh.nix # chromebox 和 opi5p 共用 NAT，按主机对分配唯一端口并只放行本机端口，避免回包冲突；部分跨境链路使用公网 IPv6 [diff:043b665876fe255f]
 nixos/server-components/crowdsec-bouncer.nix # CrowdSec LAPI 指向 chromebox 的 LTNET 地址 [diff:78d5d4d13c3f4a37]
 nixos/server-components/logging-humio.nix # skip: 无 Humio 账号，日志走 nixos/optional-apps/victorialogs.nix
 nixos/server-components/route-chain.nix # neo 路由链移除（NeoNetwork 置空） [diff:99acc5c43a08188f]
