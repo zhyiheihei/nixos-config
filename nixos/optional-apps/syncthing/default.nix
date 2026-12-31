@@ -104,7 +104,10 @@ in
               builtins.toJSON config.services.syncthing.settings
             );
           in
-          "${lib.getExe pkgs.python3} ${./update-config.py} ${settingsJSON} /var/lib/syncthing/config.xml ${lib.getExe config.services.syncthing.package}";
+          [
+            "${lib.getExe pkgs.python3} ${./update-config.py} ${settingsJSON} /var/lib/syncthing/config.xml ${lib.getExe config.services.syncthing.package}"
+            "${lib.getExe' pkgs.coreutils "install"} -m 0644 ${./ignore} ${config.services.syncthing.dataDir}/.stignore"
+          ];
       };
     };
     lantian.harden.syncthing = {

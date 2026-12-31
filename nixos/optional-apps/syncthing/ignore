@@ -1,0 +1,52 @@
+// 微信：只同步收到的文件（社区经验），其余全部不同步
+/Documents/WeChat_Data/home/.xwechat
+/Documents/WeChat_Data/home/xwechat_files/*/db_storage
+/Documents/WeChat_Data/home/xwechat_files/*/cache
+/Documents/WeChat_Data/home/xwechat_files/*/temp
+/Documents/WeChat_Data/home/xwechat_files/*/config
+/Documents/WeChat_Data/home/xwechat_files/*/business
+/Documents/WeChat_Data/home/xwechat_files/*/resource
+/Documents/WeChat_Data/home/xwechat_files/all_users
+/Documents/WeChat_Data/home/xwechat_files/WMPF
+/Documents/WeChat_Data/home/xwechat_files/*/msg/attach
+/Documents/WeChat_Data/home/xwechat_files/*/msg/video
+/Documents/WeChat_Data/home/xwechat_files/*/msg/migrate
+// 活数据库
+/SiYuan
+*.db-wal
+*.db-shm
+*.mmap
+*.mmap3
+// 微信树唯一放行口
+!/Documents/WeChat_Data/home/xwechat_files/*/msg/file
+!/Documents/WeChat_Data/home/xwechat_files/*/msg/file/**
+// 其余微信数据
+/Documents/WeChat_Data/**
+// 顶层只同步可见条目，home-manager 产物全部以点开头
+/.?*
+
+// git 工作树与各机本地工作目录：内容各机不同，一方的删除会推到另一方
+/worktrees
+/nixcfg-test
+/tmp
+/pbwork
+/upgrade_tool
+/f50-work
+/sdk
+/comfyui-data
+/modpack-build
+/Software
+
+// ESP-IDF 构建输出，源码仍同步
+/espbuild/*/build
+/espbuild/*/managed_components
+
+// 构建产物，(?d) 允许随父目录一起删除，否则同步会卡在反复重试
+(?d)**/build_dir
+(?d)**/staging_dir
+(?d)**/__pycache__
+(?d)**/.venv
+(?d)**/node_modules
+(?d)**/.direnv
+(?d)**/target
+/Documents/repositories/tactile-reader/out
