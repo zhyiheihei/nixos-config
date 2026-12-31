@@ -159,6 +159,12 @@ in
         lib.mkDefault "loose"
       );
 
+      systemd.tmpfiles.settings."clash-verge-verge-tmp"."/tmp/verge"."d" = {
+        mode = "0755";
+        user = "root";
+        group = "root";
+      };
+
       systemd.services.clash-verge = lib.mkIf config.lantian.clash-verge.serviceMode {
         enable = true;
         description = "Clash Verge Service Mode";
@@ -168,6 +174,7 @@ in
           Restart = "on-failure";
           Group = config.lantian.clash-verge.group;
           ProtectSystem = "strict";
+          ReadWritePaths = [ "/tmp/verge" ];
           NoNewPrivileges = true;
           ProtectHostname = true;
           ProtectProc = "invisible";
