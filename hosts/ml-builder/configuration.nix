@@ -318,6 +318,18 @@ in
 
   services.openssh.settings.MaxStartups = "64:30:128";
 
+  programs.steam.package = lib.mkForce (
+    pkgs.steam.override {
+      extraEnv = {
+        MANGOHUD = true;
+        OBS_VKCAPTURE = true;
+        VKD3D_FILTER_DEVICE_NAME = "4070";
+        DXVK_FILTER_DEVICE_NAME = "4070";
+      };
+      extraArgs = "-console";
+    }
+  );
+
   services.sunshine = {
     enable = true;
     package = pkgs.sunshine-pairing-fixed.override {
