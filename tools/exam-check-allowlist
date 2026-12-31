@@ -10,7 +10,7 @@ helpers/constants/replaced-hosts.nix # 旧域名的 301 跳转和 ACME SAN 由 t
 helpers/constants/zones.nix # 本仓不接 NeoNetwork [diff:1709deb308e3dc99]
 helpers/default.nix # 出站代理常量见 helpers/proxy.nix [diff:50f64f8368341854]
 helpers/fn/zerotier.nix # 由 ZeroTier nodeID 推导 MAC，给中继不转发 ARP 的 Linux 客户端预置静态邻居 [diff:0b95aed167463ef2]
-helpers/host-options.nix # 本仓 GPU 显存档位、NeoNetwork 空值、netns 默认值和构建并发上限 [diff:df8a7424fa4d6c6c]
+helpers/host-options.nix # 本仓 GPU 显存档位、NeoNetwork 空值、netns 默认值 [diff:573f3acafd9b2b35]
 home/client-apps/ai-coding/pi-extensions.nix # Magic Context 辅助模型使用本仓 CPA 别名，上游套餐已到期 [diff:56aacbe1dff0f6e0]
 home/client-apps/ai-coding/pi-local-extensions.nix # 本地 WorkBuddy 扩展从网关发现模型，不维护静态清单 [diff:1963c2356d69e8ce]
 home/client-apps/ai-coding/pi.nix # 本仓默认模型、ml-builder 的 llama-swap 模型、secrets 的 modelOverrides；WorkBuddy 直连 chromebox，运行时发现模型并读取密钥 [diff:65d7c80261ac7c22]
@@ -70,7 +70,7 @@ nixos/optional-apps/mysql.nix # Galera 副本按本仓节点配置 [diff:7381683
 nixos/optional-apps/ncps-client.nix # 本仓 ncps 地址；home-lan 主机 mkForce 独占 ncps；低带宽链路并发 6、连接超时 300 秒，避免慢预热禁用缓存 [diff:3171cfdee151a60c]
 nixos/optional-apps/ncps.nix # 本仓监听地址；上游 URL 和公钥跟随 nix.settings；放宽拨号、上游健康检查和响应头超时，避免低带宽下反复重试 [diff:f6ba28c7a595d070]
 nixos/optional-apps/netns-tnl-buyvm.nix # skip: 本仓不使用 tnl-buyvm netns
-nixos/optional-apps/nix-distributed.nix # 无 nixbuild.net 账号；保留带 client 标签的构建机，广播 aarch64-cross，按主机限制并发 [diff:5d9141b48343956c]
+nixos/optional-apps/nix-distributed.nix # 无 nixbuild.net 账号；x86_64 构建机额外通告 aarch64-cross 承接 ARM 厂商内核交叉构建 [diff:25ce77023a4e1cdf]
 nixos/optional-apps/palworld.nix # skip: 上游 3691671e4 已删除，chromebox 保留 Palworld
 nixos/optional-apps/plausible.nix # greencloud 使用的 Plausible 模块只设 GEONAMES_SOURCE_FILE，需补 geonames.csv 软链 [diff:bd6c7f6e8d3254be]
 nixos/optional-apps/prometheus/blackbox-exporter.nix # 只探测本仓服务；家庭入口使用 8443，gopher 和 whois 的期望串按本仓域名和 DN42 身份设置 [diff:68cdf99b87680621]

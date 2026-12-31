@@ -15,9 +15,6 @@ let
         ++ lib.optionals (v.x86ArchLevel != null && v.x86ArchLevel >= 2) [ "gccarch-x86-64-v2" ]
         ++ lib.optionals (v.x86ArchLevel != null && v.x86ArchLevel >= 3) [ "gccarch-x86-64-v3" ]
         ++ lib.optionals (v.x86ArchLevel != null && v.x86ArchLevel >= 4) [ "gccarch-x86-64-v4" ];
-      # aarch64-cross：x86_64 构建机承接 ARM 厂商内核交叉构建
-      #（opi5p-kernel 声明该 requiredSystemFeature；
-      # 上游无此需求是因为其 nixbuild.net 兜底，fork 已移除，故 fork 需显式通告）。
       crossKernelFeatures = lib.optionals (v.system == "x86_64-linux") [ "aarch64-cross" ];
     in
     assert v.cpuThreads > 0;
@@ -28,7 +25,7 @@ let
         {
           inherit (v) system;
           hostName = "${n}.zhyi.xin";
-          maxJobs = v.nixBuilder.maxJobs;
+          maxJobs = v.cpuThreads;
           protocol = "ssh-ng";
           speedFactor = v.cpuThreads;
           sshKey = config.sops.secrets.nix-ssh-privkey.path;
@@ -56,13 +53,14 @@ in
 
   nix = {
     distributedBuilds = true;
-    buildMachines = lib.flatten (
-      lib.filter (v: v != null) (
-        lib.mapAttrsToList mkBuildMachine (
-          lib.filterAttrs (n: v: v.hasTag LT.tags.nix-builder) LT.otherHosts
+    buildMachines =
+      lib.flatten (
+        lib.filter (v: v != null) (
+          lib.mapAttrsToList mkBuildMachine (
+            lib.filterAttrs (n: v: v.hasTag LT.tags.nix-builder && !v.hasTag LT.tags.client) LT.otherHosts
+          )
         )
-      )
-    );
+      );
   };
 
   environment.systemPackages = [

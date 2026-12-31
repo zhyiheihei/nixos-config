@@ -261,27 +261,35 @@ in
     GOPROXY = "https://goproxy.cn,direct";
   };
 
+  # ml-builder 带 client 标签，上游过滤器不向其他主机通告它，这里显式声明（等价于原标签自动生成的机器表）。
   nix.buildMachines =
     let
-      mk = n: maxJobs: features: {
-        inherit (LT.hosts.${n}) system;
-        hostName = "${n}.zhyi.xin";
+      host = "ml-builder";
+      vm = LT.hosts.${host};
+      gccarchFeatures =
+        lib.optionals (vm.system == "x86_64-linux") [ "gccarch-x86-64" ]
+        ++ lib.optionals (vm.x86ArchLevel != null && vm.x86ArchLevel >= 2) [ "gccarch-x86-64-v2" ]
+        ++ lib.optionals (vm.x86ArchLevel != null && vm.x86ArchLevel >= 3) [ "gccarch-x86-64-v3" ]
+        ++ lib.optionals (vm.x86ArchLevel != null && vm.x86ArchLevel >= 4) [ "gccarch-x86-64-v4" ];
+      features = gccarchFeatures ++ lib.optionals (vm.system == "x86_64-linux") [ "aarch64-cross" ];
+      mk = maxJobs: supportedFeatures: mandatoryFeatures: {
+        inherit (vm) system;
+        hostName = "${host}.zhyi.xin";
         protocol = "ssh-ng";
-        speedFactor = LT.hosts.${n}.cpuThreads;
+        speedFactor = vm.cpuThreads;
         sshKey = config.sops.secrets.nix-ssh-privkey.path;
         sshUser = "nix-ssh";
-        inherit maxJobs;
-        supportedFeatures = features;
-        mandatoryFeatures = [ ];
+        inherit maxJobs supportedFeatures mandatoryFeatures;
       };
     in
     [
-
-      (mk "ml-builder" 1 [ "aarch64-cross" ])
-      (mk "ml-builder" 1 [
+      (mk vm.cpuThreads features [ ])
+      (mk 1 ([ "big-parallel" ] ++ features) [ "big-parallel" ])
+      (mk 1 [ "aarch64-cross" ] [ ])
+      (mk 1 [
         "big-parallel"
         "aarch64-cross"
-      ])
+      ] [ ])
     ];
 
   services.hydra-builder = {
