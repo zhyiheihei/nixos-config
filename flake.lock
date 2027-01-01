@@ -1048,19 +1048,6 @@
     },
     "nixpkgs_3": {
       "locked": {
-        "lastModified": 1797330049,
-        "narHash": "sha256-V1n7gDHl7NElJB9HbeTYT/QnUpcb9LILNiV3ALXvkVQ=",
-        "rev": "1a164748c5d5451df848db85587cb879247d700a",
-        "type": "tarball",
-        "url": "https://releases.nixos.org/nixos/26.11/nixos-26.11.2683.1a164748c5d5/nixexprs.tar.xz"
-      },
-      "original": {
-        "type": "tarball",
-        "url": "https://channels.nixos.org/nixos-26.11/nixexprs.tar.xz"
-      }
-    },
-    "nixpkgs_4": {
-      "locked": {
         "lastModified": 1789426278,
         "narHash": "sha256-GnotcvKtbTMnoVx6G4E7ZdUX6487Dky74dqq3pU7iRk=",
         "owner": "NixOS",
@@ -1587,7 +1574,7 @@
         "flake-parts": [
           "flake-parts"
         ],
-        "nixpkgs": "nixpkgs_4",
+        "nixpkgs": "nixpkgs_3",
         "systems": [
           "systems"
         ]
@@ -1640,11 +1627,11 @@
         "treefmt-nix": "treefmt-nix_3"
       },
       "locked": {
-        "lastModified": 1798679143,
-        "narHash": "sha256-OT/HUpalYZC8pDJMq+nEQhoQWgoXDeLRBBtSRLxz3W4=",
+        "lastModified": 1798766893,
+        "narHash": "sha256-1zpTG4Aa2RoqBMFOatMH6TtPQ1cI8mNEMNGweKJFJ/c=",
         "owner": "zhyiheihei",
         "repo": "zhyi-packages",
-        "rev": "456edfba7289430e681f907dc48d56450bbd74c1",
+        "rev": "fc73ca7c67ecdd46126e8a9a66de40ae18073d59",
         "type": "github"
       },
       "original": {
